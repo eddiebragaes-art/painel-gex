@@ -23,6 +23,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(RAIZ, "monitor", "config.json"), encoding="utf-8"))
 SAIDA = os.path.join(RAIZ, "docs", "checklist.json")
 ENVIADOS = os.path.join(RAIZ, "monitor", "enviados.json")
+GEXH = os.path.join(RAIZ, "monitor", "gex_hist.json")
 NIVEIS = os.path.join(RAIZ, "docs", "niveis_dia.json")
 SEC = {"15m": 900, "30m": 1800, "1H": 3600, "90m": 5400, "2H": 7200, "3H": 10800, "4H": 14400, "7H": 25200, "D": 86400}
 
@@ -149,6 +150,7 @@ def main():
     niv = json.load(open(NIVEIS, encoding="utf-8")) if os.path.exists(NIVEIS) else {}
     data_niv = niv.get("data")
     enviados = json.load(open(ENVIADOS, encoding="utf-8")) if os.path.exists(ENVIADOS) else []
+    gh = json.load(open(GEXH, encoding="utf-8")) if os.path.exists(GEXH) else {}
 
     saida = {"gerado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "fonte": "Yahoo Finance (atraso ~10 min)",
              "tf": f"{tf}m", "mapa_principal": CFG["mapa_principal"], "niveis_data": data_niv, "ativos": []}
@@ -200,6 +202,9 @@ def main():
             "eventos": sorted(eventos, key=lambda e: e["c2_t"], reverse=True)[:8],
         }
         saida["ativos"].append(at)
+        # guarda os níveis do dia (já no preço do futuro) para o backtest usar o filtro GEX
+        if data_niv and (cw or pw) and ny.strftime("%H:%M") >= "08:45":
+            gh.setdefault(cod, {})[data_niv] = {"cw": cw and round(cw, 2), "pw": pw and round(pw, 2)}
 
         # alertas: CISD confirmado com captura de pé, e checklist completo
         for lado in (venda, compra):
@@ -215,6 +220,7 @@ def main():
                            f"{ok_txt}\nAlvo (C1): {lado['alvo']}\n<i>Só leitura das regras do método. Não é recomendação. Dados com atraso.</i>")
                     if telegram(msg) or not os.environ.get("TELEGRAM_TOKEN"):
                         enviados.append(chave)
+    json.dump(gh, open(GEXH, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(enviados[-300:], open(ENVIADOS, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     json.dump(saida, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
     for at in saida["ativos"]:

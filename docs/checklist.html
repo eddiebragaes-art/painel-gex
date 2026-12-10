@@ -24,7 +24,7 @@ h1{font-size:19px;margin:0;font-weight:700}
 a{color:var(--ink2)}
 select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
 main{max-width:1400px;margin:0 auto;padding:16px 18px 40px}
-.aviso{font-size:13px;color:var(--ink3);margin:0 0 14px}
+.aviso{font-size:13px;color:#f6e7b0;background:#2a2412;border:1px solid #5c4d1f;border-radius:12px;padding:9px 14px;margin:0 0 14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .card.pronto{border-color:#3d7d5f;box-shadow:0 0 0 3px rgba(41,179,122,.15)}
@@ -73,20 +73,21 @@ th{color:var(--ink3);font-weight:600}
   <span class="pill"><span class="dot" id="dot"></span><span id="quando">…</span></span>
   <span class="pill" id="fonte"></span>
   <span class="spacer"></span>
+  <a href="backtest.html" data-t="lkBt">📈 Estratégias</a>
   <a href="./" data-t="voltar">← Painel GEX</a>
   <select id="lang"><option value="pt">PT</option><option value="es">ES</option></select>
 </div></header>
 <main>
-  <p class="aviso" data-t="aviso">Leitura automática das regras do método. Não é recomendação de operação. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.</p>
+  <p class="aviso" data-t="aviso">Leitura automática das regras do método. ⚠️ Não é recomendação de investimento. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.</p>
   <div class="grid" id="grid"></div>
 </main>
 <script>
 const T={
- pt:{titulo:"Checklist GEX + CRT",voltar:"← Painel GEX",aviso:"Leitura automática das regras do método: vela 4H capturando a anterior + CISD de 5m, com 7H/diário, GEX e Zona Key como confluência. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). Não é recomendação de operação. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.",
+ pt:{titulo:"Checklist GEX + CRT",voltar:"← Painel GEX",lkBt:"📈 Estratégias",aviso:"Leitura automática das regras do método: vela 4H capturando a anterior + CISD de 5m, com 7H/diário, GEX e Zona Key como confluência. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). ⚠️ Não é recomendação de investimento. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.",
    venda:"VENDA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"AGUARDANDO",alvo:"ALVO ✓",ultima:"última vela",vela4h:"vela 4H atual:",
    escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recentes",alvoTxt:"Alvo (extremo do C1)",atual:"Atualizado",
    semcap:"sem captura",aguarda:"aguarda CISD",feito:"CISD",nasceu:"nasceu",entrada:"entrada",viva:"viva",encerrada:"encerrada",dentro:"preço dentro",toques:"toques",base:"base futuro−índice",nq:"NY"},
- es:{titulo:"Checklist GEX + CRT",voltar:"← Panel GEX",aviso:"Lectura automática de las reglas del método: vela 4H capturando la anterior + CISD de 5m, con 7H/diario, GEX y Zona Key como confluencia. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). No es recomendación de operación. El prototipo usa datos de Yahoo con unos 10 minutos de retraso.",
+ es:{titulo:"Checklist GEX + CRT",voltar:"← Panel GEX",lkBt:"📈 Estrategias",aviso:"Lectura automática de las reglas del método: vela 4H capturando la anterior + CISD de 5m, con 7H/diario, GEX y Zona Key como confluencia. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). ⚠️ No es recomendación de inversión. El prototipo usa datos de Yahoo con unos 10 minutos de retraso.",
    venda:"VENTA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"ESPERANDO",alvo:"OBJETIVO ✓",ultima:"última vela",vela4h:"vela 4H actual:",
    escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recientes",alvoTxt:"Objetivo (extremo del C1)",atual:"Actualizado",
    semcap:"sin captura",aguarda:"espera CISD",feito:"CISD",nasceu:"nació",entrada:"entrada",viva:"activa",encerrada:"cerrada",dentro:"precio dentro",toques:"toques",base:"base futuro−índice",nq:"NY"}

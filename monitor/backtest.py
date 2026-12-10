@@ -1,0 +1,235 @@
+"""Backtest das capturas CRT + CISD para a conta virtual do painel (docs/backtest.html).
+
+Para cada tempo (1H, 90m, 4H, 7H, D) e cada vela C2 do histórico, anda vela a vela no 5m, SEM olhar o futuro:
+- captura: a C2 passou da máxima (venda) / mínima (compra) do C1 e o fechamento de 5m está de volta dentro do C1;
+  depois que a C2 fecha, ela precisa ter fechado dentro do C1. A captura cai se o preço passar do extremo do C2.
+- CISD: nível = FindCISDLevel no extremo do C2 até aquele momento; o 1º fechamento de 5m além dele é a ENTRADA.
+- stop = extremo do C2 no momento da entrada; alvo de referência = extremo oposto do C1.
+- a operação vai até o stop ou até o fim do dia de negociação (17:00 NY). Mesmo candle com stop e alvo = stop.
+Guarda, por entrada, o quanto andou a favor antes do stop (em R), para a página testar alvos diferentes.
+Também marca, na hora da entrada, quais outros tempos tinham captura no mesmo sentido (confluências).
+
+Os dados de 5m são guardados em monitor/dados/ a cada execução, então o histórico cresce além dos 60 dias do Yahoo.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import motor as M  # noqa: E402
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CFG = json.load(open(os.path.join(RAIZ, "monitor", "config.json"), encoding="utf-8"))
+DADOS = os.path.join(RAIZ, "monitor", "dados")
+SAIDA = os.path.join(RAIZ, "docs", "backtest.json")
+GEXH = os.path.join(RAIZ, "monitor", "gex_hist.json")
+SEC = {"15m": 900, "30m": 1800, "1H": 3600, "90m": 5400, "2H": 7200, "3H": 10800, "4H": 14400, "7H": 25200, "D": 86400}
+SESS = CFG["sessoes_4h_ny"]
+
+
+def all_htf(df: pd.DataFrame, sec: int) -> list[M.HBar]:
+    return M.build_htf(df, sec, n=10 ** 9)[::-1]  # mais velha primeiro
+
+
+def dia_negociacao(ts: pd.Timestamp) -> str:
+    """Dia de negociação da CME: começa às 18:00 NY da véspera."""
+    t = ts.tz_convert(M.NY)
+    return (t + pd.Timedelta(hours=6)).strftime("%Y-%m-%d")
+
+
+def sessao_4h(ts: pd.Timestamp) -> str:
+    t = ts.tz_convert(M.NY)
+    m = (t.hour * 60 + t.minute - 18 * 60) % 1440
+    h = (18 + 4 * (m // 240)) % 24
+    return SESS.get(f"{h:02d}:00", f"{h:02d}:00")
+
+
+def fim_do_dia(ts: pd.Timestamp) -> pd.Timestamp:
+    t = ts.tz_convert(M.NY)
+    fim = t.normalize() + pd.Timedelta(hours=17)
+    if t >= fim:
+        fim += pd.Timedelta(days=1)
+    return fim.tz_convert("UTC")
+
+
+def scan(df: pd.DataFrame, tf: str):
+    """Entradas (CISD) de um tempo + matriz de capturas ativas (para confluência)."""
+    sec = SEC[tf]
+    o, h, l, c = (df[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
+    idx = df.index
+    n = len(df)
+    ativo = {1: np.zeros(n, bool), -1: np.zeros(n, bool)}
+    trades = []
+    bars = all_htf(df, sec)
+    cache: dict = {}
+    for k in range(1, len(bars)):
+        c1, c2 = bars[k - 1], bars[k]
+        lim = bars[min(k + 3, len(bars) - 1)].ci if k + 3 < len(bars) else n - 1
+        for d in (-1, 1):
+            venda = d == -1
+            nivel_c1 = c1.h if venda else c1.l
+            alvo = c1.l if venda else c1.h
+            ext, ext_i = None, None
+            ini, fim = None, None
+            entrou = False
+            for j in range(c2.oi, lim + 1):
+                dentro_c2 = j <= c2.ci
+                if dentro_c2:
+                    v = h[j] if venda else l[j]
+                    if ext is None or (v > ext if venda else v < ext):
+                        ext, ext_i = v, j
+                else:
+                    if j == c2.ci + 1 and not ((c2.c < c1.h) if venda else (c2.c > c1.l)):
+                        break  # C2 fechou fora do C1: não é captura
+                    if (h[j] > ext) if venda else (l[j] < ext):
+                        fim = j
+                        break  # passou do extremo do C2
+                if not ((ext > nivel_c1) if venda else (ext < nivel_c1)):
+                    continue
+                valida = (c[j] < c1.h) if venda else (c[j] > c1.l)
+                if dentro_c2 and not valida:
+                    continue
+                if ini is None:
+                    ini = j
+                if (l[j] <= alvo) if venda else (h[j] >= alvo):
+                    fim = j
+                    break  # alvo do C1 alcançado: captura encerrada
+                if entrou:
+                    continue
+                key = (ext_i, d)
+                if key not in cache:
+                    cache[key] = M.find_cisd_level(o, c, ext_i, 1 if venda else -1)[0]
+                lvl = cache[key]
+                if not np.isfinite(lvl):
+                    continue
+                if (c[j] < lvl and c[j] < c1.h) if venda else (c[j] > lvl and c[j] > c1.l):
+                    entrou = True
+                    ent, stop = float(c[j]), float(ext)
+                    risco = (stop - ent) if venda else (ent - stop)
+                    if risco <= 0 or ((ent <= alvo) if venda else (ent >= alvo)):
+                        continue
+                    trades.append(resultado(df, j, d, ent, stop, float(alvo), risco, tf, c1, c2, float(lvl)))
+            if ini is not None:
+                ativo[d][ini:(fim if fim is not None else lim) + 1] = True
+    return trades, ativo
+
+
+def resultado(df, j, d, ent, stop, alvo, risco, tf, c1, c2, lvl):
+    h, l, c = (df[k].to_numpy() for k in ("High", "Low", "Close"))
+    idx = df.index
+    venda = d == -1
+    fim_t = fim_do_dia(idx[j])
+    mfe, stopou, alvo_ok, saida_r, saida_t = 0.0, False, False, None, None
+    alvo_r = ((ent - alvo) if venda else (alvo - ent)) / risco
+    k = j + 1
+    while k < len(df) and idx[k] < fim_t:
+        bate_stop = (h[k] >= stop) if venda else (l[k] <= stop)
+        if bate_stop:
+            stopou, saida_r, saida_t = True, -1.0, idx[k]
+            break
+        fav = ((ent - l[k]) if venda else (h[k] - ent)) / risco
+        mfe = max(mfe, fav)
+        if not alvo_ok and fav >= alvo_r:
+            alvo_ok = True
+        k += 1
+    if saida_r is None:
+        k = min(k, len(df)) - 1
+        if idx[k] + pd.Timedelta(minutes=5) < fim_t and k == len(df) - 1:
+            aberta = True
+        else:
+            aberta = False
+        saida_r = ((ent - c[k]) if venda else (c[k] - ent)) / risco
+        saida_t = idx[k]
+    else:
+        aberta = False
+    return {
+        "tf": tf, "lado": "venda" if venda else "compra",
+        "dia": dia_negociacao(idx[j]), "t": M.hora(idx[j]), "hora": M.hora(idx[j])[-5:],
+        "ses": sessao_4h(idx[j]), "c2": M.hora(c2.t), "c2_ses": sessao_4h(c2.t),
+        "ent": round(ent, 2), "stop": round(stop, 2), "alvo": round(alvo, 2), "cisd": round(lvl, 2),
+        "risco": round(risco, 2), "alvo_r": round(alvo_r, 2), "mfe": round(mfe, 2),
+        "stopou": stopou, "alvo_ok": alvo_ok, "fim_r": round(saida_r, 2), "saida": M.hora(saida_t),
+        "aberta": aberta, "_j": j,
+    }
+
+
+def gex_flag(df, tr, gh, cod):
+    """Toque na Call Wall (venda) / Put Wall (compra) entre 08:45 NY e a entrada, se houver níveis guardados do dia."""
+    dia = gh.get(cod, {}).get(tr["dia"])
+    if not dia:
+        return None
+    nivel = dia.get("cw" if tr["lado"] == "venda" else "pw")
+    if nivel is None:
+        return None
+    t = pd.Timestamp(tr["t"], tz=M.NY)
+    desde = t.normalize() + pd.Timedelta(hours=8, minutes=45)
+    if t < desde:
+        return False
+    sub = df[(df.index >= desde.tz_convert("UTC")) & (df.index <= t.tz_convert("UTC"))]
+    zw = nivel * CFG["zona_gex_pct"] / 100
+    return bool(((sub["High"] >= nivel - zw) & (sub["Low"] <= nivel + zw)).any())
+
+
+def guardar_dados(cod: str, novo: pd.DataFrame) -> pd.DataFrame:
+    os.makedirs(DADOS, exist_ok=True)
+    p = os.path.join(DADOS, f"{cod}_5m.csv.gz")
+    if os.path.exists(p):
+        velho = pd.read_csv(p, index_col=0, parse_dates=True)
+        if velho.index.tz is None:
+            velho.index = velho.index.tz_localize("UTC")
+        novo = pd.concat([velho, novo])
+        novo = novo[~novo.index.duplicated(keep="last")].sort_index()
+    novo.round(4).to_csv(p, compression="gzip")
+    return novo
+
+
+def main(dados_prontos: dict | None = None):
+    ativos = CFG["ativos"]
+    if dados_prontos is None:
+        import yfinance as yf
+        raw = yf.download([a["yahoo"] for a in ativos.values()], period="59d", interval="5m", group_by="ticker",
+                          prepost=True, auto_adjust=False, progress=False, threads=True)
+    gh = json.load(open(GEXH, encoding="utf-8")) if os.path.exists(GEXH) else {}
+    saida = {"gerado": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "tfs": CFG["mapas"],
+             "sessoes": list(SESS.values()), "ativos": {}, "trades": []}
+    for cod, a in ativos.items():
+        if dados_prontos is not None:
+            df = dados_prontos[cod]
+        else:
+            try:
+                df = raw[a["yahoo"]][["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Open", "High", "Low", "Close"])
+            except KeyError:
+                continue
+            if df.index.tz is None:
+                df.index = df.index.tz_localize("UTC")
+            agora = pd.Timestamp.now(tz="UTC")
+            df = df[df.index + pd.Timedelta(minutes=5) <= agora]
+            df = guardar_dados(cod, df)
+        todas, mat = [], {}
+        for tf in CFG["mapas"]:
+            tr, at = scan(df, tf)
+            todas += tr
+            mat[tf] = at
+        for tr in todas:
+            j = tr.pop("_j")
+            d = -1 if tr["lado"] == "venda" else 1
+            tr["conf"] = {tf: bool(mat[tf][d][j]) for tf in CFG["mapas"] if tf != tr["tf"]}
+            tr["gex"] = gex_flag(df, tr, gh, cod)
+            tr["ativo"] = cod
+        saida["ativos"][cod] = {"nome": a["nome"], "de": M.hora(df.index[0]), "ate": M.hora(df.index[-1]),
+                                "pt": a.get("valor_ponto", {})}
+        saida["trades"] += todas
+        n = len(todas)
+        ok = sum(t["alvo_ok"] for t in todas)
+        print(f"{cod}: {len(df)} velas 5m, {n} entradas CISD, {ok} chegaram ao alvo do C1 antes do stop")
+    saida["trades"].sort(key=lambda t: t["t"])
+    json.dump(saida, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+
+if __name__ == "__main__":
+    main()
