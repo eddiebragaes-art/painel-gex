@@ -55,6 +55,7 @@ details.howto[open] summary::before{transform:rotate(90deg)}
 .mood.wild{color:#fbdcc0;border-color:#7a4c25;background:#35220f}
 .status{font-size:15px;margin:8px 0 6px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
 .status.touch{background:#2c2610;border-color:#6f5c1e;color:#fbefc4}
+.inv{font-size:13px;color:var(--ink2);margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--alert);background:rgba(242,201,76,.06);border-radius:0 8px 8px 0}
 .dists{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin-top:6px;font-variant-numeric:tabular-nums}
 .dists span{display:inline-flex;align-items:center;gap:5px}
 .foot{display:flex;justify-content:space-between;color:var(--ink3);font-size:12px;margin-top:6px}
@@ -156,6 +157,7 @@ function analisar(a) {
   if (!acima.length) out.frase = `O preço está <b>acima de todas as zonas</b>. A mais próxima embaixo é ${art(abaixo[0].k)} ${nm(abaixo[0].k)}.`;
   else if (!abaixo.length) out.frase = `O preço está <b>abaixo de todas as zonas</b>. A mais próxima em cima é ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)}.`;
   else out.frase = `O preço está entre ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)} (em cima) e ${art(abaixo[0].k)} ${nm(abaixo[0].k)} (embaixo).`;
+  if (a.pw > a.cw) out.invertido = `⚠️ Hoje o <b style="color:var(--pw)">Piso</b> ficou <b>acima</b> do <b style="color:var(--cw)">Teto</b>. Isso acontece quando há muitas opções de venda num preço acima do atual. As duas zonas continuam sendo regiões de atenção, mas não formam um "corredor" normal.`;
   if (out.toque) {
     const k = out.toque.k, quando = out.toque.agora ? "agora" : `às ${hm(new Date(out.toque.t))}`;
     out.fraseToque = `🎯 O preço ${out.toque.agora ? "está tocando" : "tocou"} ${art(k)} ${nm(k)} (${LV[k].tec}) ${quando}`;
@@ -275,6 +277,7 @@ function render() {
       <span class="mood ${an.calmo ? "calm" : "wild"}">${an.calmo ? "😌 Mercado calmo" : "⚡ Mercado agitado"}</span>
       ${!a.ok ? `<span class="mood wild" title="${a.erro || ""}">último dado válido</span>` : ""}
       <div class="status ${an.toque ? "touch" : ""}">${an.fraseToque || an.frase}</div>
+      ${an.invertido ? `<div class="inv">${an.invertido}</div>` : ""}
       ${candleChart(a, 400, 190, {an})}
       <div class="dists">${distLinha(a, an)}</div>
       <div class="foot"><span>Velas de 15 min · toque para ampliar</span><span>${a.atualizado ? "níveis de " + hm(new Date(a.atualizado)) : ""}</span></div>
@@ -301,6 +304,7 @@ function openDetail(i) {
   $("#dT").innerHTML = `${a.nome} <span style="color:var(--ink3);font-size:15px;font-weight:500">${NOMES[a.nome] || ""}</span> <span style="margin-left:6px">${fmt(a.preco)}</span>`;
   $("#dB").innerHTML = `
     <div class="status ${an.toque ? "touch" : ""}" style="margin-top:0">${an.fraseToque ? an.fraseToque + "<br>" : ""}${an.frase}</div>
+    ${an.invertido ? `<div class="inv">${an.invertido}</div>` : ""}
     ${candleChart(a, 940, 400, {an, n: 96, big: true})}
     <div class="dists">${distLinha(a, an)}</div>
     <h3>${an.calmo ? "😌 Mercado calmo" : "⚡ Mercado agitado"}</h3>

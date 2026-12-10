@@ -45,12 +45,30 @@ def ultimo_preco(tk):
     return float(h.iloc[-1])
 
 
+def ratio_alinhado(etf, ref, S, precio_ref):
+    """Relação ETF -> ativo de referência medida NO MESMO HORÁRIO.
+    Cripto e futuros andam 24h, mas o ETF só negocia no horário de NY.
+    Comparar o fechamento do ETF com o preço de agora do BTC/ETH/ouro faria
+    os níveis "andarem" junto com o preço de madrugada. Aqui usamos o preço
+    da referência no horário da última vela do ETF."""
+    try:
+        he = etf.history(period="5d", interval="15m")["Close"].dropna()
+        hr = ref.history(period="5d", interval="15m")["Close"].dropna()
+        t = he.index[-1]
+        hr = hr[hr.index <= t]
+        if len(hr) and (t - hr.index[-1]).total_seconds() <= 3600:
+            return float(hr.iloc[-1]) / float(he.iloc[-1])
+    except Exception as e:
+        print("ratio alinhado falhou, usando o simples:", e)
+    return precio_ref / S
+
+
 def procesar(nombre, etf_tk, ref_tk):
     etf = yf.Ticker(etf_tk)
     ref = yf.Ticker(ref_tk)
     S = ultimo_preco(etf)
     precio_ref = ultimo_preco(ref)
-    ratio = precio_ref / S
+    ratio = ratio_alinhado(etf, ref, S, precio_ref)
 
     ahora = datetime.now(timezone.utc)
     datos = []
