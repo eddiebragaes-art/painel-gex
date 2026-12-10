@@ -81,8 +81,13 @@ def checklist_lado(lado, df, cap, zonas, nivel, toques, kz_agora, par_nome):
         its.append(item("captura", True, f"{principal}: C2 de {lado} ({cap.c2_t[-5:]}) tomou {cap.varrido:.2f}"))
     else:
         its.append(item("captura", False, f"{principal}: sem captura de {lado} de pé"))
-    # 3 · killzone
-    its.append(item("killzone", kz_agora is not None, f"Killzone: {kz_agora}" if kz_agora else "Fora de killzone"))
+    # 3 · killzone: na hora do CISD, se já houve; senão, agora
+    ok_cap = cap is not None and cap.lado == lado
+    if ok_cap and cap.cisd_t:
+        kz_c = M.em_killzone(pd.Timestamp(cap.cisd_t, tz=M.NY), CFG["killzones_ny"])
+        its.append(item("killzone", kz_c is not None, f"CISD dentro da killzone {kz_c}" if kz_c else "CISD fora de killzone"))
+    else:
+        its.append(item("killzone", kz_agora is not None, f"Killzone: {kz_agora}" if kz_agora else "Fora de killzone"))
     # 4 · CISD
     ok_cap = cap is not None and cap.lado == lado
     if ok_cap and cap.cisd_t:
