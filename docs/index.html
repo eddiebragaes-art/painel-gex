@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+<!-- idioma: PT/ES -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,7 +43,7 @@ details.howto[open] summary::before{transform:rotate(90deg)}
 .copybar{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;margin-bottom:14px;font-size:13px;color:var(--ink2)}
 .copybar b{color:var(--ink)}
 .cbrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.copybar select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
+.copybar select,#selLang{font:inherit;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
 .tzd summary{cursor:pointer;color:var(--ink2)}
 .tzd[open]{flex-basis:100%;order:5}
 table.tz{border-collapse:collapse;margin-top:8px;font-size:12px;font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
@@ -99,46 +100,57 @@ details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
 <header><div class="top">
   <h1>📊 Painel GEX</h1>
   <div class="meta">
-    <span class="pill" id="mkt"><span class="dot"></span>Mercado</span>
-    <span class="pill" id="upd">Carregando…</span>
+    <span class="pill" id="mkt"><span class="dot"></span>…</span>
+    <span class="pill" id="upd">…</span>
   </div>
   <div class="spacer"></div>
-  <button id="bNotif" title="O navegador avisa quando o preço tocar uma zona">🔔 Avisos: desligados</button>
-  <button id="bCopy" class="primary" title="Copia a linha de dados para colar no indicador do TradingView">Copiar para TradingView</button>
+  <select id="selLang" title="Idioma / Idioma"><option value="pt">🇧🇷 PT</option><option value="es">🇪🇸 ES</option></select>
+  <button id="bNotif" title="O navegador avisa quando o preço tocar uma zona" data-es-title="El navegador avisa cuando el precio toque una zona">🔔</button>
+  <button id="bCopy" class="primary" title="Copia a linha de dados para colar no indicador do TradingView" data-es-title="Copia la línea de datos para pegar en el indicador de TradingView">Copiar para TradingView</button>
 </div></header>
 
 <main>
   <details class="howto" id="howto" open>
-    <summary>Como ler este painel (1 minuto)</summary>
+    <summary data-es="Cómo leer este panel (1 minuto)">Como ler este painel (1 minuto)</summary>
     <div class="howgrid">
-      <div class="how"><h4><span class="sw" style="background:var(--cw)"></span>Call Wall (resistência)</h4>Preço onde se concentram as opções de compra (calls). Muitas vezes o preço tem dificuldade de passar daqui para cima.</div>
-      <div class="how"><h4><span class="sw" style="background:var(--pw)"></span>Put Wall (suporte)</h4>Preço onde se concentram as opções de venda (puts). Muitas vezes o preço tem dificuldade de passar daqui para baixo.</div>
-      <div class="how"><h4><span class="sw" style="background:var(--gf)"></span>Gamma Flip (virada)</h4>Linha que separa o mercado calmo do mercado agitado.</div>
-      <div class="how"><h4>😌 Mercado calmo</h4>Preço <b>acima</b> do Gamma Flip. O preço costuma ir e voltar dentro de uma faixa.</div>
-      <div class="how"><h4>⚡ Mercado agitado</h4>Preço <b>abaixo</b> do Gamma Flip. Os movimentos costumam ser maiores e mais rápidos.</div>
-      <div class="how"><h4>🎯 Tocou a zona</h4>Aparece quando uma vela de 15 minutos encostou em uma das faixas coloridas.</div>
+      <div class="how" data-es='<h4><span class="sw" style="background:var(--cw)"></span>Call Wall (resistencia)</h4>Precio donde se concentran las opciones de compra (calls). Muchas veces al precio le cuesta pasar de aquí hacia arriba.'><h4><span class="sw" style="background:var(--cw)"></span>Call Wall (resistência)</h4>Preço onde se concentram as opções de compra (calls). Muitas vezes o preço tem dificuldade de passar daqui para cima.</div>
+      <div class="how" data-es='<h4><span class="sw" style="background:var(--pw)"></span>Put Wall (soporte)</h4>Precio donde se concentran las opciones de venta (puts). Muchas veces al precio le cuesta pasar de aquí hacia abajo.'><h4><span class="sw" style="background:var(--pw)"></span>Put Wall (suporte)</h4>Preço onde se concentram as opções de venda (puts). Muitas vezes o preço tem dificuldade de passar daqui para baixo.</div>
+      <div class="how" data-es='<h4><span class="sw" style="background:var(--gf)"></span>Gamma Flip (giro)</h4>Línea que separa el mercado calmo del mercado agitado.'><h4><span class="sw" style="background:var(--gf)"></span>Gamma Flip (virada)</h4>Linha que separa o mercado calmo do mercado agitado.</div>
+      <div class="how" data-es='<h4>😌 Mercado calmo</h4>Precio <b>por encima</b> del Gamma Flip. El precio suele ir y volver dentro de un rango.'><h4>😌 Mercado calmo</h4>Preço <b>acima</b> do Gamma Flip. O preço costuma ir e voltar dentro de uma faixa.</div>
+      <div class="how" data-es='<h4>⚡ Mercado agitado</h4>Precio <b>por debajo</b> del Gamma Flip. Los movimientos suelen ser más grandes y rápidos.'><h4>⚡ Mercado agitado</h4>Preço <b>abaixo</b> do Gamma Flip. Os movimentos costumam ser maiores e mais rápidos.</div>
+      <div class="how" data-es='<h4>🎯 Tocó la zona</h4>Aparece cuando una vela de 15 minutos tocó una de las franjas de color.'><h4>🎯 Tocou a zona</h4>Aparece quando uma vela de 15 minutos encostou em uma das faixas coloridas.</div>
     </div>
-    <div class="small">As zonas não são garantia de nada: são regiões para observar. Este painel é informativo e não é recomendação de compra ou venda.</div>
+    <div class="small" data-es="Las zonas no son garantía de nada: son regiones para observar. Este panel es informativo y no es recomendación de compra o venta.">As zonas não são garantia de nada: são regiões para observar. Este painel é informativo e não é recomendação de compra ou venda.</div>
   </details>
   <div class="copybar" id="copybar"></div>
   <div class="summary" id="summary"></div>
-  <div class="grid" id="grid"><div class="empty">Carregando dados…</div></div>
-  <p class="note">
+  <div class="grid" id="grid"><div class="empty">…</div></div>
+  <p class="note" data-es="Cómo se calcula: opciones de los ETFs (SPY, QQQ, DIA, IWM, GLD, SLV, USO, IBIT, ETHA) en Yahoo Finance, los 2 vencimientos más próximos, convertidas al precio del contrato futuro continuo (ES, NQ, YM, RTY, GC, SI, CL) o al precio spot de BTC y ETH. Velas de 15 minutos. Se actualiza cada 15 min con Nueva York abierta y cada hora fuera de ese horario. Los datos de opciones solo cambian de verdad después de la apertura de Nueva York (9:30 allá).">
     Como é calculado: opções dos ETFs (SPY, QQQ, DIA, IWM, GLD, SLV, USO, IBIT, ETHA) no Yahoo Finance, 2 vencimentos mais próximos,
     convertidas para o preço do contrato futuro contínuo (ES, NQ, YM, RTY, GC, SI, CL) ou do preço à vista do BTC e ETH. Velas de 15 minutos. Atualiza a cada 15 min com Nova York aberto e de hora em hora fora disso.
     Os dados de opções só mudam de verdade depois da abertura de Nova York (9:30 lá).
   </p>
 </main>
 
-<dialog id="dlg"><div class="dh"><h2 id="dT"></h2><span class="spacer"></span><button onclick="dlg.close()">Fechar</button></div><div class="db" id="dB"></div></dialog>
+<dialog id="dlg"><div class="dh"><h2 id="dT"></h2><span class="spacer"></span><button onclick="dlg.close()" data-es="Cerrar">Fechar</button></div><div class="db" id="dB"></div></dialog>
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
 
 <script>
 const $ = s => document.querySelector(s);
+const LANG = localStorage.lang || ((navigator.language || "pt").toLowerCase().startsWith("es") ? "es" : "pt");
+const ES = LANG === "es";
+const L = (pt, es) => ES ? es : pt;
+document.documentElement.lang = ES ? "es" : "pt-BR";
+if (ES) {
+  document.querySelectorAll("[data-es]").forEach(el => el.innerHTML = el.dataset.es);
+  document.querySelectorAll("[data-es-title]").forEach(el => el.title = el.dataset.esTitle);
+}
+$("#selLang").value = LANG;
+$("#selLang").onchange = e => { localStorage.lang = e.target.value; location.reload(); };
 const REFRESH_MS = 120000;
-const NOMES = {US500: "S&P 500 · futuro ES/MES", NAS100: "Nasdaq 100 · futuro NQ/MNQ", US30: "Dow Jones · futuro YM/MYM", US2000: "Russell 2000 · futuro RTY/M2K", XAUUSD: "Ouro · futuro GC/MGC", XAGUSD: "Prata · futuro SI/SIL", WTI: "Petróleo · futuro CL/MCL", BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum"};
-const LV = {cw: {nome: "Call Wall", tec: "resistência", cor: "var(--cw)", hex: "#29b37a"}, gf: {nome: "Gamma Flip", tec: "virada", cor: "var(--gf)", hex: "#e5a23b"}, pw: {nome: "Put Wall", tec: "suporte", cor: "var(--pw)", hex: "#e0565b"}};
+const NOMES = {US500: "S&P 500 · futuro ES/MES", NAS100: "Nasdaq 100 · futuro NQ/MNQ", US30: "Dow Jones · futuro YM/MYM", US2000: "Russell 2000 · futuro RTY/M2K", XAUUSD: L("Ouro", "Oro") + " · futuro GC/MGC", XAGUSD: L("Prata", "Plata") + " · futuro SI/SIL", WTI: "Petróleo · futuro CL/MCL", BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum"};
+const LV = {cw: {nome: "Call Wall", tec: L("resistência", "resistencia"), cor: "var(--cw)", hex: "#29b37a"}, gf: {nome: "Gamma Flip", tec: L("virada", "giro"), cor: "var(--gf)", hex: "#e5a23b"}, pw: {nome: "Put Wall", tec: L("suporte", "soporte"), cor: "var(--pw)", hex: "#e0565b"}};
 const TOQUE_VELAS = 4;  // últimas 4 velas de 15 min = 1 hora
 let DATA = null, HIST = {}, VELAS = {}, lastKeys = new Set(), firstLoad = true;
 
@@ -146,17 +158,17 @@ const casas = v => v >= 1000 ? 1 : 2;
 const fmt = (v, d) => v == null || isNaN(v) ? "—" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: d ?? casas(v), maximumFractionDigits: d ?? casas(v)});
 const pctAbs = v => Math.abs(v).toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "%";
 const FUSOS = [
-  ["auto", "Automático (deste aparelho)"],
-  ["America/New_York", "Nova York"],
+  ["auto", L("Automático (deste aparelho)", "Automático (de este dispositivo)")],
+  ["America/New_York", L("Nova York", "Nueva York")],
   ["America/Sao_Paulo", "Brasil · Brasília / São Paulo"],
   ["America/Manaus", "Brasil · Manaus"],
-  ["America/Bogota", "Colômbia · Bogotá"],
-  ["America/Guayaquil", "Equador · Guayaquil / Quito"],
-  ["America/Lima", "Peru · Lima"],
-  ["America/Mexico_City", "México · Cidade do México"],
+  ["America/Bogota", L("Colômbia", "Colombia") + " · Bogotá"],
+  ["America/Guayaquil", L("Equador", "Ecuador") + " · Guayaquil / Quito"],
+  ["America/Lima", L("Peru", "Perú") + " · Lima"],
+  ["America/Mexico_City", "México · " + L("Cidade do México", "Ciudad de México")],
   ["America/Argentina/Buenos_Aires", "Argentina · Buenos Aires"],
   ["America/Santiago", "Chile · Santiago"],
-  ["Europe/Madrid", "Espanha · Madri"],
+  ["Europe/Madrid", L("Espanha · Madri", "España · Madrid")],
   ["Europe/Lisbon", "Portugal · Lisboa"],
 ];
 const FUSO_AUTO = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -165,13 +177,13 @@ const hm = d => d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit
 const dm = d => d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit", timeZone: TZ});
 const nomeFuso = tz => (FUSOS.find(f => f[0] === tz) || [tz, tz.split("/").pop().replace(/_/g, " ")])[1];
 const zonaMeia = a => a.preco * (a.volatil ? 0.0025 : 0.001);   // meia largura da faixa colorida
-const art = k => k === "gf" ? "o" : "a";
+const art = k => k === "gf" ? L("o", "el") : L("a", "la");
 
 function nyStatus() {
   const ny = new Date(new Date().toLocaleString("en-US", {timeZone: "America/New_York"}));
   const dia = ny.getDay(), min = ny.getHours() * 60 + ny.getMinutes();
   const aberto = dia >= 1 && dia <= 5 && min >= 570 && min < 960;
-  return {aberto, txt: aberto ? "Nova York aberta" : "Nova York fechada"};
+  return {aberto, txt: aberto ? L("Nova York aberta", "Nueva York abierta") : L("Nova York fechada", "Nueva York cerrada")};
 }
 
 /* Lê a situação do ativo em linguagem simples */
@@ -190,13 +202,13 @@ function analisar(a) {
   const niveis = ["cw", "gf", "pw"].map(k => ({k, v: a[k]})).sort((x, y) => y.v - x.v);
   const acima = niveis.filter(n => n.v > p), abaixo = niveis.filter(n => n.v <= p);
   const nm = k => `<b style="color:${LV[k].cor}">${LV[k].nome}</b>`;
-  if (!acima.length) out.frase = `O preço está <b>acima de todas as zonas</b>. A mais próxima embaixo é ${art(abaixo[0].k)} ${nm(abaixo[0].k)}.`;
-  else if (!abaixo.length) out.frase = `O preço está <b>abaixo de todas as zonas</b>. A mais próxima em cima é ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)}.`;
-  else out.frase = `O preço está entre ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)} (em cima) e ${art(abaixo[0].k)} ${nm(abaixo[0].k)} (embaixo).`;
-  if (a.pw > a.cw) out.invertido = `⚠️ Hoje a <b style="color:var(--pw)">Put Wall</b> ficou <b>acima</b> da <b style="color:var(--cw)">Call Wall</b>. Isso acontece quando há muitas opções de venda num preço acima do atual. As duas zonas continuam sendo regiões de atenção, mas não formam um "corredor" normal.`;
+  if (!acima.length) out.frase = L(`O preço está <b>acima de todas as zonas</b>. A mais próxima embaixo é ${art(abaixo[0].k)} ${nm(abaixo[0].k)}.`, `El precio está <b>por encima de todas las zonas</b>. La más cercana abajo es ${art(abaixo[0].k)} ${nm(abaixo[0].k)}.`);
+  else if (!abaixo.length) out.frase = L(`O preço está <b>abaixo de todas as zonas</b>. A mais próxima em cima é ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)}.`, `El precio está <b>por debajo de todas las zonas</b>. La más cercana arriba es ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)}.`);
+  else out.frase = L(`O preço está entre ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)} (em cima) e ${art(abaixo[0].k)} ${nm(abaixo[0].k)} (embaixo).`, `El precio está entre ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)} (arriba) y ${art(abaixo[0].k)} ${nm(abaixo[0].k)} (abajo).`);
+  if (a.pw > a.cw) out.invertido = L(`⚠️ Hoje a <b style="color:var(--pw)">Put Wall</b> ficou <b>acima</b> da <b style="color:var(--cw)">Call Wall</b>. Isso acontece quando há muitas opções de venda num preço acima do atual. As duas zonas continuam sendo regiões de atenção, mas não formam um "corredor" normal.`, `⚠️ Hoy la <b style="color:var(--pw)">Put Wall</b> quedó <b>por encima</b> de la <b style="color:var(--cw)">Call Wall</b>. Esto pasa cuando hay muchas opciones de venta en un precio por encima del actual. Ambas zonas siguen siendo regiones de atención, pero no forman un "corredor" normal.`);
   if (out.toque) {
-    const k = out.toque.k, quando = out.toque.agora ? "agora" : `às ${hm(new Date(out.toque.t))}`;
-    out.fraseToque = `🎯 O preço ${out.toque.agora ? "está tocando" : "tocou"} ${art(k)} ${nm(k)} (${LV[k].tec}) ${quando}`;
+    const k = out.toque.k, quando = out.toque.agora ? L("agora", "ahora") : L(`às `, `a las `) + hm(new Date(out.toque.t));
+    out.fraseToque = `🎯 ${L("O preço", "El precio")} ${out.toque.agora ? L("está tocando", "está tocando") : L("tocou", "tocó")} ${art(k)} ${nm(k)} (${LV[k].tec}) ${quando}`;
   }
   return out;
 }
@@ -207,7 +219,7 @@ function candleChart(a, W, H, opts = {}) {
   if (v.length < 3) {
     const h = (HIST[a.nome] || []).slice(-64);
     v = h.map(r => [new Date(r[0]).getTime() / 1000, r[1], r[1], r[1], r[1]]);
-    if (v.length < 2) return `<div style="height:${H}px;display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:13px">O gráfico aparece após a próxima atualização</div>`;
+    if (v.length < 2) return `<div style="height:${H}px;display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:13px">${L(`O gráfico aparece após a próxima atualização`, `El gráfico aparece después de la próxima actualización`)}</div>`;
   }
   const zw = zonaMeia(a);
   let lo = Math.min(...v.map(c => c[3])), hi = Math.max(...v.map(c => c[2]));
@@ -249,7 +261,7 @@ function candleChart(a, W, H, opts = {}) {
   s += `<line x1="${L0}" x2="${L0 + pw}" y1="${yp}" y2="${yp}" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="2 3"/>`;
   fora.forEach((k, j) => {
     const up = a[k] > hi, y = up ? T + 10 + j * 14 : H - B - 4 - j * 14;
-    s += `<text x="${L0 + pw - 4}" y="${y}" font-size="11" text-anchor="end" fill="${LV[k].hex}">${up ? "▲" : "▼"} ${LV[k].nome} ${fmt(a[k])} (fora do gráfico)</text>`;
+    s += `<text x="${L0 + pw - 4}" y="${y}" font-size="11" text-anchor="end" fill="${LV[k].hex}">${up ? "▲" : "▼"} ${LV[k].nome} ${fmt(a[k])} ${L(`(fora do gráfico)`, `(fuera del gráfico)`)}</text>`;
   });
   const marcas = opts.big ? 5 : 3;
   for (let m = 0; m < marcas; m++) {
@@ -258,7 +270,7 @@ function candleChart(a, W, H, opts = {}) {
   }
   const id = "c" + Math.random().toString(36).slice(2);
   setTimeout(() => hoverVelas(id, v, step, L0), 0);
-  return `<svg id="${id}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block" aria-label="Velas de 15 minutos com as zonas">${s}
+  return `<svg id="${id}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block" aria-label="15m">${s}
     <rect x="${L0}" y="0" width="${pw}" height="${H}" fill="transparent"/></svg>`;
 }
 
@@ -270,7 +282,7 @@ function hoverVelas(id, v, step, L0) {
     const mx = (e.clientX - box.left) / box.width * vb.width;
     const i = Math.max(0, Math.min(v.length - 1, Math.floor((mx - L0) / step)));
     const [t, o, h, l, c] = v[i], d = new Date(t * 1000);
-    tip.innerHTML = `<div style="color:var(--ink3)">${dm(d)} ${hm(d)}</div>Abertura ${fmt(o)}<br>Máxima ${fmt(h)}<br>Mínima ${fmt(l)}<br>Fechamento <b>${fmt(c)}</b>`;
+    tip.innerHTML = `<div style="color:var(--ink3)">${dm(d)} ${hm(d)}</div>${L("Abertura", "Apertura")} ${fmt(o)}<br>${L("Máxima", "Máximo")} ${fmt(h)}<br>${L("Mínima", "Mínimo")} ${fmt(l)}<br>${L("Fechamento", "Cierre")} <b>${fmt(c)}</b>`;
     tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - 150) + "px"; tip.style.top = (e.clientY + 14) + "px";
   });
   svg.addEventListener("mouseleave", () => tip.style.display = "none");
@@ -279,22 +291,22 @@ function hoverVelas(id, v, step, L0) {
 /* ---------- perfil de GEX por strike (detalhes) ---------- */
 function profileChart(a, W = 900, H = 240) {
   const p = a.perfil || []; if (!p.length) return "";
-  const L = 58, R = 8, T = 8, B = 24;
+  const LM = 58, R = 8, T = 8, B = 24;
   const ks = p.map(r => r[0]), gs = p.map(r => r[1]);
   const kmin = Math.min(...ks, a.preco), kmax = Math.max(...ks, a.preco), gmax = Math.max(...gs.map(Math.abs)) || 1;
-  const X = k => L + (k - kmin) / ((kmax - kmin) || 1) * (W - L - R);
+  const X = k => LM + (k - kmin) / ((kmax - kmin) || 1) * (W - LM - R);
   const Y = g => T + (gmax - g) / (2 * gmax) * (H - T - B);
-  const bw = Math.max(2, Math.min(12, (W - L - R) / p.length - 2));
+  const bw = Math.max(2, Math.min(12, (W - LM - R) / p.length - 2));
   const bars = p.map(([k, g]) => `<rect x="${X(k) - bw / 2}" y="${Math.min(Y(0), Y(g))}" width="${bw}" height="${Math.max(1, Math.abs(Y(g) - Y(0)))}" rx="2" fill="${g >= 0 ? "var(--cw)" : "var(--pw)"}" opacity=".85"><title>Strike ${fmt(k)}: ${fmt(g, 1)} mi</title></rect>`).join("");
-  const vline = (v, c, t) => `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="${c}" stroke-width="1.5" stroke-dasharray="${t === "Preço" ? "0" : "4 3"}"/><text x="${X(v) + 4}" y="${T + 10}" font-size="10" fill="var(--ink2)">${t}</text>`;
+  const vline = (v, c, t) => `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="${c}" stroke-width="1.5" stroke-dasharray="${t === L("Preço", "Precio") ? "0" : "4 3"}"/><text x="${X(v) + 4}" y="${T + 10}" font-size="10" fill="var(--ink2)">${t}</text>`;
   const ticks = [0, .25, .5, .75, 1].map(f => { const k = kmin + (kmax - kmin) * f; return `<text x="${X(k)}" y="${H - 6}" font-size="10" fill="var(--ink3)" text-anchor="${f === 0 ? "start" : f === 1 ? "end" : "middle"}">${fmt(k)}</text>`; }).join("");
-  const yt = [gmax, 0, -gmax].map(g => `<line x1="${L}" x2="${W - R}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(g) + 3}" font-size="10" fill="var(--ink3)" text-anchor="end">${fmt(g, 0)}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${yt}${bars}${vline(a.cw, "var(--cw)", "Call Wall")}${vline(a.pw, "var(--pw)", "Put Wall")}${vline(a.gf, "var(--gf)", "Gamma Flip")}${vline(a.preco, "var(--ink)", "Preço")}${ticks}</svg>`;
+  const yt = [gmax, 0, -gmax].map(g => `<line x1="${LM}" x2="${W - R}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${LM - 6}" y="${Y(g) + 3}" font-size="10" fill="var(--ink3)" text-anchor="end">${fmt(g, 0)}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${yt}${bars}${vline(a.cw, "var(--cw)", "Call Wall")}${vline(a.pw, "var(--pw)", "Put Wall")}${vline(a.gf, "var(--gf)", "Gamma Flip")}${vline(a.preco, "var(--ink)", L("Preço", "Precio"))}${ticks}</svg>`;
 }
 
 function distLinha(a, an) {
   return ["cw", "gf", "pw"].map(k => {
-    const d = an.dist[k], onde = Math.abs(d) < 0.05 ? "aqui" : `${pctAbs(d)} ${d > 0 ? "acima" : "abaixo"}`;
+    const d = an.dist[k], onde = Math.abs(d) < 0.05 ? L("aqui", "aquí") : `${pctAbs(d)} ${d > 0 ? L("acima", "arriba") : L("abaixo", "abajo")}`;
     return `<span><i class="sw" style="background:${LV[k].cor};width:10px;height:10px"></i>${LV[k].nome} ${onde}</span>`;
   }).join("");
 }
@@ -304,22 +316,22 @@ function render() {
   if (!DATA) return;
   const sum = {calmo: 0, agitado: 0, toque: 0}, keys = new Set(), plain = {};
   $("#grid").innerHTML = DATA.ativos.map((a, i) => {
-    if (!a.cw) return `<div class="card"><div class="ch"><span class="nm">${a.nome}</span><span class="full">${NOMES[a.nome] || ""}</span></div><p style="color:var(--ink3)">Sem dados ainda.</p></div>`;
+    if (!a.cw) return `<div class="card"><div class="ch"><span class="nm">${a.nome}</span><span class="full">${NOMES[a.nome] || ""}</span></div><p style="color:var(--ink3)">${L(`Sem dados ainda.`, `Sin datos todavía.`)}</p></div>`;
     const an = analisar(a);
     sum[an.calmo ? "calmo" : "agitado"]++;
-    if (an.toque) { sum.toque++; const key = a.nome + an.toque.k; keys.add(key); plain[key] = `${NOMES[a.nome]} (${a.nome}) tocou ${art(an.toque.k)} ${LV[an.toque.k].nome} (${LV[an.toque.k].tec}) em ${fmt(a[an.toque.k])}`; }
+    if (an.toque) { sum.toque++; const key = a.nome + an.toque.k; keys.add(key); plain[key] = `${NOMES[a.nome]} (${a.nome}) ${L("tocou", "tocó")} ${art(an.toque.k)} ${LV[an.toque.k].nome} (${LV[an.toque.k].tec}) ${L("em", "en")} ${fmt(a[an.toque.k])}`; }
     return `<div class="card ${an.toque ? "hot" : ""}" data-i="${i}">
       <div class="ch"><span class="nm">${a.nome}</span><span class="full">${NOMES[a.nome] || ""}</span><span class="px">${fmt(a.preco)}</span></div>
       <span class="mood ${an.calmo ? "calm" : "wild"}">${an.calmo ? "😌 Mercado calmo" : "⚡ Mercado agitado"}</span>
-      ${!a.ok ? `<span class="mood wild" title="${a.erro || ""}">último dado válido</span>` : ""}
+      ${!a.ok ? `<span class="mood wild" title="${a.erro || ""}">${L(`último dado válido`, `último dato válido`)}</span>` : ""}
       <div class="status ${an.toque ? "touch" : ""}">${an.fraseToque || an.frase}</div>
-      ${an.invertido ? `<div class="inv">⚠️ Hoje a Put Wall está acima da Call Wall <span style="color:var(--ink3)">(clique para entender)</span></div>` : ""}
+      ${an.invertido ? `<div class="inv">${L(`⚠️ Hoje a Put Wall está acima da Call Wall <span style="color:var(--ink3)">(clique para entender)</span>`, `⚠️ Hoy la Put Wall está por encima de la Call Wall <span style="color:var(--ink3)">(haz clic para entender)</span>`)}</div>` : ""}
       ${candleChart(a, 400, 190, {an})}
       <div class="dists">${distLinha(a, an)}</div>
-      <div class="foot"><span>Velas de 15 min · toque para ampliar</span><span>${a.atualizado ? "níveis de " + hm(new Date(a.atualizado)) : ""}</span></div>
+      <div class="foot"><span>${L(`Velas de 15 min · toque para ampliar`, `Velas de 15 min · toca para ampliar`)}</span><span>${a.atualizado ? L("níveis de ", "niveles de las ") + hm(new Date(a.atualizado)) : ""}</span></div>
     </div>`;
   }).join("");
-  $("#summary").innerHTML = `<span class="pill">😌 ${sum.calmo} em mercado calmo</span><span class="pill">⚡ ${sum.agitado} em mercado agitado</span><span class="pill">🎯 ${sum.toque} tocaram uma zona na última hora</span>`;
+  $("#summary").innerHTML = `<span class="pill">😌 ${sum.calmo} ${L("em mercado calmo", "en mercado calmo")}</span><span class="pill">⚡ ${sum.agitado} ${L("em mercado agitado", "en mercado agitado")}</span><span class="pill">🎯 ${sum.toque} ${L("tocaram uma zona na última hora", "tocaron una zona en la última hora")}</span>`;
   document.querySelectorAll(".card[data-i]").forEach(el => el.onclick = () => openDetail(+el.dataset.i));
 
   if (!firstLoad && window.Notification && Notification.permission === "granted" && localStorage.notif === "1") {
@@ -331,7 +343,7 @@ function render() {
   const g = new Date(DATA.gerado), mins = Math.round((Date.now() - g) / 60000), ny = nyStatus();
   $("#mkt").innerHTML = `<span class="dot ${ny.aberto ? "on" : ""}"></span>${ny.txt}`;
   const velho = ny.aberto ? mins > 45 : mins > 150;
-  $("#upd").innerHTML = `<span class="dot ${velho ? "warn" : "on"}"></span>Atualizado às ${hm(g)} (há ${mins} min)`;
+  $("#upd").innerHTML = `<span class="dot ${velho ? "warn" : "on"}"></span>${L("Atualizado às", "Actualizado a las")} ${hm(g)} (${L("há", "hace")} ${mins} min)`;
   renderCopybar();
 }
 
@@ -346,16 +358,16 @@ function openDetail(i) {
     <div class="dists">${distLinha(a, an)}</div>
     <h3>${an.calmo ? "😌 Mercado calmo" : "⚡ Mercado agitado"}</h3>
     <div class="explain">${an.calmo
-      ? `O preço está acima do <b style="color:var(--gf)">Gamma Flip</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam frear os movimentos, então o preço tende a ir e voltar dentro de uma faixa.`
-      : `O preço está abaixo do <b style="color:var(--gf)">Gamma Flip</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam acelerar os movimentos, então o preço tende a se mover mais e mais rápido.`}</div>
-    <details class="adv"><summary>Detalhes para quem quer se aprofundar</summary>
-      <h3>Gamma por strike (milhões, na escala de ${a.ref})</h3>
-      <div class="legend"><span><i style="background:var(--cw)"></i>Gamma positiva (calls)</span><span><i style="background:var(--pw)"></i>Gamma negativa (puts)</span></div>
+      ? L(`O preço está acima do <b style="color:var(--gf)">Gamma Flip</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam frear os movimentos, então o preço tende a ir e voltar dentro de uma faixa.`, `El precio está por encima del <b style="color:var(--gf)">Gamma Flip</b> (${fmt(a.gf)}). En esta situación los grandes participantes del mercado de opciones suelen frenar los movimientos, así que el precio tiende a ir y volver dentro de un rango.`)
+      : L(`O preço está abaixo do <b style="color:var(--gf)">Gamma Flip</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam acelerar os movimentos, então o preço tende a se mover mais e mais rápido.`, `El precio está por debajo del <b style="color:var(--gf)">Gamma Flip</b> (${fmt(a.gf)}). En esta situación los grandes participantes del mercado de opciones suelen acelerar los movimientos, así que el precio tiende a moverse más y más rápido.`)}</div>
+    <details class="adv"><summary>${L(`Detalhes para quem quer se aprofundar`, `Detalles para quien quiere profundizar`)}</summary>
+      <h3>${L("Gamma por strike (milhões, na escala de", "Gamma por strike (millones, en la escala de")} ${a.ref})</h3>
+      <div class="legend"><span><i style="background:var(--cw)"></i>${L(`Gamma positiva (calls)`, `Gamma positiva (calls)`)}</span><span><i style="background:var(--pw)"></i>${L(`Gamma negativa (puts)`, `Gamma negativa (puts)`)}</span></div>
       ${profileChart(a)}
-      <div class="explain" style="margin-top:10px">Call Wall ${fmt(a.cw)} · Gamma Flip ${fmt(a.gf)} · Put Wall ${fmt(a.pw)} · Vanna ${a.vanna} · Charm ${a.charm} · opções de ${a.etf}, vencimentos ${(a.vencimentos || []).join(", ")}</div>
-      ${a.alt ? `<h3>Cálculo alternativo (Call Wall só com calls, Put Wall só com puts)</h3>
-      <div class="explain">Call Wall ${fmt(a.alt.cw)} · Put Wall ${fmt(a.alt.pw)} <span style="color:var(--ink3)">(no cálculo atual: Call Wall ${fmt(a.cw)} · Put Wall ${fmt(a.pw)})</span></div>` : ""}
-      <h3>Linha para o TradingView</h3>
+      <div class="explain" style="margin-top:10px">Call Wall ${fmt(a.cw)} · Gamma Flip ${fmt(a.gf)} · Put Wall ${fmt(a.pw)} · Vanna ${a.vanna} · Charm ${a.charm} · ${L("opções de", "opciones de")} ${a.etf}, ${L("vencimentos", "vencimientos")} ${(a.vencimentos || []).join(", ")}</div>
+      ${a.alt ? `<h3>${L(`Cálculo alternativo (Call Wall só com calls, Put Wall só com puts)`, `Cálculo alternativo (Call Wall solo con calls, Put Wall solo con puts)`)}</h3>
+      <div class="explain">Call Wall ${fmt(a.alt.cw)} · Put Wall ${fmt(a.alt.pw)} <span style="color:var(--ink3)">(${L("no cálculo atual", "en el cálculo actual")}: Call Wall ${fmt(a.cw)} · Put Wall ${fmt(a.pw)})</span></div>` : ""}
+      <h3>${L(`Linha para o TradingView`, `Línea para TradingView`)}</h3>
       <div class="explain" style="font-family:ui-monospace,Consolas,monospace;user-select:all">${a.tv}</div>
     </details>`;
   $("#dlg").showModal();
@@ -363,9 +375,9 @@ function openDetail(i) {
 
 /* ---------- horários para copiar no TradingView ---------- */
 const HORARIOS = [
-  {h: 10, m: 0,  txt: "principal", dica: "30 min depois da abertura: níveis do dia"},
-  {h: 12, m: 30, txt: "opcional",  dica: "meio do pregão"},
-  {h: 15, m: 0,  txt: "opcional",  dica: "1 hora antes do fechamento"},
+  {h: 10, m: 0,  txt: "principal", dica: L("30 min depois da abertura: níveis do dia", "30 min después de la apertura: niveles del día")},
+  {h: 12, m: 30, txt: "opcional",  dica: L("meio do pregão", "mitad de la sesión")},
+  {h: 15, m: 0,  txt: "opcional",  dica: L("1 hora antes do fechamento", "1 hora antes del cierre")},
 ];
 function nyParaLocal(h, m) {
   const agora = new Date();
@@ -384,24 +396,24 @@ function renderCopybar() {
     let cls = passou ? "past" : "";
     if (!passou && !proxMarcado && util) { cls = "next"; proxMarcado = true; }
     const hny = String(x.h).padStart(2, "0") + ":" + String(x.m).padStart(2, "0");
-    const seu = TZ === "America/New_York" ? "" : ` <small>· ${hm(loc)} seu horário</small>`;
+    const seu = TZ === "America/New_York" ? "" : ` <small>· ${hm(loc)}${L(` seu horário</small>`, ` tu hora</small>`)}`;
     return `<span class="slot ${cls}" title="${x.dica}"><b>${hny} NY</b> <small>${x.txt}</small>${seu}</span>`;
   }).join("");
   const copiado = localStorage.ultimaCopia || "", mudou = DATA?.cadeia_tv && DATA.cadeia_tv !== copiado;
   const quando = localStorage.ultimaCopiaHora ? hm(new Date(+localStorage.ultimaCopiaHora)) : null;
-  const estado = !copiado ? "Você ainda não copiou neste navegador."
-    : mudou ? `<span class="novo">● Os níveis mudaram desde sua última cópia (${quando}). Copie de novo.</span>`
-    : `✓ Seu TradingView está com os níveis atuais (copiado às ${quando}).`;
+  const estado = !copiado ? L("Você ainda não copiou neste navegador.", "Todavía no copiaste en este navegador.")
+    : mudou ? `<span class="novo">● ${L("Os níveis mudaram desde sua última cópia", "Los niveles cambiaron desde tu última copia")} (${quando}). ${L("Copie de novo.", "Copia de nuevo.")}</span>`
+    : `✓ ${L("Seu TradingView está com os níveis atuais (copiado às", "Tu TradingView tiene los niveles actuales (copiado a las")} ${quando}).`;
   const opcoes = FUSOS.map(([v, n]) => `<option value="${v}" ${(localStorage.fuso || "auto") === v ? "selected" : ""}>${v === "auto" ? n + " · " + nomeFuso(FUSO_AUTO) : n}</option>`).join("");
   const paises = FUSOS.filter(f => !["auto", "America/New_York"].includes(f[0]));
-  const tabela = `<table class="tz"><tr><th>Horário</th><th>Nova York</th>${paises.map(f => `<th>${f[1].split(" · ")[0]}<br><small>${f[1].split(" · ")[1] || ""}</small></th>`).join("")}</tr>` +
+  const tabela = `<table class="tz"><tr><th>${L("Horário", "Horario")}</th><th>${L("Nova York", "Nueva York")}</th>${paises.map(f => `<th>${f[1].split(" · ")[0]}<br><small>${f[1].split(" · ")[1] || ""}</small></th>`).join("")}</tr>` +
     HORARIOS.map(x => { const d = nyParaLocal(x.h, x.m);
       return `<tr><td>${x.txt}</td><td><b>${String(x.h).padStart(2, "0")}:${String(x.m).padStart(2, "0")}</b></td>${paises.map(f => `<td>${d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit", timeZone: f[0]})}</td>`).join("")}</tr>`; }).join("") + `</table>`;
-  $("#copybar").innerHTML = `<div class="cbrow"><span>📋 <b>Quando copiar para o TradingView</b> (horário de Nova York):</span>${slots}</div>
-    <div class="cbrow"><span>🌎 Seu horário:</span><select id="selFuso">${opcoes}</select>
-    <details class="tzd"><summary>Ver em todos os países</summary>${tabela}</details>
+  $("#copybar").innerHTML = `<div class="cbrow"><span>📋 <b>${L("Quando copiar para o TradingView", "Cuándo copiar a TradingView")}</b> (${L("horário de Nova York", "hora de Nueva York")}):</span>${slots}</div>
+    <div class="cbrow"><span>🌎 ${L("Seu horário", "Tu hora")}:</span><select id="selFuso">${opcoes}</select>
+    <details class="tzd"><summary>${L(`Ver em todos os países`, `Ver en todos los países`)}</summary>${tabela}</details>
     <span class="spacer"></span><span>${estado}</span></div>
-    ${util ? "" : `<div class="cbrow" style="color:var(--ink3)">Hoje não tem pregão em NY: os níveis só mudam no próximo dia útil.</div>`}`;
+    ${util ? "" : `<div class="cbrow" style="color:var(--ink3)">${L(`Hoje não tem pregão em NY: os níveis só mudam no próximo dia útil.`, `Hoy no hay sesión en NY: los niveles solo cambian el próximo día hábil.`)}</div>`}`;
   const det = $("#copybar .tzd"); if (localStorage.tzOpen === "1") det.open = true;
   det.addEventListener("toggle", () => localStorage.tzOpen = det.open ? "1" : "0");
   $("#selFuso").onchange = e => { localStorage.fuso = e.target.value; TZ = e.target.value === "auto" ? FUSO_AUTO : e.target.value; render(); };
@@ -417,22 +429,22 @@ async function load() {
     const [d, h, c] = await Promise.all([fetch("data.json" + q).then(r => r.json()), get("history.json"), get("candles.json")]);
     DATA = d; HIST = h; VELAS = c; render();
   } catch (e) {
-    if (!DATA) $("#grid").innerHTML = `<div class="empty">Ainda não há dados. A primeira atualização aparece em alguns minutos.</div>`;
+    if (!DATA) $("#grid").innerHTML = `<div class="empty">${L(`Ainda não há dados. A primeira atualização aparece em alguns minutos.`, `Todavía no hay datos. La primera actualización aparece en unos minutos.`)}</div>`;
   }
 }
 
 $("#bCopy").onclick = async () => {
   if (!DATA?.cadeia_tv) return;
-  try { await navigator.clipboard.writeText(DATA.cadeia_tv); toast("Copiado! Cole no indicador do TradingView (Ctrl+V)."); }
-  catch { prompt("Copie a linha abaixo:", DATA.cadeia_tv); }
+  try { await navigator.clipboard.writeText(DATA.cadeia_tv); toast(L("Copiado! Cole no indicador do TradingView (Ctrl+V).", "¡Copiado! Pégalo en el indicador de TradingView (Ctrl+V).")); }
+  catch { prompt(L("Copie a linha abaixo:", "Copia la línea de abajo:"), DATA.cadeia_tv); }
   localStorage.ultimaCopia = DATA.cadeia_tv; localStorage.ultimaCopiaHora = Date.now(); renderCopybar();
 };
-function notifLabel() { $("#bNotif").textContent = localStorage.notif === "1" && window.Notification && Notification.permission === "granted" ? "🔔 Avisos: ligados" : "🔔 Avisos: desligados"; }
+function notifLabel() { $("#bNotif").textContent = localStorage.notif === "1" && window.Notification && Notification.permission === "granted" ? L("🔔 Avisos: ligados", "🔔 Avisos: activados") : L("🔔 Avisos: desligados", "🔔 Avisos: desactivados"); }
 $("#bNotif").onclick = async () => {
-  if (!("Notification" in window)) return toast("Este navegador não suporta avisos.");
+  if (!("Notification" in window)) return toast(L("Este navegador não suporta avisos.", "Este navegador no admite avisos."));
   if (localStorage.notif === "1") { localStorage.notif = "0"; notifLabel(); return; }
   const p = await Notification.requestPermission();
-  if (p === "granted") { localStorage.notif = "1"; toast("Pronto! Deixe esta aba aberta para receber os avisos."); }
+  if (p === "granted") { localStorage.notif = "1"; toast(L("Pronto! Deixe esta aba aberta para receber os avisos.", "¡Listo! Deja esta pestaña abierta para recibir los avisos.")); }
   notifLabel();
 };
 const how = $("#howto");
