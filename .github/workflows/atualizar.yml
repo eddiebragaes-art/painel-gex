@@ -1,0 +1,39 @@
+name: Atualizar níveis GEX
+
+on:
+  schedule:
+    # A cada 15 min no horário do mercado americano (seg-sex, 13h-22h UTC)
+    - cron: "*/15 13-21 * * 1-5"
+    # De hora em hora no resto do tempo (futuros e cripto continuam mexendo)
+    - cron: "5 0-12,22-23 * * *"
+    - cron: "5 13-21 * * 0,6"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-gex
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python gex.py
+      - name: Salvar dados
+        run: |
+          git config user.name "painel-gex-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data.json docs/history.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Atualiza níveis GEX $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git pull --rebase origin main
+          git push
