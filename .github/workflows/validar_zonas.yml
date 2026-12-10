@@ -26,10 +26,9 @@ jobs:
       - run: pip install -r requirements.txt pyarrow
       - name: Testar endereços do banco de opções
         run: |
-          for u in data/options/spy/options.parquet data/options/qqq/underlying.parquet data/options/spy/underlying.parquet data/options/SPY/options.parquet data/options/ data/options/index.json; do
-            echo "$u -> $(curl -s -o /dev/null -w '%{http_code} %{size_download}' -I https://static.philippdubach.com/$u)"; done
-          curl -sL https://raw.githubusercontent.com/philippdubach/options-data/main/download.sh | head -60 || true
-          curl -sL https://raw.githubusercontent.com/philippdubach/options-data/master/download.sh | head -60 || true
+          curl -s https://api.github.com/repos/philippdubach/options-data | grep -E '"(full_name|default_branch|pushed_at|archived|message)"' || true
+          curl -s https://api.github.com/repos/philippdubach/options-data/contents | grep -E '"(name|download_url)"' | head -40 || true
+          curl -s -o /dev/null -w 'GET spy: %{http_code}\n' -r 0-1000 https://static.philippdubach.com/data/options/spy/options.parquet
       - run: python tools/validar_zonas.py
       - name: Salvar resultado
         run: |
