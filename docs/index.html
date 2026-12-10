@@ -142,11 +142,11 @@ function analisar(a) {
   const v = VELAS[a.nome] || [], zw = zonaMeia(a), p = a.preco;
   const out = {calmo: p >= a.gf, toque: null, dist: {}};
   for (const k of ["cw", "gf", "pw"]) out.dist[k] = (a[k] - p) / p * 100;
-  const ult = v.slice(-TOQUE_VELAS);
+  const ult = v.slice(-TOQUE_VELAS).filter(c => c[0] * 1000 >= Date.now() - 75 * 60000);  // só velas da última hora
   for (let i = ult.length - 1; i >= 0 && !out.toque; i--) {
     const [t, o, h, l] = ult[i];
     for (const k of ["cw", "pw", "gf"]) {
-      if (h >= a[k] - zw && l <= a[k] + zw) { out.toque = {k, t: t * 1000, agora: i === ult.length - 1}; break; }
+      if (h >= a[k] - zw && l <= a[k] + zw) { out.toque = {k, t: t * 1000, agora: i === ult.length - 1 && t * 1000 >= Date.now() - 30 * 60000}; break; }
     }
   }
   if (!v.length) for (const k of ["cw", "pw", "gf"]) if (Math.abs(a[k] - p) <= zw) { out.toque = {k, agora: true}; break; }
