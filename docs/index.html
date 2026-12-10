@@ -39,8 +39,17 @@ details.howto[open] summary::before{transform:rotate(90deg)}
 .sw{width:22px;height:10px;border-radius:3px;display:inline-block;flex:none}
 .small{font-size:12px;color:var(--ink3);padding:0 16px 14px}
 
-.copybar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;margin-bottom:14px;font-size:13px;color:var(--ink2)}
+.copybar{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;margin-bottom:14px;font-size:13px;color:var(--ink2)}
 .copybar b{color:var(--ink)}
+.cbrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.copybar select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
+.tzd summary{cursor:pointer;color:var(--ink2)}
+.tzd[open]{flex-basis:100%;order:5}
+table.tz{border-collapse:collapse;margin-top:8px;font-size:12px;font-variant-numeric:tabular-nums;display:block;overflow-x:auto}
+table.tz th,table.tz td{padding:4px 9px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+table.tz th{color:var(--ink2);font-weight:600}
+table.tz th small{color:var(--ink3);font-weight:400}
+table.tz td:first-child{text-align:left;color:var(--ink3)}
 .slot{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .slot.next{border-color:#2c6b52;background:#15281f;color:#d8f5e8}
 .slot.past{opacity:.55}
@@ -136,7 +145,25 @@ let DATA = null, HIST = {}, VELAS = {}, lastKeys = new Set(), firstLoad = true;
 const casas = v => v >= 1000 ? 1 : 2;
 const fmt = (v, d) => v == null || isNaN(v) ? "—" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: d ?? casas(v), maximumFractionDigits: d ?? casas(v)});
 const pctAbs = v => Math.abs(v).toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "%";
-const hm = d => d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+const FUSOS = [
+  ["auto", "Automático (deste aparelho)"],
+  ["America/New_York", "Nova York"],
+  ["America/Sao_Paulo", "Brasil · Brasília / São Paulo"],
+  ["America/Manaus", "Brasil · Manaus"],
+  ["America/Bogota", "Colômbia · Bogotá"],
+  ["America/Guayaquil", "Equador · Guayaquil / Quito"],
+  ["America/Lima", "Peru · Lima"],
+  ["America/Mexico_City", "México · Cidade do México"],
+  ["America/Argentina/Buenos_Aires", "Argentina · Buenos Aires"],
+  ["America/Santiago", "Chile · Santiago"],
+  ["Europe/Madrid", "Espanha · Madri"],
+  ["Europe/Lisbon", "Portugal · Lisboa"],
+];
+const FUSO_AUTO = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+let TZ = (localStorage.fuso && localStorage.fuso !== "auto") ? localStorage.fuso : FUSO_AUTO;
+const hm = d => d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit", timeZone: TZ});
+const dm = d => d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit", timeZone: TZ});
+const nomeFuso = tz => (FUSOS.find(f => f[0] === tz) || [tz, tz.split("/").pop().replace(/_/g, " ")])[1];
 const zonaMeia = a => a.preco * (a.volatil ? 0.0025 : 0.001);   // meia largura da faixa colorida
 const art = k => k === "gf" ? "o" : "a";
 
@@ -227,7 +254,7 @@ function candleChart(a, W, H, opts = {}) {
   const marcas = opts.big ? 5 : 3;
   for (let m = 0; m < marcas; m++) {
     const i = Math.round((n - 1) * m / (marcas - 1)), d = new Date(v[i][0] * 1000);
-    s += `<text x="${X(i)}" y="${H - 3}" font-size="10" fill="var(--ink3)" text-anchor="${m === 0 ? "start" : m === marcas - 1 ? "end" : "middle"}">${opts.big ? d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"}) + " " : ""}${hm(d)}</text>`;
+    s += `<text x="${X(i)}" y="${H - 3}" font-size="10" fill="var(--ink3)" text-anchor="${m === 0 ? "start" : m === marcas - 1 ? "end" : "middle"}">${opts.big ? dm(d) + " " : ""}${hm(d)}</text>`;
   }
   const id = "c" + Math.random().toString(36).slice(2);
   setTimeout(() => hoverVelas(id, v, step, L0), 0);
@@ -243,7 +270,7 @@ function hoverVelas(id, v, step, L0) {
     const mx = (e.clientX - box.left) / box.width * vb.width;
     const i = Math.max(0, Math.min(v.length - 1, Math.floor((mx - L0) / step)));
     const [t, o, h, l, c] = v[i], d = new Date(t * 1000);
-    tip.innerHTML = `<div style="color:var(--ink3)">${d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"})} ${hm(d)}</div>Abertura ${fmt(o)}<br>Máxima ${fmt(h)}<br>Mínima ${fmt(l)}<br>Fechamento <b>${fmt(c)}</b>`;
+    tip.innerHTML = `<div style="color:var(--ink3)">${dm(d)} ${hm(d)}</div>Abertura ${fmt(o)}<br>Máxima ${fmt(h)}<br>Mínima ${fmt(l)}<br>Fechamento <b>${fmt(c)}</b>`;
     tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - 150) + "px"; tip.style.top = (e.clientY + 14) + "px";
   });
   svg.addEventListener("mouseleave", () => tip.style.display = "none");
@@ -348,7 +375,7 @@ function nyParaLocal(h, m) {
   return new Date(Date.UTC(ny.getFullYear(), ny.getMonth(), ny.getDate(), h, m) - off);
 }
 function renderCopybar() {
-  const agora = Date.now(), ny = nyStatus();
+  const agora = Date.now();
   const nyDia = new Date(new Date().toLocaleString("en-US", {timeZone: "America/New_York"})).getDay();
   const util = nyDia >= 1 && nyDia <= 5;
   let proxMarcado = false;
@@ -357,17 +384,29 @@ function renderCopybar() {
     let cls = passou ? "past" : "";
     if (!passou && !proxMarcado && util) { cls = "next"; proxMarcado = true; }
     const hny = String(x.h).padStart(2, "0") + ":" + String(x.m).padStart(2, "0");
-    return `<span class="slot ${cls}" title="${x.dica}"><b>${hm(loc)}</b> <small>(${hny} NY · ${x.txt})</small></span>`;
+    const seu = TZ === "America/New_York" ? "" : ` <small>· ${hm(loc)} seu horário</small>`;
+    return `<span class="slot ${cls}" title="${x.dica}"><b>${hny} NY</b> <small>${x.txt}</small>${seu}</span>`;
   }).join("");
   const copiado = localStorage.ultimaCopia || "", mudou = DATA?.cadeia_tv && DATA.cadeia_tv !== copiado;
   const quando = localStorage.ultimaCopiaHora ? hm(new Date(+localStorage.ultimaCopiaHora)) : null;
   const estado = !copiado ? "Você ainda não copiou neste navegador."
     : mudou ? `<span class="novo">● Os níveis mudaram desde sua última cópia (${quando}). Copie de novo.</span>`
     : `✓ Seu TradingView está com os níveis atuais (copiado às ${quando}).`;
-  $("#copybar").innerHTML = `<span>📋 <b>Quando copiar para o TradingView</b> (seu horário):</span>${slots}<span>${estado}</span>`;
+  const opcoes = FUSOS.map(([v, n]) => `<option value="${v}" ${(localStorage.fuso || "auto") === v ? "selected" : ""}>${v === "auto" ? n + " · " + nomeFuso(FUSO_AUTO) : n}</option>`).join("");
+  const paises = FUSOS.filter(f => !["auto", "America/New_York"].includes(f[0]));
+  const tabela = `<table class="tz"><tr><th>Horário</th><th>Nova York</th>${paises.map(f => `<th>${f[1].split(" · ")[0]}<br><small>${f[1].split(" · ")[1] || ""}</small></th>`).join("")}</tr>` +
+    HORARIOS.map(x => { const d = nyParaLocal(x.h, x.m);
+      return `<tr><td>${x.txt}</td><td><b>${String(x.h).padStart(2, "0")}:${String(x.m).padStart(2, "0")}</b></td>${paises.map(f => `<td>${d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit", timeZone: f[0]})}</td>`).join("")}</tr>`; }).join("") + `</table>`;
+  $("#copybar").innerHTML = `<div class="cbrow"><span>📋 <b>Quando copiar para o TradingView</b> (horário de Nova York):</span>${slots}</div>
+    <div class="cbrow"><span>🌎 Seu horário:</span><select id="selFuso">${opcoes}</select>
+    <details class="tzd"><summary>Ver em todos os países</summary>${tabela}</details>
+    <span class="spacer"></span><span>${estado}</span></div>
+    ${util ? "" : `<div class="cbrow" style="color:var(--ink3)">Hoje não tem pregão em NY: os níveis só mudam no próximo dia útil.</div>`}`;
+  const det = $("#copybar .tzd"); if (localStorage.tzOpen === "1") det.open = true;
+  det.addEventListener("toggle", () => localStorage.tzOpen = det.open ? "1" : "0");
+  $("#selFuso").onchange = e => { localStorage.fuso = e.target.value; TZ = e.target.value === "auto" ? FUSO_AUTO : e.target.value; render(); };
   $("#bCopy").classList.toggle("pulse", !!mudou);
   $("#bCopy").textContent = mudou && copiado ? "Copiar para TradingView ●" : "Copiar para TradingView";
-  if (!util) $("#copybar").insertAdjacentHTML("beforeend", `<span style="color:var(--ink3)">Hoje não tem pregão em NY: os níveis só mudam no próximo dia útil.</span>`);
 }
 
 function toast(t) { const el = $("#toast"); el.textContent = t; el.style.display = "block"; setTimeout(() => el.style.display = "none", 2600); }
