@@ -39,6 +39,14 @@ details.howto[open] summary::before{transform:rotate(90deg)}
 .sw{width:22px;height:10px;border-radius:3px;display:inline-block;flex:none}
 .small{font-size:12px;color:var(--ink3);padding:0 16px 14px}
 
+.copybar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;margin-bottom:14px;font-size:13px;color:var(--ink2)}
+.copybar b{color:var(--ink)}
+.slot{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.slot.next{border-color:#2c6b52;background:#15281f;color:#d8f5e8}
+.slot.past{opacity:.55}
+.slot small{color:var(--ink3)}
+.novo{color:#f6e7b0;font-weight:600}
+button.primary.pulse{box-shadow:0 0 0 3px rgba(242,201,76,.35);border-color:#a8892c}
 .summary{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px}
 @media (max-width:460px){.grid{grid-template-columns:1fr}}
@@ -103,6 +111,7 @@ details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
     </div>
     <div class="small">As zonas não são garantia de nada: são regiões para observar. Este painel é informativo e não é recomendação de compra ou venda.</div>
   </details>
+  <div class="copybar" id="copybar"></div>
   <div class="summary" id="summary"></div>
   <div class="grid" id="grid"><div class="empty">Carregando dados…</div></div>
   <p class="note">
@@ -296,6 +305,7 @@ function render() {
   $("#mkt").innerHTML = `<span class="dot ${ny.aberto ? "on" : ""}"></span>${ny.txt}`;
   const velho = ny.aberto ? mins > 45 : mins > 150;
   $("#upd").innerHTML = `<span class="dot ${velho ? "warn" : "on"}"></span>Atualizado às ${hm(g)} (há ${mins} min)`;
+  renderCopybar();
 }
 
 function openDetail(i) {
@@ -324,6 +334,42 @@ function openDetail(i) {
   $("#dlg").showModal();
 }
 
+/* ---------- horários para copiar no TradingView ---------- */
+const HORARIOS = [
+  {h: 10, m: 0,  txt: "principal", dica: "30 min depois da abertura: níveis do dia"},
+  {h: 12, m: 30, txt: "opcional",  dica: "meio do pregão"},
+  {h: 15, m: 0,  txt: "opcional",  dica: "1 hora antes do fechamento"},
+];
+function nyParaLocal(h, m) {
+  const agora = new Date();
+  const ny = new Date(agora.toLocaleString("en-US", {timeZone: "America/New_York"}));
+  const utc = new Date(agora.toLocaleString("en-US", {timeZone: "UTC"}));
+  const off = ny - utc;  // diferença NY - UTC em ms
+  return new Date(Date.UTC(ny.getFullYear(), ny.getMonth(), ny.getDate(), h, m) - off);
+}
+function renderCopybar() {
+  const agora = Date.now(), ny = nyStatus();
+  const nyDia = new Date(new Date().toLocaleString("en-US", {timeZone: "America/New_York"})).getDay();
+  const util = nyDia >= 1 && nyDia <= 5;
+  let proxMarcado = false;
+  const slots = HORARIOS.map(x => {
+    const loc = nyParaLocal(x.h, x.m), passou = loc.getTime() < agora;
+    let cls = passou ? "past" : "";
+    if (!passou && !proxMarcado && util) { cls = "next"; proxMarcado = true; }
+    const hny = String(x.h).padStart(2, "0") + ":" + String(x.m).padStart(2, "0");
+    return `<span class="slot ${cls}" title="${x.dica}"><b>${hm(loc)}</b> <small>(${hny} NY · ${x.txt})</small></span>`;
+  }).join("");
+  const copiado = localStorage.ultimaCopia || "", mudou = DATA?.cadeia_tv && DATA.cadeia_tv !== copiado;
+  const quando = localStorage.ultimaCopiaHora ? hm(new Date(+localStorage.ultimaCopiaHora)) : null;
+  const estado = !copiado ? "Você ainda não copiou neste navegador."
+    : mudou ? `<span class="novo">● Os níveis mudaram desde sua última cópia (${quando}). Copie de novo.</span>`
+    : `✓ Seu TradingView está com os níveis atuais (copiado às ${quando}).`;
+  $("#copybar").innerHTML = `<span>📋 <b>Quando copiar para o TradingView</b> (seu horário):</span>${slots}<span>${estado}</span>`;
+  $("#bCopy").classList.toggle("pulse", !!mudou);
+  $("#bCopy").textContent = mudou && copiado ? "Copiar para TradingView ●" : "Copiar para TradingView";
+  if (!util) $("#copybar").insertAdjacentHTML("beforeend", `<span style="color:var(--ink3)">Hoje não tem pregão em NY: os níveis só mudam no próximo dia útil.</span>`);
+}
+
 function toast(t) { const el = $("#toast"); el.textContent = t; el.style.display = "block"; setTimeout(() => el.style.display = "none", 2600); }
 
 async function load() {
@@ -340,6 +386,7 @@ $("#bCopy").onclick = async () => {
   if (!DATA?.cadeia_tv) return;
   try { await navigator.clipboard.writeText(DATA.cadeia_tv); toast("Copiado! Cole no indicador do TradingView (Ctrl+V)."); }
   catch { prompt("Copie a linha abaixo:", DATA.cadeia_tv); }
+  localStorage.ultimaCopia = DATA.cadeia_tv; localStorage.ultimaCopiaHora = Date.now(); renderCopybar();
 };
 function notifLabel() { $("#bNotif").textContent = localStorage.notif === "1" && window.Notification && Notification.permission === "granted" ? "🔔 Avisos: ligados" : "🔔 Avisos: desligados"; }
 $("#bNotif").onclick = async () => {
