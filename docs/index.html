@@ -328,7 +328,7 @@ function render() {
       ${an.invertido ? `<div class="inv">${L(`⚠️ Hoje a Put Wall está acima da Call Wall <span style="color:var(--ink3)">(clique para entender)</span>`, `⚠️ Hoy la Put Wall está por encima de la Call Wall <span style="color:var(--ink3)">(haz clic para entender)</span>`)}</div>` : ""}
       ${candleChart(a, 400, 190, {an})}
       <div class="dists">${distLinha(a, an)}</div>
-      <div class="foot"><span>${L(`Velas de 15 min · toque para ampliar`, `Velas de 15 min · toca para ampliar`)}</span><span>${a.atualizado ? L("níveis de ", "niveles de las ") + hm(new Date(a.atualizado)) : ""}</span></div>
+      <div class="foot"><span>${L(`Velas de 15 min · toque para ampliar`, `Velas de 15 min · toca para ampliar`)}</span><span>${a.atualizado ? (DATA.fixo?.data ? L("níveis do dia ", "niveles del día ") + DATA.fixo.data.split("-").reverse().slice(0, 2).join("/") : L("níveis de ", "niveles de las ") + hm(new Date(a.atualizado))) : ""}</span></div>
     </div>`;
   }).join("");
   $("#summary").innerHTML = `<span class="pill">😌 ${sum.calmo} ${L("em mercado calmo", "en mercado calmo")}</span><span class="pill">⚡ ${sum.agitado} ${L("em mercado agitado", "en mercado agitado")}</span><span class="pill">🎯 ${sum.toque} ${L("tocaram uma zona na última hora", "tocaron una zona en la última hora")}</span>`;
@@ -367,6 +367,8 @@ function openDetail(i) {
       <div class="explain" style="margin-top:10px">Call Wall ${fmt(a.cw)} · Gamma Flip ${fmt(a.gf)} · Put Wall ${fmt(a.pw)} · Vanna ${a.vanna} · Charm ${a.charm} · ${L("opções de", "opciones de")} ${a.etf}, ${L("vencimentos", "vencimientos")} ${(a.vencimentos || []).join(", ")}</div>
       ${a.alt ? `<h3>${L(`Cálculo alternativo (Call Wall só com calls, Put Wall só com puts)`, `Cálculo alternativo (Call Wall solo con calls, Put Wall solo con puts)`)}</h3>
       <div class="explain">Call Wall ${fmt(a.alt.cw)} · Put Wall ${fmt(a.alt.pw)} <span style="color:var(--ink3)">(${L("no cálculo atual", "en el cálculo actual")}: Call Wall ${fmt(a.cw)} · Put Wall ${fmt(a.pw)})</span></div>` : ""}
+      ${a.ao_vivo ? `<h3>${L("Calculado agora (só referência)", "Calculado ahora (solo referencia)")}</h3>
+      <div class="explain">Call Wall ${fmt(a.ao_vivo.cw)} · Gamma Flip ${fmt(a.ao_vivo.gf)} · Put Wall ${fmt(a.ao_vivo.pw)} <span style="color:var(--ink3)">— ${L("os níveis que valem são os do dia, fixados às 8:45 NY", "los niveles que valen son los del día, fijados a las 8:45 NY")}</span></div>` : ""}
       <h3>${L(`Linha para o TradingView`, `Línea para TradingView`)}</h3>
       <div class="explain" style="font-family:ui-monospace,Consolas,monospace;user-select:all">${a.tv}</div>
     </details>`;
@@ -375,9 +377,7 @@ function openDetail(i) {
 
 /* ---------- horários para copiar no TradingView ---------- */
 const HORARIOS = [
-  {h: 10, m: 0,  txt: "principal", dica: L("30 min depois da abertura: níveis do dia", "30 min después de la apertura: niveles del día")},
-  {h: 12, m: 30, txt: "opcional",  dica: L("meio do pregão", "mitad de la sesión")},
-  {h: 15, m: 0,  txt: "opcional",  dica: L("1 hora antes do fechamento", "1 hora antes del cierre")},
+  {h: 8, m: 45, txt: L("todo dia útil", "cada día hábil"), dica: L("Níveis do dia, calculados antes da abertura", "Niveles del día, calculados antes de la apertura")},
 ];
 function nyParaLocal(h, m) {
   const agora = new Date();
@@ -404,12 +404,17 @@ function renderCopybar() {
   const estado = !copiado ? L("Você ainda não copiou neste navegador.", "Todavía no copiaste en este navegador.")
     : mudou ? `<span class="novo">● ${L("Os níveis mudaram desde sua última cópia", "Los niveles cambiaron desde tu última copia")} (${quando}). ${L("Copie de novo.", "Copia de nuevo.")}</span>`
     : `✓ ${L("Seu TradingView está com os níveis atuais (copiado às", "Tu TradingView tiene los niveles actuales (copiado a las")} ${quando}).`;
+  const fx = DATA?.fixo, d845 = nyParaLocal(8, 45);
+  const dataFx = fx?.data ? fx.data.split("-").reverse().slice(0, 2).join("/") : "";
+  const fixoTxt = !fx ? ""
+    : fx.hoje ? `✅ ${L("Já saíram os níveis de hoje", "Ya salieron los niveles de hoy")} (${dataFx}, ${fx.hora_ny} NY). ${L("Copie para o TradingView e use o dia todo.", "Cópialos a TradingView y úsalos todo el día.")}`
+    : `⏳ ${L("Mostrando os níveis de", "Mostrando los niveles del")} ${dataFx}. ${L("Os de hoje saem às 08:45 NY", "Los de hoy salen a las 08:45 NY")}${TZ === "America/New_York" ? "" : ` (${hm(d845)} ${L("seu horário", "tu hora")})`}.`;
   const opcoes = FUSOS.map(([v, n]) => `<option value="${v}" ${(localStorage.fuso || "auto") === v ? "selected" : ""}>${v === "auto" ? n + " · " + nomeFuso(FUSO_AUTO) : n}</option>`).join("");
   const paises = FUSOS.filter(f => !["auto", "America/New_York"].includes(f[0]));
   const tabela = `<table class="tz"><tr><th>${L("Horário", "Horario")}</th><th>${L("Nova York", "Nueva York")}</th>${paises.map(f => `<th>${f[1].split(" · ")[0]}<br><small>${f[1].split(" · ")[1] || ""}</small></th>`).join("")}</tr>` +
     HORARIOS.map(x => { const d = nyParaLocal(x.h, x.m);
       return `<tr><td>${x.txt}</td><td><b>${String(x.h).padStart(2, "0")}:${String(x.m).padStart(2, "0")}</b></td>${paises.map(f => `<td>${d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit", timeZone: f[0]})}</td>`).join("")}</tr>`; }).join("") + `</table>`;
-  $("#copybar").innerHTML = `<div class="cbrow"><span>📋 <b>${L("Quando copiar para o TradingView", "Cuándo copiar a TradingView")}</b> (${L("horário de Nova York", "hora de Nueva York")}):</span>${slots}</div>
+  $("#copybar").innerHTML = `<div class="cbrow"><span>📋 <b>${L("Níveis do dia", "Niveles del día")}</b> · ${L("saem às", "salen a las")}</span>${slots}<span>${fixoTxt}</span></div>
     <div class="cbrow"><span>🌎 ${L("Seu horário", "Tu hora")}:</span><select id="selFuso">${opcoes}</select>
     <details class="tzd"><summary>${L(`Ver em todos os países`, `Ver en todos los países`)}</summary>${tabela}</details>
     <span class="spacer"></span><span>${estado}</span></div>

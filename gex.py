@@ -4,6 +4,7 @@ Mesma lógica do niveles_tv.py do Eddie."""
 import json
 import os
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -25,6 +26,8 @@ VOLATEIS = ["BTCUSDT", "ETHUSDT", "WTI", "XAGUSD"]
 R = 0.042
 PASTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
 HIST_HORAS = 72  # quanto histórico guardar
+NY = ZoneInfo("America/New_York")
+HORA_FIXA = (8, 45)  # níveis do dia: fixados às 8:45 de Nova York (instrução da equipe)
 
 
 def griegas_bs(S, K, T, r, sigma):
@@ -72,6 +75,7 @@ def procesar(nombre, etf_tk, ref_tk):
 
     ahora = datetime.now(timezone.utc)
     datos = []
+    oi_total = 0.0
     rango = 0.05 if nombre in VOLATEIS else 0.025
     vencs = list(etf.options[:2])
 
@@ -87,6 +91,7 @@ def procesar(nombre, etf_tk, ref_tk):
             df["peso"] = np.where(oi > 0, oi, vol)
             df["iv"] = np.where(iv_col > 0.01, iv_col, 0.20)
             df = df[(df["strike"] > S * (1 - rango)) & (df["strike"] < S * (1 + rango)) & (df["peso"] > 0)]
+            oi_total += float(oi[df.index].sum())
             for _, row in df.iterrows():
                 K, w, iv = row["strike"], row["peso"], row["iv"]
                 g, van, chm = griegas_bs(S, K, T, R, iv)
@@ -126,6 +131,7 @@ def procesar(nombre, etf_tk, ref_tk):
         "alt": {"cw": round(cw_sep, 2), "pw": round(pw_sep, 2)},
         "perfil": perfil,
         "tv": f"{nombre}|{cw:.2f}|{gf:.2f}|{pw:.2f}|V:{vanna} C:{charm}",
+        "oi_total": int(oi_total),
     }
 
 
@@ -173,11 +179,47 @@ def main():
     with open(os.path.join(PASTA, "candles.json"), "w", encoding="utf-8") as f:
         json.dump(todas_velas, f, separators=(",", ":"))
 
+    # ---- níveis do dia, fixados às 8:45 NY ----
+    agora_ny = agora.astimezone(NY)
+    hoje = agora_ny.date().isoformat()
+    caminho_fixo = os.path.join(PASTA, "niveis_dia.json")
+    fixo = ler_json(caminho_fixo, {})
+    forcar = os.environ.get("FIXAR_AGORA") == "1"
+    hora_ok = (agora_ny.hour, agora_ny.minute) >= HORA_FIXA
+    if forcar or (agora_ny.weekday() < 5 and hora_ok and fixo.get("data") != hoje):
+        anterior_fixo = fixo.get("niveis", {})
+        niveis = {}
+        for a in ativos:
+            if a.get("ok"):
+                oi_antes = anterior_fixo.get(a["nome"], {}).get("oi_total")
+                niveis[a["nome"]] = {k: a.get(k) for k in ("cw", "gf", "pw", "vanna", "charm", "tv", "alt", "oi_total", "preco")}
+                niveis[a["nome"]]["oi_mudou"] = None if oi_antes is None else (oi_antes != a.get("oi_total"))
+            elif a["nome"] in anterior_fixo:
+                niveis[a["nome"]] = anterior_fixo[a["nome"]]
+        fixo = {"data": hoje, "gerado": agora.isoformat(timespec="seconds"),
+                "hora_ny": agora_ny.strftime("%H:%M"), "niveis": niveis,
+                "cadeia_tv": ";".join(n["tv"] for n in niveis.values() if n.get("tv"))}
+        with open(caminho_fixo, "w", encoding="utf-8") as f:
+            json.dump(fixo, f, ensure_ascii=False, separators=(",", ":"))
+        print(f"NÍVEIS DO DIA FIXADOS ({hoje} {fixo['hora_ny']} NY)")
+        for nome, n in niveis.items():
+            print("  ", n.get("tv"), "| OI mudou desde ontem:", n.get("oi_mudou"))
+
+    # o painel mostra os níveis fixos; os calculados agora ficam como "ao vivo"
+    for a in ativos:
+        n = fixo.get("niveis", {}).get(a["nome"])
+        if n and a.get("cw") is not None:
+            a["ao_vivo"] = {"cw": a["cw"], "gf": a["gf"], "pw": a["pw"], "alt": a.get("alt")}
+            for k in ("cw", "gf", "pw", "vanna", "charm", "tv", "alt"):
+                if n.get(k) is not None:
+                    a[k] = n[k]
+
     validos = [a["tv"] for a in ativos if a.get("tv")]
     data = {
         "gerado": agora.isoformat(timespec="seconds"),
         "erros": erros,
-        "cadeia_tv": ";".join(validos),
+        "cadeia_tv": fixo.get("cadeia_tv") or ";".join(validos),
+        "fixo": {"data": fixo.get("data"), "gerado": fixo.get("gerado"), "hora_ny": fixo.get("hora_ny"), "hoje": fixo.get("data") == hoje} if fixo else None,
         "ativos": ativos,
     }
     with open(os.path.join(PASTA, "data.json"), "w", encoding="utf-8") as f:

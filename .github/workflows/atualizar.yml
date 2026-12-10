@@ -2,12 +2,20 @@ name: Atualizar níveis GEX
 
 on:
   schedule:
+    # Níveis do dia às 8:45 de Nova York (12:45 UTC no horário de verão, 13:45 UTC no inverno)
+    - cron: "45 12 * * 1-5"
+    - cron: "45 13 * * 1-5"
     # A cada 15 min no horário do mercado americano (seg-sex, 13h-22h UTC)
     - cron: "*/15 13-21 * * 1-5"
     # De hora em hora no resto do tempo (futuros e cripto continuam mexendo)
     - cron: "5 0-12,22-23 * * *"
     - cron: "5 13-21 * * 0,6"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      fixar_agora:
+        description: "Refazer os níveis do dia agora"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,11 +36,13 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python gex.py
+        env:
+          FIXAR_AGORA: ${{ inputs.fixar_agora && '1' || '0' }}
       - name: Salvar dados
         run: |
           git config user.name "painel-gex-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data.json docs/history.json docs/candles.json
+          git add docs/*.json
           git diff --cached --quiet && exit 0
           git commit -m "Atualiza níveis GEX $(date -u +'%Y-%m-%d %H:%M') UTC"
           git pull --rebase origin main
