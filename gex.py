@@ -73,13 +73,19 @@ def procesar(nombre, etf_tk, ref_tk):
                 K, w, iv = row["strike"], row["peso"], row["iv"]
                 g, van, chm = griegas_bs(S, K, T, R, iv)
                 datos.append({
-                    "strike": K,
+                    "strike": K, "tipo": signo,
                     "gex": signo * g * w * 100 * (S ** 2) * 0.01,
                     "vanna": signo * van * w * 100 * S * 0.01,
                     "charm": signo * chm * w * 100 * (1.0 / 365.0),
                 })
 
-    tot = pd.DataFrame(datos).groupby("strike").sum().reset_index()
+    df_all = pd.DataFrame(datos)
+    # método alternativo: Call Wall só com calls, Put Wall só com puts
+    calls_k = df_all[df_all["tipo"] == 1].groupby("strike")["gex"].sum()
+    puts_k = df_all[df_all["tipo"] == -1].groupby("strike")["gex"].sum()
+    cw_sep = float(calls_k.idxmax()) * ratio
+    pw_sep = float(puts_k.idxmin()) * ratio
+    tot = df_all.drop(columns=["tipo"]).groupby("strike").sum().reset_index()
     cw = float(tot.loc[tot["gex"].idxmax(), "strike"]) * ratio
     pw = float(tot.loc[tot["gex"].idxmin(), "strike"]) * ratio
     tot["cum"] = tot["gex"].cumsum()
@@ -99,6 +105,7 @@ def procesar(nombre, etf_tk, ref_tk):
         "gex_total_mi": round(float(tot["gex"].sum()) / 1e6, 2),
         "vencimentos": vencs,
         "volatil": nombre in VOLATEIS,
+        "alt": {"cw": round(cw_sep, 2), "pw": round(pw_sep, 2)},
         "perfil": perfil,
         "tv": f"{nombre}|{cw:.2f}|{gf:.2f}|{pw:.2f}|V:{vanna} C:{charm}",
     }
