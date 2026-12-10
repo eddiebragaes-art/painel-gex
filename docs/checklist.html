@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist GEX + CRT</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1720'/><path d='M8 16l5 5 11-11' stroke='%2329b37a' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  --bg:#0b1016; --panel:#121a23; --panel2:#17212c; --line:#243241; --line2:#2e3f51;
+  --ink:#e8eef4; --ink2:#a7b4c2; --ink3:#728396;
+  --buy:#2196F3; --sell:#F23645; --ok:#29b37a; --gf:#e5a23b; --alert:#f2c94c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,16,22,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top{max-width:1400px;margin:0 auto;padding:10px 18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+h1{font-size:19px;margin:0;font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:13px;color:var(--ink2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink3)}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(41,179,122,.18)}
+.dot.warn{background:var(--alert)}
+.spacer{flex:1}
+a{color:var(--ink2)}
+select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
+main{max-width:1400px;margin:0 auto;padding:16px 18px 40px}
+.aviso{font-size:13px;color:var(--ink3);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card.pronto{border-color:#3d7d5f;box-shadow:0 0 0 3px rgba(41,179,122,.15)}
+.chead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.chead h2{margin:0;font-size:17px}
+.preco{font-variant-numeric:tabular-nums;font-size:17px;font-weight:650}
+.sub{color:var(--ink3);font-size:12px}
+.lados{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+.lado{padding:12px 14px;border-right:1px solid var(--line)}
+.lado:last-child{border-right:0}
+.lado h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px;letter-spacing:.03em;flex-wrap:wrap}
+.lado.venda h3{color:var(--sell)} .lado.compra h3{color:var(--buy)}
+.bar{height:6px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:2px 0 10px}
+.bar i{display:block;height:100%;border-radius:4px}
+.estado{font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--panel2);color:var(--ink2);margin-left:auto}
+.estado.pronto{background:#1d3a2f;color:#bff0d7}
+.estado.armando{background:#3a321b;color:#f6e7b0}
+.estado.alvo{background:#2a2f36;color:#9598a1}
+ul.chk{list-style:none;margin:0;padding:0}
+ul.chk li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:13.5px;color:var(--ink2)}
+ul.chk li .bx{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:12px;margin-top:1px}
+ul.chk li.ok{color:var(--ink)}
+.venda ul.chk li.ok .bx{background:var(--sell);border-color:var(--sell);color:#fff}
+.compra ul.chk li.ok .bx{background:var(--buy);border-color:var(--buy);color:#fff}
+ul.chk li.extra{font-size:12.5px;opacity:.85}
+ul.chk li .n{color:var(--ink3);font-size:11px;width:12px;flex:none;margin-top:2px}
+.alvo{font-size:12px;color:var(--ink3);margin-top:6px}
+.lado.morto{opacity:.55}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 16px;font-size:13px;color:var(--ink2)}
+.det{padding:0 16px 12px;font-size:12.5px;color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--ink3);font-weight:600}
+.tag{display:inline-block;width:16px;height:16px;border-radius:4px;text-align:center;line-height:16px;font-size:11px;color:#fff}
+.tag.b{background:var(--buy)} .tag.s{background:var(--sell)} .tag.n{background:var(--line2)}
+.gray{color:var(--ink3)}
+.lvls{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;padding:8px 16px;border-bottom:1px solid var(--line);color:var(--ink2);font-variant-numeric:tabular-nums}
+.lvls b{font-weight:600}
+@media (max-width:520px){.grid{grid-template-columns:1fr}.lados{grid-template-columns:1fr}.lado{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <h1 data-t="titulo">Checklist GEX + CRT</h1>
+  <span class="pill"><span class="dot" id="dot"></span><span id="quando">…</span></span>
+  <span class="pill" id="fonte"></span>
+  <span class="spacer"></span>
+  <a href="./" data-t="voltar">← Painel GEX</a>
+  <select id="lang"><option value="pt">PT</option><option value="es">ES</option></select>
+</div></header>
+<main>
+  <p class="aviso" data-t="aviso">Leitura automática das regras do método. Não é recomendação de operação. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const T={
+ pt:{titulo:"Checklist GEX + CRT",voltar:"← Painel GEX",aviso:"Leitura automática das regras do método: vela 4H capturando a anterior + CISD de 5m, com 7H/diário, GEX e Zona Key como confluência. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). Não é recomendação de operação. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.",
+   venda:"VENDA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"AGUARDANDO",alvo:"ALVO ✓",ultima:"última vela",vela4h:"vela 4H atual:",
+   escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recentes",alvoTxt:"Alvo (extremo do C1)",atual:"Atualizado",
+   semcap:"sem captura",aguarda:"aguarda CISD",feito:"CISD",nasceu:"nasceu",entrada:"entrada",viva:"viva",encerrada:"encerrada",dentro:"preço dentro",toques:"toques",base:"base futuro−índice",nq:"NY"},
+ es:{titulo:"Checklist GEX + CRT",voltar:"← Panel GEX",aviso:"Lectura automática de las reglas del método: vela 4H capturando la anterior + CISD de 5m, con 7H/diario, GEX y Zona Key como confluencia. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). No es recomendación de operación. El prototipo usa datos de Yahoo con unos 10 minutos de retraso.",
+   venda:"VENTA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"ESPERANDO",alvo:"OBJETIVO ✓",ultima:"última vela",vela4h:"vela 4H actual:",
+   escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recientes",alvoTxt:"Objetivo (extremo del C1)",atual:"Actualizado",
+   semcap:"sin captura",aguarda:"espera CISD",feito:"CISD",nasceu:"nació",entrada:"entrada",viva:"activa",encerrada:"cerrada",dentro:"precio dentro",toques:"toques",base:"base futuro−índice",nq:"NY"}
+};
+const ES=[["ainda não tocou hoje","aún no tocó hoy"],["1º toque","1er toque"],["já tocou","ya tocó"],["vezes","veces"],["sem captura de venda de pé","sin captura de venta activa"],
+ ["sem captura de compra de pé","sin captura de compra activa"],["C2 de venda","C2 de venta"],["tomou","tomó"],["Fora de killzone","Fuera de killzone"],["Aguarda CISD","Espera CISD"],
+ ["fechar abaixo de","cerrar debajo de"],["fechar acima de","cerrar arriba de"],[" às "," a las "],["nível","nivel"],["aguarda captura","espera captura"],["Preço na Zona Key","Precio en la Zona Key"],
+ ["viva, preço fora","activa, precio fuera"],["Sem Zona Key de venda viva","Sin Zona Key de venta activa"],["Sem Zona Key de compra viva","Sin Zona Key de compra activa"],
+ ["Sem SMT com","Sin SMT con"],["SMT com","SMT con"],["nenhuma vela capturou a","ninguna vela capturó el"],["capturou a máxima da vela","capturó el máximo de la vela"],["capturou a mínima da vela","capturó el mínimo de la vela"],["máxima da anterior","máximo de la anterior"],["mínima da anterior","mínimo de la anterior"],["Alinhado com","Alineado con"],["Sem captura de venda no","Sin captura de venta en el"],["Sem captura de compra no","Sin captura de compra en el"],[" e "," y "],["Ásia","Asia"],["Nova York","Nueva York"],["Abertura","Apertura"],["CISD dentro da killzone","CISD dentro de la killzone"],["CISD fora de killzone","CISD fuera de killzone"],["sem nível do dia","sin nivel del día"],["Londres","Londres"]];
+let L=localStorage.getItem("chkLang")||"pt", D=null;
+const $=s=>document.querySelector(s);
+const tr=s=>{if(L!=="es")return s;for(const [a,b] of ES)s=s.split(a).join(b);return s};
+const t=k=>T[L][k]||k;
+const hh=s=>s?s.slice(-5):"—";
+function lado(at,side){
+  const S=at[side], pct=Math.round(100*S.pontos/S.total), col=side==="venda"?"var(--sell)":"var(--buy)";
+  const items=S.itens.map((it,i)=>`<li class="${it.ok?"ok":""} ${it.extra?"extra":""}"><span class="n">${it.extra?"+":i+1}</span><span class="bx">${it.ok?"✓":""}</span><span>${tr(it.txt)}</span></li>`).join("");
+  return `<div class="lado ${side} ${S.estado==="alvo"?"morto":""}"><h3>${side==="venda"?"▼":"▲"} ${t(side)} <span class="sub">${S.pontos}/${S.total}</span><span class="estado ${S.estado}">${t(S.estado)}</span></h3>
+  <div class="bar"><i style="width:${pct}%;background:${col}"></i></div><ul class="chk">${items}</ul>
+  ${S.alvo!=null?`<div class="alvo">${t("alvoTxt")}: <b>${S.alvo.toFixed(2)}</b>${S.alvo_ok?" ✓":""}</div>`:""}</div>`;
+}
+function card(at){
+  if(at.erro) return `<div class="card"><div class="chead"><h2>${at.nome}</h2><span class="sub">${at.erro}</span></div></div>`;
+  const g=at.gex, pronto=at.venda.estado==="pronto"||at.compra.estado==="pronto";
+  const maps=at.mapas.map(m=>{const c=m.cap; if(!c) return `<tr><td>${m.tf}</td><td><span class="tag n"></span></td><td class="gray">${t("semcap")}</td><td></td><td></td></tr>`;
+    const b=c.lado==="compra";
+    return `<tr><td>${m.tf}</td><td><span class="tag ${b?"b":"s"}">${b?"▲":"▼"}</span></td><td>C2 ${hh(c.c2_t)} · ${c.varrido.toFixed(2)}</td><td>${c.alvo_ok?`<span class="gray">${t("alvo")}</span>`:c.cisd_t?`${t("feito")} ${hh(c.cisd_t)}`:t("aguarda")}</td><td>${c.smt?"SMT":""}</td></tr>`}).join("");
+  const zs=at.zonas.slice().reverse().map(z=>`<tr><td><span class="tag ${z.lado==="compra"?"b":"s"}">${z.lado==="compra"?"▲":"▼"}</span></td><td>${z.de.toFixed(2)} – ${z.ate.toFixed(2)}</td><td>${z.viva?t("viva"):`<span class="gray">${t("encerrada")}</span>`}${z.dentro&&z.viva?" · "+t("dentro"):""}</td><td>${t("nasceu")} ${z.nasceu.slice(5)}</td><td>${z.toques} ${t("toques")}</td></tr>`).join("");
+  const ev=at.eventos.map(e=>`<tr><td>${e.tf}</td><td><span class="tag ${e.lado==="compra"?"b":"s"}">${e.lado==="compra"?"▲":"▼"}</span></td><td>C2 ${e.c2_t.slice(5)}</td><td>${e.cisd_t?"CISD "+e.cisd_t.slice(5):"—"}</td><td>${e.alvo_ok?"✓":""}</td></tr>`).join("");
+  return `<div class="card ${pronto?"pronto":""}">
+   <div class="chead"><h2>${at.nome}</h2><span class="preco">${at.preco.toFixed(2)}</span><span class="sub">${t("ultima")} ${at.ultima_vela.slice(5)} ${t("nq")} · ${t("vela4h")} ${tr(at.sessao4h||"")}</span></div>
+   <div class="lvls"><span style="color:#29b37a">Call Wall <b>${g.cw!=null?g.cw.toFixed(2):"—"}</b></span><span style="color:#e5a23b">Gamma Flip <b>${g.gf!=null?g.gf.toFixed(2):"—"}</b></span><span style="color:#e0565b">Put Wall <b>${g.pw!=null?g.pw.toFixed(2):"—"}</b></span>${g.base?`<span class="gray">${t("base")} ${g.base>0?"+":""}${g.base}</span>`:""}</div>
+   <div class="lados">${lado(at,"venda")}${lado(at,"compra")}</div>
+   <details><summary>${t("escada")}</summary><div class="det"><table>${maps}</table></div></details>
+   <details><summary>${t("zonas")}</summary><div class="det"><table>${zs}</table></div></details>
+   <details><summary>${t("eventos")}</summary><div class="det"><table>${ev}</table></div></details>
+  </div>`;
+}
+function render(){
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  document.documentElement.lang=L==="es"?"es":"pt-BR";
+  if(!D) return;
+  const age=(Date.now()-Date.parse(D.gerado))/60000;
+  $("#dot").className="dot "+(age<12?"on":"warn");
+  $("#quando").textContent=`${t("atual")} ${new Date(D.gerado).toLocaleTimeString(L==="es"?"es":"pt-BR",{hour:"2-digit",minute:"2-digit"})} · ${D.tf}`;
+  $("#fonte").textContent=D.fonte;
+  const open=[...document.querySelectorAll("details")].map(d=>d.open);
+  $("#grid").innerHTML=D.ativos.map(card).join("");
+  document.querySelectorAll("details").forEach((d,i)=>{if(open[i])d.open=true});
+}
+async function load(){
+  try{const r=await fetch("checklist.json?"+Date.now(),{cache:"no-store"}); D=await r.json(); render();}catch(e){$("#quando").textContent="sem dados"}
+}
+$("#lang").value=L; $("#lang").onchange=e=>{L=e.target.value;localStorage.setItem("chkLang",L);render()};
+load(); setInterval(load,60000);
+</script>
+</body>
+</html>

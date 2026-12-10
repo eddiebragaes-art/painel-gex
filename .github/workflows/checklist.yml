@@ -1,0 +1,42 @@
+name: Checklist GEX + CRT
+
+on:
+  schedule:
+    # A cada 5 min de domingo a sexta (futuros da CME quase 24h). O GitHub pode atrasar alguns minutos.
+    - cron: "*/5 * * * 0-5"
+  workflow_dispatch:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "monitor/**", ".github/workflows/checklist.yml" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: checklist-crt
+  cancel-in-progress: false
+
+jobs:
+  checklist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python monitor/rodar.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+      - name: Salvar checklist
+        run: |
+          git config user.name "painel-gex-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/checklist.json monitor/enviados.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Checklist CRT $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep 5; done
+          exit 1
