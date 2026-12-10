@@ -1,0 +1,87 @@
+//@version=6
+indicator("GEX + Asistente CRT v7 (Top 9 Activos + Futuros)", overlay=true)
+
+// v7: reconhece também os futuros (ES/MES, NQ/MNQ, YM/MYM, RTY/M2K, GC/MGC, SI/SIL, CL/MCL, MBT/MET)
+f_coincide(string clave, string t, string r) =>
+    switch clave
+        "US500"   => r == "ES" or r == "MES" or str.contains(t, "US500") or str.contains(t, "SPX") or str.contains(t, "SP500")
+        "NAS100"  => r == "NQ" or r == "MNQ" or str.contains(t, "NAS") or str.contains(t, "100")
+        "US30"    => r == "YM" or r == "MYM" or str.contains(t, "US30") or str.contains(t, "DJI")
+        "US2000"  => r == "RTY" or r == "M2K" or str.contains(t, "US2000") or str.contains(t, "RUT")
+        "XAUUSD"  => r == "GC" or r == "MGC" or str.contains(t, "XAU") or str.contains(t, "GOLD")
+        "XAGUSD"  => r == "SI" or r == "SIL" or str.contains(t, "XAG") or str.contains(t, "SILVER")
+        "WTI"     => r == "CL" or r == "MCL" or str.contains(t, "WTI") or str.contains(t, "OIL")
+        "BTCUSDT" => r == "BTC" or r == "MBT" or str.contains(t, "BTC")
+        "ETHUSDT" => r == "ETH" or r == "MET" or str.contains(t, "ETH")
+        => t == clave
+
+datosRaw = input.string("", "Cadena de datos desde Python")
+ajusteManual = input.float(0.0, "Ajuste manual (Basis)", step=0.1)
+
+var float callWall = na
+var float gammaFlip = na
+var float putWall = na
+var string griegas = ""
+var string claveActiva = ""
+
+if barstate.islast and datosRaw != ""
+    t = str.upper(syminfo.ticker)
+    pares = str.split(datosRaw, ";")
+    for par in pares
+        p = str.split(par, "|")
+        if p.size() >= 4
+            clave = str.upper(p.get(0))
+            coincide = (t == clave) or f_coincide(clave, t, str.upper(syminfo.root))
+            if coincide
+                claveActiva := clave
+                callWall := str.tonumber(p.get(1)) + ajusteManual
+                gammaFlip := str.tonumber(p.get(2)) + ajusteManual
+                putWall := str.tonumber(p.get(3)) + ajusteManual
+                griegas := p.size() == 5 ? p.get(4) : ""
+                break
+
+var line ln1 = na
+var line ln2 = na
+var line ln3 = na
+var label l1 = na
+var label l2 = na
+var label l3 = na
+var table panel = table.new(position.top_right, 1, 2, bgcolor=color.new(color.black, 15), border_width=1, border_color=color.gray)
+
+if barstate.islast
+    if na(callWall)
+        table.cell(panel, 0, 0, "Falta pegar datos o activo fuera de lista", text_color=color.white, text_size=size.small)
+        table.cell(panel, 0, 1, "Copia los datos en el Painel GEX y pega con Ctrl+V", text_color=color.yellow, text_size=size.small)
+    else
+        ln1.delete(), ln2.delete(), ln3.delete()
+        l1.delete(), l2.delete(), l3.delete()
+
+        ln1 := line.new(bar_index - 100, callWall, bar_index + 15, callWall, color=color.green, width=2, extend=extend.left)
+        ln2 := line.new(bar_index - 100, gammaFlip, bar_index + 15, gammaFlip, color=color.orange, width=2, extend=extend.left)
+        ln3 := line.new(bar_index - 100, putWall, bar_index + 15, putWall, color=color.red, width=2, extend=extend.left)
+
+        l1 := label.new(bar_index + 5, callWall, "Call Wall: " + str.tostring(callWall), color=color.green, textcolor=color.white, style=label.style_label_left, size=size.small)
+        l2 := label.new(bar_index + 5, gammaFlip, "Gamma Flip: " + str.tostring(gammaFlip), color=color.orange, textcolor=color.black, style=label.style_label_left, size=size.small)
+        l3 := label.new(bar_index + 5, putWall, "Put Wall: " + str.tostring(putWall), color=color.red, textcolor=color.white, style=label.style_label_left, size=size.small)
+
+        // Lógica del Asistente de Decisión en Vivo
+        regimen = close >= gammaFlip ? "GAMMA POSITIVA (+GEX): Mercado en rango" : "GAMMA NEGATIVA (-GEX): Mercado volatil/tendencial"
+        accion = ""
+        colorAccion = color.white
+
+        if close >= callWall
+            accion := "ZONA TECHO: Si cierra debajo de Call Wall -> Venta CRT | Si consolida arriba -> Compra ruptura"
+            colorAccion := color.lime
+        else if close <= putWall
+            accion := "ZONA PISO: Si recupera Put Wall -> Compra CRT | Si pierde con fuerza -> Venta continuacion"
+            colorAccion := color.red
+        else if close >= gammaFlip
+            accion := "OPERAR RANGO (CRT): Buscar ventas en Call Wall y compras en Put Wall / Gamma Flip"
+            colorAccion := color.aqua
+        else
+            accion := "CUIDADO CON REVERSIONES: Priorizar continuaciones a favor de tendencia hacia Put Wall"
+            colorAccion := color.orange
+
+        linea1 = claveActiva + " | " + griegas + " | " + regimen
+        table.cell(panel, 0, 0, linea1, text_color=color.white, text_size=size.small)
+        table.cell(panel, 0, 1, accion, text_color=colorAccion, text_size=size.small)

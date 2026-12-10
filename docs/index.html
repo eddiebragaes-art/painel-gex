@@ -107,7 +107,7 @@ details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
   <div class="grid" id="grid"><div class="empty">Carregando dados…</div></div>
   <p class="note">
     Como é calculado: opções dos ETFs (SPY, QQQ, DIA, IWM, GLD, SLV, USO, IBIT, ETHA) no Yahoo Finance, 2 vencimentos mais próximos,
-    convertidas para o preço do índice, futuro ou cripto de referência. Velas de 15 minutos. Atualiza a cada 15 min com Nova York aberto e de hora em hora fora disso.
+    convertidas para o preço do contrato futuro contínuo (ES, NQ, YM, RTY, GC, SI, CL) ou do preço à vista do BTC e ETH. Velas de 15 minutos. Atualiza a cada 15 min com Nova York aberto e de hora em hora fora disso.
     Os dados de opções só mudam de verdade depois da abertura de Nova York (9:30 lá).
   </p>
 </main>
@@ -119,7 +119,7 @@ details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
 <script>
 const $ = s => document.querySelector(s);
 const REFRESH_MS = 120000;
-const NOMES = {US500: "S&P 500", NAS100: "Nasdaq 100", US30: "Dow Jones", US2000: "Russell 2000", XAUUSD: "Ouro", XAGUSD: "Prata", WTI: "Petróleo", BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum"};
+const NOMES = {US500: "S&P 500 · futuro ES/MES", NAS100: "Nasdaq 100 · futuro NQ/MNQ", US30: "Dow Jones · futuro YM/MYM", US2000: "Russell 2000 · futuro RTY/M2K", XAUUSD: "Ouro · futuro GC/MGC", XAGUSD: "Prata · futuro SI/SIL", WTI: "Petróleo · futuro CL/MCL", BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum"};
 const LV = {cw: {nome: "Teto", tec: "Call Wall", cor: "var(--cw)", hex: "#29b37a"}, gf: {nome: "Virada", tec: "Gamma Flip", cor: "var(--gf)", hex: "#e5a23b"}, pw: {nome: "Piso", tec: "Put Wall", cor: "var(--pw)", hex: "#e0565b"}};
 const TOQUE_VELAS = 4;  // últimas 4 velas de 15 min = 1 hora
 let DATA = null, HIST = {}, VELAS = {}, lastKeys = new Set(), firstLoad = true;

@@ -11,10 +11,10 @@ import yfinance as yf
 from scipy.stats import norm
 
 ACTIVOS = {
-    "US500":   ("SPY", "^GSPC"),
+    "US500":   ("SPY", "ES=F"),
     "NAS100":  ("QQQ", "NQ=F"),
-    "US30":    ("DIA", "^DJI"),
-    "US2000":  ("IWM", "^RUT"),
+    "US30":    ("DIA", "YM=F"),
+    "US2000":  ("IWM", "RTY=F"),
     "XAUUSD":  ("GLD", "GC=F"),
     "XAGUSD":  ("SLV", "SI=F"),
     "WTI":     ("USO", "CL=F"),
