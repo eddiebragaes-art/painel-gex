@@ -12,10 +12,10 @@ import yfinance as yf
 from scipy.stats import norm
 
 ACTIVOS = {
-    "US500":   ("SPY", "ES=F"),
+    "US500":   ("SPY", "^GSPC"),
     "NAS100":  ("QQQ", "NQ=F"),
-    "US30":    ("DIA", "YM=F"),
-    "US2000":  ("IWM", "RTY=F"),
+    "US30":    ("DIA", "^DJI"),
+    "US2000":  ("IWM", "^RUT"),
     "XAUUSD":  ("GLD", "GC=F"),
     "XAGUSD":  ("SLV", "SI=F"),
     "WTI":     ("USO", "CL=F"),
@@ -71,7 +71,9 @@ def procesar(nombre, etf_tk, ref_tk):
     ref = yf.Ticker(ref_tk)
     S = ultimo_preco(etf)
     precio_ref = ultimo_preco(ref)
-    ratio = ratio_alinhado(etf, ref, S, precio_ref)
+    # Conversão IGUAL ao script original da equipe: último close da referência / último close do ETF
+    ratio = precio_ref / S
+    ratio_sync = ratio_alinhado(etf, ref, S, precio_ref)  # alternativa (só referência, em Detalhes)
 
     ahora = datetime.now(timezone.utc)
     datos = []
@@ -129,6 +131,7 @@ def procesar(nombre, etf_tk, ref_tk):
         "vencimentos": vencs,
         "volatil": nombre in VOLATEIS,
         "alt": {"cw": round(cw_sep, 2), "pw": round(pw_sep, 2)},
+        "sync": {"cw": round(cw / ratio * ratio_sync, 2), "gf": round(gf / ratio * ratio_sync, 2), "pw": round(pw / ratio * ratio_sync, 2)},
         "perfil": perfil,
         "tv": f"{nombre}|{cw:.2f}|{gf:.2f}|{pw:.2f}|V:{vanna} C:{charm}",
         "oi_total": int(oi_total),
@@ -192,7 +195,7 @@ def main():
         for a in ativos:
             if a.get("ok"):
                 oi_antes = anterior_fixo.get(a["nome"], {}).get("oi_total")
-                niveis[a["nome"]] = {k: a.get(k) for k in ("cw", "gf", "pw", "vanna", "charm", "tv", "alt", "oi_total", "preco")}
+                niveis[a["nome"]] = {k: a.get(k) for k in ("cw", "gf", "pw", "vanna", "charm", "tv", "alt", "sync", "oi_total", "preco")}
                 niveis[a["nome"]]["oi_mudou"] = None if oi_antes is None else (oi_antes != a.get("oi_total"))
             elif a["nome"] in anterior_fixo:
                 niveis[a["nome"]] = anterior_fixo[a["nome"]]
@@ -210,7 +213,7 @@ def main():
         n = fixo.get("niveis", {}).get(a["nome"])
         if n and a.get("cw") is not None:
             a["ao_vivo"] = {"cw": a["cw"], "gf": a["gf"], "pw": a["pw"], "alt": a.get("alt")}
-            for k in ("cw", "gf", "pw", "vanna", "charm", "tv", "alt"):
+            for k in ("cw", "gf", "pw", "vanna", "charm", "tv", "alt", "sync"):
                 if n.get(k) is not None:
                     a[k] = n[k]
 

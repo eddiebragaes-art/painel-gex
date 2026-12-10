@@ -125,9 +125,9 @@ details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
   <div class="copybar" id="copybar"></div>
   <div class="summary" id="summary"></div>
   <div class="grid" id="grid"><div class="empty">…</div></div>
-  <p class="note" data-es="Cómo se calcula: opciones de los ETFs (SPY, QQQ, DIA, IWM, GLD, SLV, USO, IBIT, ETHA) en Yahoo Finance, los 2 vencimientos más próximos, convertidas al precio del contrato futuro continuo (ES, NQ, YM, RTY, GC, SI, CL) o al precio spot de BTC y ETH. Velas de 15 minutos. Se actualiza cada 15 min con Nueva York abierta y cada hora fuera de ese horario. Los datos de opciones solo cambian de verdad después de la apertura de Nueva York (9:30 allá).">
+  <p class="note" data-es="Cómo se calcula: opciones de los ETFs (SPY, QQQ, DIA, IWM, GLD, SLV, USO, IBIT, ETHA) en Yahoo Finance, los 2 vencimientos más próximos, convertidas con la misma fórmula del script del equipo (referencias ^GSPC, NQ=F, ^DJI, ^RUT, GC=F, SI=F, CL=F, BTC-USD, ETH-USD). Velas de 15 minutos. Se actualiza cada 15 min con Nueva York abierta y cada hora fuera de ese horario. Los datos de opciones solo cambian de verdad después de la apertura de Nueva York (9:30 allá).">
     Como é calculado: opções dos ETFs (SPY, QQQ, DIA, IWM, GLD, SLV, USO, IBIT, ETHA) no Yahoo Finance, 2 vencimentos mais próximos,
-    convertidas para o preço do contrato futuro contínuo (ES, NQ, YM, RTY, GC, SI, CL) ou do preço à vista do BTC e ETH. Velas de 15 minutos. Atualiza a cada 15 min com Nova York aberto e de hora em hora fora disso.
+    convertidas com a mesma fórmula do script da equipe (referências ^GSPC, NQ=F, ^DJI, ^RUT, GC=F, SI=F, CL=F, BTC-USD, ETH-USD). Velas de 15 minutos. Atualiza a cada 15 min com Nova York aberto e de hora em hora fora disso.
     Os dados de opções só mudam de verdade depois da abertura de Nova York (9:30 lá).
   </p>
 </main>
@@ -149,7 +149,7 @@ if (ES) {
 $("#selLang").value = LANG;
 $("#selLang").onchange = e => { localStorage.lang = e.target.value; location.reload(); };
 const REFRESH_MS = 120000;
-const NOMES = {US500: "S&P 500 · futuro ES/MES", NAS100: "Nasdaq 100 · futuro NQ/MNQ", US30: "Dow Jones · futuro YM/MYM", US2000: "Russell 2000 · futuro RTY/M2K", XAUUSD: L("Ouro", "Oro") + " · futuro GC/MGC", XAGUSD: L("Prata", "Plata") + " · futuro SI/SIL", WTI: "Petróleo · futuro CL/MCL", BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum"};
+const NOMES = {US500: "S&P 500", NAS100: "Nasdaq 100", US30: "Dow Jones", US2000: "Russell 2000", XAUUSD: L("Ouro", "Oro"), XAGUSD: L("Prata", "Plata"), WTI: L("Petróleo", "Petróleo"), BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum"};
 const LV = {cw: {nome: "Call Wall", tec: L("resistência", "resistencia"), cor: "var(--cw)", hex: "#29b37a"}, gf: {nome: "Gamma Flip", tec: L("virada", "giro"), cor: "var(--gf)", hex: "#e5a23b"}, pw: {nome: "Put Wall", tec: L("suporte", "soporte"), cor: "var(--pw)", hex: "#e0565b"}};
 const TOQUE_VELAS = 4;  // últimas 4 velas de 15 min = 1 hora
 let DATA = null, HIST = {}, VELAS = {}, lastKeys = new Set(), firstLoad = true;
@@ -367,6 +367,8 @@ function openDetail(i) {
       <div class="explain" style="margin-top:10px">Call Wall ${fmt(a.cw)} · Gamma Flip ${fmt(a.gf)} · Put Wall ${fmt(a.pw)} · Vanna ${a.vanna} · Charm ${a.charm} · ${L("opções de", "opciones de")} ${a.etf}, ${L("vencimentos", "vencimientos")} ${(a.vencimentos || []).join(", ")}</div>
       ${a.alt ? `<h3>${L(`Cálculo alternativo (Call Wall só com calls, Put Wall só com puts)`, `Cálculo alternativo (Call Wall solo con calls, Put Wall solo con puts)`)}</h3>
       <div class="explain">Call Wall ${fmt(a.alt.cw)} · Put Wall ${fmt(a.alt.pw)} <span style="color:var(--ink3)">(${L("no cálculo atual", "en el cálculo actual")}: Call Wall ${fmt(a.cw)} · Put Wall ${fmt(a.pw)})</span></div>` : ""}
+      ${a.sync ? `<h3>${L("Conversão sincronizada (alternativa, só referência)", "Conversión sincronizada (alternativa, solo referencia)")}</h3>
+      <div class="explain">Call Wall ${fmt(a.sync.cw)} · Gamma Flip ${fmt(a.sync.gf)} · Put Wall ${fmt(a.sync.pw)} <span style="color:var(--ink3)">— ${L("mesmos strikes, convertidos com o ETF e a referência no mesmo horário", "mismos strikes, convertidos con el ETF y la referencia a la misma hora")}</span></div>` : ""}
       ${a.ao_vivo ? `<h3>${L("Calculado agora (só referência)", "Calculado ahora (solo referencia)")}</h3>
       <div class="explain">Call Wall ${fmt(a.ao_vivo.cw)} · Gamma Flip ${fmt(a.ao_vivo.gf)} · Put Wall ${fmt(a.ao_vivo.pw)} <span style="color:var(--ink3)">— ${L("os níveis que valem são os do dia, fixados às 8:45 NY", "los niveles que valen son los del día, fijados a las 8:45 NY")}</span></div>` : ""}
       <h3>${L(`Linha para o TradingView`, `Línea para TradingView`)}</h3>
