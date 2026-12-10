@@ -11,15 +11,15 @@ posPainel    = input.string("Superior direita", "Posição do painel", options=[
 tamPainel    = input.string("Pequeno", "Tamanho do texto", options=["Mínimo", "Pequeno", "Normal"])
 temaEscuro   = input.bool(false, "Gráfico com fundo escuro")
 
-cTeto   = input.color(#26a269, "Cor Teto (Call Wall)")
-cVirada = input.color(#e5a23b, "Cor Virada (Gamma Flip)")
-cPiso   = input.color(#e0565b, "Cor Piso (Put Wall)")
+cTeto   = input.color(#26a269, "Cor Call Wall")
+cVirada = input.color(#e5a23b, "Cor Gamma Flip")
+cPiso   = input.color(#e0565b, "Cor Put Wall")
 
 // ───────── Textos ─────────
 PT = idioma == "PT"
-tTeto   = PT ? "Teto"   : "Techo"
-tVirada = PT ? "Virada" : "Giro"
-tPiso   = PT ? "Piso"   : "Piso"
+tTeto   = "Call Wall"
+tVirada = "Gamma Flip"
+tPiso   = "Put Wall"
 
 // ───────── Reconhecer o ativo do gráfico ─────────
 f_coincide(string clave, string t, string r) =>
@@ -137,16 +137,16 @@ if barstate.islast
         string crt = ""
         color  cCrt = tinta
         if close >= callWall
-            crt  := PT ? "Teto: fechou abaixo → venda CRT · firmou acima → compra rompimento" : "Techo: cierra debajo → venta CRT · consolida arriba → compra ruptura"
+            crt  := PT ? "Call Wall: fechou abaixo → venda CRT · firmou acima → compra rompimento" : "Call Wall: cierra debajo → venta CRT · consolida arriba → compra ruptura"
             cCrt := cTeto
         else if close <= putWall
-            crt  := PT ? "Piso: recuperou → compra CRT · perdeu forte → venda continuação" : "Piso: recupera → compra CRT · pierde fuerte → venta continuación"
+            crt  := PT ? "Put Wall: recuperou → compra CRT · perdeu forte → venda continuação" : "Put Wall: recupera → compra CRT · pierde fuerte → venta continuación"
             cCrt := cPiso
         else if calmo
-            crt  := PT ? "Faixa CRT: vendas no Teto · compras no Piso/Virada" : "Rango CRT: ventas en Techo · compras en Piso/Giro"
+            crt  := PT ? "Faixa CRT: vendas na Call Wall · compras na Put Wall/Gamma Flip" : "Rango CRT: ventas en Call Wall · compras en Put Wall/Gamma Flip"
             cCrt := #1f8fa3
         else
-            crt  := PT ? "Cuidado com reversões: priorizar continuação rumo ao Piso" : "Cuidado con reversiones: priorizar continuación hacia el Piso"
+            crt  := PT ? "Cuidado com reversões: priorizar continuação rumo à Put Wall" : "Cuidado con reversiones: priorizar continuación hacia la Put Wall"
             cCrt := #d9731f
 
         string toque = tTetoOk ? tTeto : tViraOk ? tVirada : tPisoOk ? tPiso : ""
@@ -170,5 +170,5 @@ if barstate.islast
         painel.merge_cells(0, 5, 1, 5)
         // Linha 6: aviso de níveis trocados
         if putWall > callWall
-            painel.cell(0, 6, PT ? "Obs.: hoje o Piso está acima do Teto" : "Nota: hoy el Piso está encima del Techo", text_color=tinta2, text_size=size.tiny, text_halign=text.align_left)
+            painel.cell(0, 6, PT ? "Obs.: hoje a Put Wall está acima da Call Wall" : "Nota: hoy la Put Wall está encima de la Call Wall", text_color=tinta2, text_size=size.tiny, text_halign=text.align_left)
             painel.merge_cells(0, 6, 1, 6)

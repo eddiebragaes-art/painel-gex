@@ -94,11 +94,11 @@ details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
   <details class="howto" id="howto" open>
     <summary>Como ler este painel (1 minuto)</summary>
     <div class="howgrid">
-      <div class="how"><h4><span class="sw" style="background:var(--cw)"></span>Teto · Call Wall</h4>Região onde existem muitas opções de compra. Muitas vezes o preço tem dificuldade de passar daqui para cima.</div>
-      <div class="how"><h4><span class="sw" style="background:var(--pw)"></span>Piso · Put Wall</h4>Região onde existem muitas opções de venda. Muitas vezes o preço tem dificuldade de passar daqui para baixo.</div>
-      <div class="how"><h4><span class="sw" style="background:var(--gf)"></span>Virada · Gamma Flip</h4>Linha que separa o mercado calmo do mercado agitado.</div>
-      <div class="how"><h4>😌 Mercado calmo</h4>Preço <b>acima</b> da Virada. O preço costuma ir e voltar dentro de uma faixa.</div>
-      <div class="how"><h4>⚡ Mercado agitado</h4>Preço <b>abaixo</b> da Virada. Os movimentos costumam ser maiores e mais rápidos.</div>
+      <div class="how"><h4><span class="sw" style="background:var(--cw)"></span>Call Wall (resistência)</h4>Preço onde se concentram as opções de compra (calls). Muitas vezes o preço tem dificuldade de passar daqui para cima.</div>
+      <div class="how"><h4><span class="sw" style="background:var(--pw)"></span>Put Wall (suporte)</h4>Preço onde se concentram as opções de venda (puts). Muitas vezes o preço tem dificuldade de passar daqui para baixo.</div>
+      <div class="how"><h4><span class="sw" style="background:var(--gf)"></span>Gamma Flip (virada)</h4>Linha que separa o mercado calmo do mercado agitado.</div>
+      <div class="how"><h4>😌 Mercado calmo</h4>Preço <b>acima</b> do Gamma Flip. O preço costuma ir e voltar dentro de uma faixa.</div>
+      <div class="how"><h4>⚡ Mercado agitado</h4>Preço <b>abaixo</b> do Gamma Flip. Os movimentos costumam ser maiores e mais rápidos.</div>
       <div class="how"><h4>🎯 Tocou a zona</h4>Aparece quando uma vela de 15 minutos encostou em uma das faixas coloridas.</div>
     </div>
     <div class="small">As zonas não são garantia de nada: são regiões para observar. Este painel é informativo e não é recomendação de compra ou venda.</div>
@@ -120,7 +120,7 @@ details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
 const $ = s => document.querySelector(s);
 const REFRESH_MS = 120000;
 const NOMES = {US500: "S&P 500 · futuro ES/MES", NAS100: "Nasdaq 100 · futuro NQ/MNQ", US30: "Dow Jones · futuro YM/MYM", US2000: "Russell 2000 · futuro RTY/M2K", XAUUSD: "Ouro · futuro GC/MGC", XAGUSD: "Prata · futuro SI/SIL", WTI: "Petróleo · futuro CL/MCL", BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum"};
-const LV = {cw: {nome: "Teto", tec: "Call Wall", cor: "var(--cw)", hex: "#29b37a"}, gf: {nome: "Virada", tec: "Gamma Flip", cor: "var(--gf)", hex: "#e5a23b"}, pw: {nome: "Piso", tec: "Put Wall", cor: "var(--pw)", hex: "#e0565b"}};
+const LV = {cw: {nome: "Call Wall", tec: "resistência", cor: "var(--cw)", hex: "#29b37a"}, gf: {nome: "Gamma Flip", tec: "virada", cor: "var(--gf)", hex: "#e5a23b"}, pw: {nome: "Put Wall", tec: "suporte", cor: "var(--pw)", hex: "#e0565b"}};
 const TOQUE_VELAS = 4;  // últimas 4 velas de 15 min = 1 hora
 let DATA = null, HIST = {}, VELAS = {}, lastKeys = new Set(), firstLoad = true;
 
@@ -129,7 +129,7 @@ const fmt = (v, d) => v == null || isNaN(v) ? "—" : Number(v).toLocaleString("
 const pctAbs = v => Math.abs(v).toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "%";
 const hm = d => d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
 const zonaMeia = a => a.preco * (a.volatil ? 0.0025 : 0.001);   // meia largura da faixa colorida
-const art = k => k === "gf" ? "a" : "o";
+const art = k => k === "gf" ? "o" : "a";
 
 function nyStatus() {
   const ny = new Date(new Date().toLocaleString("en-US", {timeZone: "America/New_York"}));
@@ -157,7 +157,7 @@ function analisar(a) {
   if (!acima.length) out.frase = `O preço está <b>acima de todas as zonas</b>. A mais próxima embaixo é ${art(abaixo[0].k)} ${nm(abaixo[0].k)}.`;
   else if (!abaixo.length) out.frase = `O preço está <b>abaixo de todas as zonas</b>. A mais próxima em cima é ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)}.`;
   else out.frase = `O preço está entre ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)} (em cima) e ${art(abaixo[0].k)} ${nm(abaixo[0].k)} (embaixo).`;
-  if (a.pw > a.cw) out.invertido = `⚠️ Hoje o <b style="color:var(--pw)">Piso</b> ficou <b>acima</b> do <b style="color:var(--cw)">Teto</b>. Isso acontece quando há muitas opções de venda num preço acima do atual. As duas zonas continuam sendo regiões de atenção, mas não formam um "corredor" normal.`;
+  if (a.pw > a.cw) out.invertido = `⚠️ Hoje a <b style="color:var(--pw)">Put Wall</b> ficou <b>acima</b> da <b style="color:var(--cw)">Call Wall</b>. Isso acontece quando há muitas opções de venda num preço acima do atual. As duas zonas continuam sendo regiões de atenção, mas não formam um "corredor" normal.`;
   if (out.toque) {
     const k = out.toque.k, quando = out.toque.agora ? "agora" : `às ${hm(new Date(out.toque.t))}`;
     out.fraseToque = `🎯 O preço ${out.toque.agora ? "está tocando" : "tocou"} ${art(k)} ${nm(k)} (${LV[k].tec}) ${quando}`;
@@ -183,7 +183,7 @@ function candleChart(a, W, H, opts = {}) {
     else { dentro[k] = true; lo = Math.min(lo, L - zw); hi = Math.max(hi, L + zw); }
   }
   const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
-  const Rlab = opts.big ? 118 : 98, L0 = 4, T = 6, B = 16;
+  const Rlab = opts.big ? 150 : 128, L0 = 4, T = 6, B = 16;
   const pw = W - L0 - Rlab;
   const n = v.length, step = pw / n, bw = Math.max(1.5, Math.min(9, step * 0.62));
   const X = i => L0 + step * (i + 0.5);
@@ -253,7 +253,7 @@ function profileChart(a, W = 900, H = 240) {
   const vline = (v, c, t) => `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="${c}" stroke-width="1.5" stroke-dasharray="${t === "Preço" ? "0" : "4 3"}"/><text x="${X(v) + 4}" y="${T + 10}" font-size="10" fill="var(--ink2)">${t}</text>`;
   const ticks = [0, .25, .5, .75, 1].map(f => { const k = kmin + (kmax - kmin) * f; return `<text x="${X(k)}" y="${H - 6}" font-size="10" fill="var(--ink3)" text-anchor="${f === 0 ? "start" : f === 1 ? "end" : "middle"}">${fmt(k)}</text>`; }).join("");
   const yt = [gmax, 0, -gmax].map(g => `<line x1="${L}" x2="${W - R}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(g) + 3}" font-size="10" fill="var(--ink3)" text-anchor="end">${fmt(g, 0)}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${yt}${bars}${vline(a.cw, "var(--cw)", "Teto")}${vline(a.pw, "var(--pw)", "Piso")}${vline(a.gf, "var(--gf)", "Virada")}${vline(a.preco, "var(--ink)", "Preço")}${ticks}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${yt}${bars}${vline(a.cw, "var(--cw)", "Call Wall")}${vline(a.pw, "var(--pw)", "Put Wall")}${vline(a.gf, "var(--gf)", "Gamma Flip")}${vline(a.preco, "var(--ink)", "Preço")}${ticks}</svg>`;
 }
 
 function distLinha(a, an) {
@@ -277,7 +277,7 @@ function render() {
       <span class="mood ${an.calmo ? "calm" : "wild"}">${an.calmo ? "😌 Mercado calmo" : "⚡ Mercado agitado"}</span>
       ${!a.ok ? `<span class="mood wild" title="${a.erro || ""}">último dado válido</span>` : ""}
       <div class="status ${an.toque ? "touch" : ""}">${an.fraseToque || an.frase}</div>
-      ${an.invertido ? `<div class="inv">${an.invertido}</div>` : ""}
+      ${an.invertido ? `<div class="inv">⚠️ Hoje a Put Wall está acima da Call Wall <span style="color:var(--ink3)">(clique para entender)</span></div>` : ""}
       ${candleChart(a, 400, 190, {an})}
       <div class="dists">${distLinha(a, an)}</div>
       <div class="foot"><span>Velas de 15 min · toque para ampliar</span><span>${a.atualizado ? "níveis de " + hm(new Date(a.atualizado)) : ""}</span></div>
@@ -309,15 +309,15 @@ function openDetail(i) {
     <div class="dists">${distLinha(a, an)}</div>
     <h3>${an.calmo ? "😌 Mercado calmo" : "⚡ Mercado agitado"}</h3>
     <div class="explain">${an.calmo
-      ? `O preço está acima da <b style="color:var(--gf)">Virada</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam frear os movimentos, então o preço tende a ir e voltar dentro de uma faixa.`
-      : `O preço está abaixo da <b style="color:var(--gf)">Virada</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam acelerar os movimentos, então o preço tende a se mover mais e mais rápido.`}</div>
+      ? `O preço está acima do <b style="color:var(--gf)">Gamma Flip</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam frear os movimentos, então o preço tende a ir e voltar dentro de uma faixa.`
+      : `O preço está abaixo do <b style="color:var(--gf)">Gamma Flip</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam acelerar os movimentos, então o preço tende a se mover mais e mais rápido.`}</div>
     <details class="adv"><summary>Detalhes para quem quer se aprofundar</summary>
       <h3>Gamma por strike (milhões, na escala de ${a.ref})</h3>
       <div class="legend"><span><i style="background:var(--cw)"></i>Gamma positiva (calls)</span><span><i style="background:var(--pw)"></i>Gamma negativa (puts)</span></div>
       ${profileChart(a)}
-      <div class="explain" style="margin-top:10px">Teto = Call Wall ${fmt(a.cw)} · Virada = Gamma Flip ${fmt(a.gf)} · Piso = Put Wall ${fmt(a.pw)} · Vanna ${a.vanna} · Charm ${a.charm} · opções de ${a.etf}, vencimentos ${(a.vencimentos || []).join(", ")}</div>
-      ${a.alt ? `<h3>Cálculo alternativo (Teto só com calls, Piso só com puts)</h3>
-      <div class="explain">Teto ${fmt(a.alt.cw)} · Piso ${fmt(a.alt.pw)} <span style="color:var(--ink3)">(no cálculo atual: Teto ${fmt(a.cw)} · Piso ${fmt(a.pw)})</span></div>` : ""}
+      <div class="explain" style="margin-top:10px">Call Wall ${fmt(a.cw)} · Gamma Flip ${fmt(a.gf)} · Put Wall ${fmt(a.pw)} · Vanna ${a.vanna} · Charm ${a.charm} · opções de ${a.etf}, vencimentos ${(a.vencimentos || []).join(", ")}</div>
+      ${a.alt ? `<h3>Cálculo alternativo (Call Wall só com calls, Put Wall só com puts)</h3>
+      <div class="explain">Call Wall ${fmt(a.alt.cw)} · Put Wall ${fmt(a.alt.pw)} <span style="color:var(--ink3)">(no cálculo atual: Call Wall ${fmt(a.cw)} · Put Wall ${fmt(a.pw)})</span></div>` : ""}
       <h3>Linha para o TradingView</h3>
       <div class="explain" style="font-family:ui-monospace,Consolas,monospace;user-select:all">${a.tv}</div>
     </details>`;
