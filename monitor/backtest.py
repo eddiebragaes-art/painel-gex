@@ -77,6 +77,7 @@ def scan(df: pd.DataFrame, tf: str):
             ext, ext_i = None, None
             ini, fim = None, None
             entrou = False
+            livre_em = -1  # depois de um stop, uma nova entrada (novo extremo + novo CISD) é permitida
             for j in range(c2.oi, lim + 1):
                 dentro_c2 = j <= c2.ci
                 if dentro_c2:
@@ -99,7 +100,7 @@ def scan(df: pd.DataFrame, tf: str):
                 if (l[j] <= alvo) if venda else (h[j] >= alvo):
                     fim = j
                     break  # alvo do C1 alcançado: captura encerrada
-                if entrou:
+                if entrou and (livre_em < 0 or j <= livre_em):
                     continue
                 key = (ext_i, d)
                 if key not in cache:
@@ -113,7 +114,11 @@ def scan(df: pd.DataFrame, tf: str):
                     risco = (stop - ent) if venda else (ent - stop)
                     if risco <= 0 or ((ent <= alvo) if venda else (ent >= alvo)):
                         continue
-                    trades.append(resultado(df, j, d, ent, stop, float(alvo), risco, tf, c1, c2, float(lvl)))
+                    tr = resultado(df, j, d, ent, stop, float(alvo), risco, tf, c1, c2, float(lvl))
+                    livre_em = tr.pop("_k") if tr["stopou"] and not tr["alvo_ok"] else -1
+                    if livre_em >= 0:
+                        cache.clear()
+                    trades.append(tr)
             if ini is not None:
                 ativo[d][ini:(fim if fim is not None else lim) + 1] = True
     return trades, ativo
@@ -154,7 +159,7 @@ def resultado(df, j, d, ent, stop, alvo, risco, tf, c1, c2, lvl):
         "ent": round(ent, 2), "stop": round(stop, 2), "alvo": round(alvo, 2), "cisd": round(lvl, 2),
         "risco": round(risco, 2), "alvo_r": round(alvo_r, 2), "mfe": round(mfe, 2),
         "stopou": stopou, "alvo_ok": alvo_ok, "fim_r": round(saida_r, 2), "saida": M.hora(saida_t),
-        "aberta": aberta, "_j": j,
+        "aberta": aberta, "_j": j, "_k": k,
     }
 
 
@@ -217,6 +222,7 @@ def main(dados_prontos: dict | None = None):
             mat[tf] = at
         for tr in todas:
             j = tr.pop("_j")
+            tr.pop("_k", None)
             d = -1 if tr["lado"] == "venda" else 1
             tr["conf"] = {tf: bool(mat[tf][d][j]) for tf in CFG["mapas"] if tf != tr["tf"]}
             tr["gex"] = gex_flag(df, tr, gh, cod)
