@@ -222,7 +222,7 @@ def main():
         "gerado": agora.isoformat(timespec="seconds"),
         "erros": erros,
         "cadeia_tv": fixo.get("cadeia_tv") or ";".join(validos),
-        "fixo": {"data": fixo.get("data"), "gerado": fixo.get("gerado"), "hora_ny": fixo.get("hora_ny"), "hoje": fixo.get("data") == hoje} if fixo else None,
+        "fixo": {"data": fixo.get("data"), "gerado": fixo.get("gerado"), "hora_ny": fixo.get("hora_ny"), "hoje": fixo.get("data") == hoje, "manual": fixo.get("manual", False)} if fixo else None,
         "ativos": ativos,
     }
     with open(os.path.join(PASTA, "data.json"), "w", encoding="utf-8") as f:

@@ -1,0 +1,36 @@
+name: Publicar linha do dia
+on:
+  workflow_dispatch:
+    inputs:
+      linha:
+        description: "Cole aqui a linha do script (ATIVO|CW|GF|PW|V:± C:±;...)"
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: atualizar-gex
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python tools/publicar.py
+        env:
+          LINHA: ${{ inputs.linha }}
+      - name: Salvar
+        run: |
+          git config user.name "painel-gex-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Linha do dia publicada manualmente"
+          git pull --rebase origin main
+          git push

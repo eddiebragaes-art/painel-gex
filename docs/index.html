@@ -409,7 +409,7 @@ function renderCopybar() {
   const fx = DATA?.fixo, d845 = nyParaLocal(8, 45);
   const dataFx = fx?.data ? fx.data.split("-").reverse().slice(0, 2).join("/") : "";
   const fixoTxt = !fx ? ""
-    : fx.hoje ? `✅ ${L("Já saíram os níveis de hoje", "Ya salieron los niveles de hoy")} (${dataFx}, ${fx.hora_ny} NY). ${L("Copie para o TradingView e use o dia todo.", "Cópialos a TradingView y úsalos todo el día.")}`
+    : fx.hoje ? `✅ ${L("Já saíram os níveis de hoje", "Ya salieron los niveles de hoy")} (${dataFx}, ${fx.hora_ny} NY${fx.manual ? L(", linha oficial da equipe", ", línea oficial del equipo") : ""}). ${L("Copie para o TradingView e use o dia todo.", "Cópialos a TradingView y úsalos todo el día.")}`
     : `⏳ ${L("Mostrando os níveis de", "Mostrando los niveles del")} ${dataFx}. ${L("Os de hoje saem às 08:45 NY", "Los de hoy salen a las 08:45 NY")}${TZ === "America/New_York" ? "" : ` (${hm(d845)} ${L("seu horário", "tu hora")})`}.`;
   const opcoes = FUSOS.map(([v, n]) => `<option value="${v}" ${(localStorage.fuso || "auto") === v ? "selected" : ""}>${v === "auto" ? n + " · " + nomeFuso(FUSO_AUTO) : n}</option>`).join("");
   const paises = FUSOS.filter(f => !["auto", "America/New_York"].includes(f[0]));
