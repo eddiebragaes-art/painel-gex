@@ -32,10 +32,10 @@ main{max-width:1400px;margin:0 auto;padding:16px 18px 40px}
 .chead h2{margin:0;font-size:17px}
 .preco{font-variant-numeric:tabular-nums;font-size:17px;font-weight:650}
 .sub{color:var(--ink3);font-size:12px}
-.lados{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.lados{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
 .lado{padding:12px 14px;border-right:1px solid var(--line)}
 .lado:last-child{border-right:0}
-.lado h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px;letter-spacing:.03em;white-space:nowrap}
+.lado h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px;letter-spacing:.03em;flex-wrap:wrap}
 .lado.venda h3{color:var(--sell)} .lado.compra h3{color:var(--buy)}
 .bar{height:6px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:2px 0 10px}
 .bar i{display:block;height:100%;border-radius:4px}
@@ -77,17 +77,17 @@ th{color:var(--ink3);font-weight:600}
   <select id="lang"><option value="pt">PT</option><option value="es">ES</option></select>
 </div></header>
 <main>
-  <p class="aviso" data-t="aviso">Leitura automática das regras do método (GEX + CRT + Zona Key). Não é recomendação de operação. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.</p>
+  <p class="aviso" data-t="aviso">Leitura automática das regras do método. Não é recomendação de operação. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.</p>
   <div class="grid" id="grid"></div>
 </main>
 <script>
 const T={
- pt:{titulo:"Checklist GEX + CRT",voltar:"← Painel GEX",aviso:"Leitura automática das regras do método (GEX + CRT + Zona Key). Não é recomendação de operação. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.",
-   venda:"VENDA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"AGUARDANDO",alvo:"ALVO ✓",ultima:"última vela",kz:"killzone",fora:"fora de killzone",
+ pt:{titulo:"Checklist GEX + CRT",voltar:"← Painel GEX",aviso:"Leitura automática das regras do método: vela 4H capturando a anterior + CISD de 5m, com 7H/diário, GEX e Zona Key como confluência. ★ = vela de entrada (02:00, 06:00, 10:00 NY). Não é recomendação de operação. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.",
+   venda:"VENDA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"AGUARDANDO",alvo:"ALVO ✓",ultima:"última vela",vela4h:"vela 4H atual:",
    escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recentes",alvoTxt:"Alvo (extremo do C1)",atual:"Atualizado",
    semcap:"sem captura",aguarda:"aguarda CISD",feito:"CISD",nasceu:"nasceu",entrada:"entrada",viva:"viva",encerrada:"encerrada",dentro:"preço dentro",toques:"toques",base:"base futuro−índice",nq:"NY"},
- es:{titulo:"Checklist GEX + CRT",voltar:"← Panel GEX",aviso:"Lectura automática de las reglas del método (GEX + CRT + Zona Key). No es recomendación de operación. El prototipo usa datos de Yahoo con unos 10 minutos de retraso.",
-   venda:"VENTA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"ESPERANDO",alvo:"OBJETIVO ✓",ultima:"última vela",kz:"killzone",fora:"fuera de killzone",
+ es:{titulo:"Checklist GEX + CRT",voltar:"← Panel GEX",aviso:"Lectura automática de las reglas del método: vela 4H capturando la anterior + CISD de 5m, con 7H/diario, GEX y Zona Key como confluencia. ★ = vela de entrada (02:00, 06:00, 10:00 NY). No es recomendación de operación. El prototipo usa datos de Yahoo con unos 10 minutos de retraso.",
+   venda:"VENTA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"ESPERANDO",alvo:"OBJETIVO ✓",ultima:"última vela",vela4h:"vela 4H actual:",
    escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recientes",alvoTxt:"Objetivo (extremo del C1)",atual:"Actualizado",
    semcap:"sin captura",aguarda:"espera CISD",feito:"CISD",nasceu:"nació",entrada:"entrada",viva:"activa",encerrada:"cerrada",dentro:"precio dentro",toques:"toques",base:"base futuro−índice",nq:"NY"}
 };
@@ -95,7 +95,7 @@ const ES=[["ainda não tocou hoje","aún no tocó hoy"],["1º toque","1er toque"
  ["sem captura de compra de pé","sin captura de compra activa"],["C2 de venda","C2 de venta"],["tomou","tomó"],["Fora de killzone","Fuera de killzone"],["Aguarda CISD","Espera CISD"],
  ["fechar abaixo de","cerrar debajo de"],["fechar acima de","cerrar arriba de"],[" às "," a las "],["nível","nivel"],["aguarda captura","espera captura"],["Preço na Zona Key","Precio en la Zona Key"],
  ["viva, preço fora","activa, precio fuera"],["Sem Zona Key de venda viva","Sin Zona Key de venta activa"],["Sem Zona Key de compra viva","Sin Zona Key de compra activa"],
- ["Sem SMT com","Sin SMT con"],["SMT com","SMT con"],["CISD dentro da killzone","CISD dentro de la killzone"],["CISD fora de killzone","CISD fuera de killzone"],["sem nível do dia","sin nivel del día"],["Londres","Londres"]];
+ ["Sem SMT com","Sin SMT con"],["SMT com","SMT con"],["nenhuma vela capturou a","ninguna vela capturó el"],["capturou a máxima da vela","capturó el máximo de la vela"],["capturou a mínima da vela","capturó el mínimo de la vela"],["máxima da anterior","máximo de la anterior"],["mínima da anterior","mínimo de la anterior"],["Alinhado com","Alineado con"],["Sem captura de venda no","Sin captura de venta en el"],["Sem captura de compra no","Sin captura de compra en el"],[" e "," y "],["Ásia","Asia"],["NY tarde","NY tarde"],["Abertura","Apertura"],["CISD dentro da killzone","CISD dentro de la killzone"],["CISD fora de killzone","CISD fuera de killzone"],["sem nível do dia","sin nivel del día"],["Londres","Londres"]];
 let L=localStorage.getItem("chkLang")||"pt", D=null;
 const $=s=>document.querySelector(s);
 const tr=s=>{if(L!=="es")return s;for(const [a,b] of ES)s=s.split(a).join(b);return s};
@@ -117,7 +117,7 @@ function card(at){
   const zs=at.zonas.slice().reverse().map(z=>`<tr><td><span class="tag ${z.lado==="compra"?"b":"s"}">${z.lado==="compra"?"▲":"▼"}</span></td><td>${z.de.toFixed(2)} – ${z.ate.toFixed(2)}</td><td>${z.viva?t("viva"):`<span class="gray">${t("encerrada")}</span>`}${z.dentro&&z.viva?" · "+t("dentro"):""}</td><td>${t("nasceu")} ${z.nasceu.slice(5)}</td><td>${z.toques} ${t("toques")}</td></tr>`).join("");
   const ev=at.eventos.map(e=>`<tr><td>${e.tf}</td><td><span class="tag ${e.lado==="compra"?"b":"s"}">${e.lado==="compra"?"▲":"▼"}</span></td><td>C2 ${e.c2_t.slice(5)}</td><td>${e.cisd_t?"CISD "+e.cisd_t.slice(5):"—"}</td><td>${e.alvo_ok?"✓":""}</td></tr>`).join("");
   return `<div class="card ${pronto?"pronto":""}">
-   <div class="chead"><h2>${at.nome}</h2><span class="preco">${at.preco.toFixed(2)}</span><span class="sub">${t("ultima")} ${at.ultima_vela.slice(5)} ${t("nq")} · ${at.killzone?t("kz")+" "+at.killzone:t("fora")}</span></div>
+   <div class="chead"><h2>${at.nome}</h2><span class="preco">${at.preco.toFixed(2)}</span><span class="sub">${t("ultima")} ${at.ultima_vela.slice(5)} ${t("nq")} · ${t("vela4h")} ${tr(at.sessao4h||"")}</span></div>
    <div class="lvls"><span style="color:#29b37a">Call Wall <b>${g.cw!=null?g.cw.toFixed(2):"—"}</b></span><span style="color:#e5a23b">Gamma Flip <b>${g.gf!=null?g.gf.toFixed(2):"—"}</b></span><span style="color:#e0565b">Put Wall <b>${g.pw!=null?g.pw.toFixed(2):"—"}</b></span>${g.base?`<span class="gray">${t("base")} ${g.base>0?"+":""}${g.base}</span>`:""}</div>
    <div class="lados">${lado(at,"venda")}${lado(at,"compra")}</div>
    <details><summary>${t("escada")}</summary><div class="det"><table>${maps}</table></div></details>

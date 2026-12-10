@@ -28,7 +28,7 @@ SEC = {"15m": 900, "30m": 1800, "1H": 3600, "90m": 5400, "2H": 7200, "3H": 10800
 
 
 def baixar(tickers: list[str], tf_min: int) -> dict[str, pd.DataFrame]:
-    raw = yf.download(tickers, period="5d", interval=f"{tf_min}m", group_by="ticker", prepost=True,
+    raw = yf.download(tickers, period="8d", interval=f"{tf_min}m", group_by="ticker", prepost=True,
                       auto_adjust=False, progress=False, threads=True)
     agora = pd.Timestamp.now(tz="UTC")
     out = {}
@@ -62,12 +62,39 @@ def item(chave, ok, txt, extra=False):
     return {"chave": chave, "ok": bool(ok), "txt": txt, "extra": extra}
 
 
-def checklist_lado(lado, df, cap, zonas, nivel, toques, kz_agora, par_nome):
+def sessao(hhmm: str) -> str:
+    return CFG["sessoes_4h_ny"].get(hhmm, hhmm)
+
+
+def checklist_lado(lado, df, cap, alinh, zonas, nivel, toques, par_nome):
     venda = lado == "venda"
     wall = "Call Wall" if venda else "Put Wall"
     d = -1 if venda else 1
+    principal = CFG["mapa_principal"]
+    ok_cap = cap is not None and cap.lado == lado
     its = []
-    # 1 · GEX
+    # 1 · captura da vela 4H (C2) sobre a anterior (C1)
+    if ok_cap:
+        h2 = cap.c2_t[-5:]
+        h1 = (pd.Timestamp(cap.c2_t) - pd.Timedelta(hours=4)).strftime("%H:%M")
+        tipo = "máxima" if venda else "mínima"
+        entrada = " ★" if h2 in CFG["entradas_4h_ny"] else ""
+        its.append(item("captura", True, f"{principal} {sessao(h2)} ({h2}){entrada} capturou a {tipo} da vela {sessao(h1)} ({h1}): {cap.varrido:.2f}"))
+    else:
+        its.append(item("captura", False, f"{principal}: nenhuma vela capturou a {'máxima' if venda else 'mínima'} da anterior"))
+    # 2 · CISD no tempo gráfico
+    tfm = CFG["tf_grafico_min"]
+    if ok_cap and cap.cisd_t:
+        its.append(item("cisd", True, f"CISD {tfm}m às {cap.cisd_t[-5:]} (nível {cap.cisd_nivel:.2f})"))
+    elif ok_cap and cap.cisd_nivel is not None:
+        its.append(item("cisd", False, f"Aguarda CISD {tfm}m: fechar {'abaixo' if venda else 'acima'} de {cap.cisd_nivel:.2f}"))
+    else:
+        its.append(item("cisd", False, f"CISD {tfm}m: aguarda captura"))
+    # 3 · alinhamento com 7H / diário
+    alin = [tf for tf, c in alinh.items() if c is not None and c.lado == lado and not c.alvo_ok]
+    its.append(item("alinhamento", bool(alin), ("Alinhado com " + " e ".join(alin)) if alin else
+                    "Sem captura de " + lado + " no " + " / ".join(alinh.keys())))
+    # 4 · GEX
     if nivel is None:
         its.append(item("gex", False, f"{wall}: sem nível do dia"))
     elif not toques:
@@ -75,27 +102,6 @@ def checklist_lado(lado, df, cap, zonas, nivel, toques, kz_agora, par_nome):
     else:
         n = len(toques)
         its.append(item("gex", n == 1, f"{wall} {nivel:.2f}: 1º toque {toques[0][-5:]}" + ("" if n == 1 else f" · já tocou {n} vezes")))
-    # 2 · captura no mapa principal
-    principal = CFG["mapa_principal"]
-    if cap and cap.lado == lado:
-        its.append(item("captura", True, f"{principal}: C2 de {lado} ({cap.c2_t[-5:]}) tomou {cap.varrido:.2f}"))
-    else:
-        its.append(item("captura", False, f"{principal}: sem captura de {lado} de pé"))
-    # 3 · killzone: na hora do CISD, se já houve; senão, agora
-    ok_cap = cap is not None and cap.lado == lado
-    if ok_cap and cap.cisd_t:
-        kz_c = M.em_killzone(pd.Timestamp(cap.cisd_t, tz=M.NY), CFG["killzones_ny"])
-        its.append(item("killzone", kz_c is not None, f"CISD dentro da killzone {kz_c}" if kz_c else "CISD fora de killzone"))
-    else:
-        its.append(item("killzone", kz_agora is not None, f"Killzone: {kz_agora}" if kz_agora else "Fora de killzone"))
-    # 4 · CISD
-    ok_cap = cap is not None and cap.lado == lado
-    if ok_cap and cap.cisd_t:
-        its.append(item("cisd", True, f"CISD {CFG['tf_grafico_min']}m às {cap.cisd_t[-5:]} (nível {cap.cisd_nivel:.2f})"))
-    elif ok_cap and cap.cisd_nivel is not None:
-        its.append(item("cisd", False, f"Aguarda CISD {CFG['tf_grafico_min']}m: fechar {'abaixo' if venda else 'acima'} de {cap.cisd_nivel:.2f}"))
-    else:
-        its.append(item("cisd", False, f"CISD {CFG['tf_grafico_min']}m: aguarda captura"))
     # 5 · Zona Key
     vivas = [z for z in zonas if z.live and z.dir == d]
     dentro = [z for z in vivas if z.inZ]
@@ -107,13 +113,13 @@ def checklist_lado(lado, df, cap, zonas, nivel, toques, kz_agora, par_nome):
         its.append(item("zona", False, f"Zona Key 🔑 {z.bL:.2f}–{z.bH:.2f} viva, preço fora"))
     else:
         its.append(item("zona", False, "Sem Zona Key de " + lado + " viva"))
-    # extras
     if ok_cap:
         its.append(item("smt", cap.smt, f"SMT com {par_nome}" if cap.smt else f"Sem SMT com {par_nome}", extra=True))
     nucleo = [i for i in its if not i["extra"]]
     pontos = sum(i["ok"] for i in nucleo)
     alvo = ok_cap and cap.alvo_ok
-    estado = "alvo" if alvo else "pronto" if pontos == len(nucleo) else "armando" if pontos >= 3 else "aguardando"
+    base_ok = ok_cap and its[1]["ok"]  # captura + CISD = o modelo de entrada
+    estado = "alvo" if alvo else "pronto" if pontos == len(nucleo) else "armando" if base_ok else "aguardando"
     return {
         "lado": lado, "pontos": pontos, "total": len(nucleo), "estado": estado, "itens": its,
         "alvo": None if not ok_cap else round(cap.alvo, 2), "alvo_ok": bool(alvo),
@@ -168,23 +174,26 @@ def main():
         toq_cw = M.gex_toques(df, cw, desde, CFG["zona_gex_pct"]) if cw else []
         toq_pw = M.gex_toques(df, pw, desde, CFG["zona_gex_pct"]) if pw else []
 
-        mapas, principal_cap, eventos = [], None, []
+        mapas, principal_cap, eventos, alinh = [], None, [], {}
         for tfn in CFG["mapas"]:
             live, hist = M.live_capture(df, SEC[tfn], tfn, CFG["velas_por_mapa"], par)
             if tfn == CFG["mapa_principal"]:
                 principal_cap = live
+            if tfn in CFG["alinhamento"]:
+                alinh[tfn] = live
             mapas.append({"tf": tfn, "cap": None if live is None else M.asdict(live)})
             eventos += [M.asdict(h) for h in hist]
         zonas = M.zona_key(df)
-        kz = M.em_killzone(ultimo + pd.Timedelta(minutes=tf), CFG["killzones_ny"])
-        venda = checklist_lado("venda", df, principal_cap, zonas, cw, toq_cw, kz, a["par_nome"])
-        compra = checklist_lado("compra", df, principal_cap, zonas, pw, toq_pw, kz, a["par_nome"])
+        k4 = M.htf_keys(df.index[-1:], 14400)[0] % 10_000
+        ses = sessao(f"{(18 + 4 * int(k4)) % 24:02d}:00")
+        venda = checklist_lado("venda", df, principal_cap, alinh, zonas, cw, toq_cw, a["par_nome"])
+        compra = checklist_lado("compra", df, principal_cap, alinh, zonas, pw, toq_pw, a["par_nome"])
         preco = float(df["Close"].iloc[-1])
         at = {
             "cod": cod, "nome": a["nome"], "preco": round(preco, 2), "ultima_vela": M.hora(ultimo),
             "gex": {"cw": cw and round(cw, 2), "gf": gf and round(gf, 2), "pw": pw and round(pw, 2), "base": round(base, 2),
                     "toques_cw": toq_cw, "toques_pw": toq_pw},
-            "killzone": kz, "mapas": mapas, "venda": venda, "compra": compra,
+            "sessao4h": ses, "mapas": mapas, "venda": venda, "compra": compra,
             "zonas": [{"lado": "compra" if z.dir == 1 else "venda", "de": round(z.bL, 2), "ate": round(z.bH, 2),
                        "viva": z.live, "dentro": z.inZ, "toques": z.touch, "nasceu": M.hora(z.aT), "entrada": z.entrada_t}
                       for z in zonas[-6:]],
@@ -197,7 +206,7 @@ def main():
             if lado["c2"] is None:
                 continue
             for marco in ("cisd", "pronto"):
-                feito = (lado["itens"][3]["ok"] if marco == "cisd" else lado["estado"] == "pronto")
+                feito = (lado["itens"][1]["ok"] if marco == "cisd" else lado["estado"] == "pronto")
                 chave = f"{cod}|{lado['lado']}|{lado['c2']}|{marco}"
                 if feito and chave not in enviados:
                     ok_txt = "\n".join(("✅ " if i["ok"] else "⬜ ") + i["txt"] for i in lado["itens"])
@@ -211,7 +220,7 @@ def main():
     for at in saida["ativos"]:
         if "erro" in at:
             print(at["cod"], at["erro"]); continue
-        print(f"{at['cod']} {at['preco']} ({at['ultima_vela']} NY) kz={at['killzone']}")
+        print(f"{at['cod']} {at['preco']} ({at['ultima_vela']} NY) 4H={at['sessao4h']}")
         for m in at["mapas"]:
             c = m["cap"]
             print("  ", m["tf"], "-" if not c else f"{c['lado']} C2 {c['c2_t']} cisd={c['cisd_t']} alvo_ok={c['alvo_ok']} smt={c['smt']}")
