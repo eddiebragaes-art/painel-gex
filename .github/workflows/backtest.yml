@@ -1,0 +1,39 @@
+name: Backtest CRT (conta virtual)
+
+on:
+  schedule:
+    # Todo dia útil às 17:20 NY (22:20 UTC no inverno, 21:20 no verão)
+    - cron: "20 21,22 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "monitor/backtest.py", "monitor/motor.py", ".github/workflows/backtest.yml" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: checklist-crt
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python monitor/backtest.py
+      - name: Salvar resultado
+        run: |
+          git config user.name "painel-gex-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/backtest.json monitor/dados
+          git diff --cached --quiet && exit 0
+          git commit -m "Backtest CRT $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep 5; done
+          exit 1

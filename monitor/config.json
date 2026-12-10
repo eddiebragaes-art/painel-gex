@@ -17,7 +17,11 @@
       "yahoo": "NQ=F",
       "gex": "NAS100",
       "par": "ES=F",
-      "par_nome": "ES"
+      "par_nome": "ES",
+      "valor_ponto": {
+        "NQ": 20,
+        "MNQ": 2
+      }
     },
     "ES": {
       "nome": "S&P 500 · ES / MES",
@@ -25,14 +29,22 @@
       "gex": "US500",
       "base_gex": "^GSPC",
       "par": "NQ=F",
-      "par_nome": "NQ"
+      "par_nome": "NQ",
+      "valor_ponto": {
+        "ES": 50,
+        "MES": 5
+      }
     },
     "GC": {
       "nome": "Ouro · GC / MGC",
       "yahoo": "GC=F",
       "gex": "XAUUSD",
       "par": "SI=F",
-      "par_nome": "SI"
+      "par_nome": "SI",
+      "valor_ponto": {
+        "GC": 100,
+        "MGC": 10
+      }
     }
   },
   "alinhamento": [

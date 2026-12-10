@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estratégias CRT · conta virtual</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1720'/><path d='M5 24l7-8 5 4 10-12' stroke='%2329b37a' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{--bg:#0b1016;--panel:#121a23;--panel2:#17212c;--line:#243241;--line2:#2e3f51;--ink:#e8eef4;--ink2:#a7b4c2;--ink3:#728396;
+--buy:#2196F3;--sell:#F23645;--ok:#29b37a;--bad:#e0565b;--warn:#f2c94c}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,16,22,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top{max-width:1500px;margin:0 auto;padding:10px 18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+h1{font-size:19px;margin:0}
+.spacer{flex:1}
+a{color:var(--ink2)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:13px;color:var(--ink2);white-space:nowrap}
+select,input{font:inherit;font-size:13.5px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
+aside select{width:100%}
+input[type=checkbox]{accent-color:#2c8f66;width:15px;height:15px;padding:0}
+button{font:inherit;font-size:13.5px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--ink3)}
+button.primary{background:#1d3a2f;border-color:#2c6b52}
+main{max-width:1500px;margin:0 auto;padding:14px 18px 40px}
+.disc{background:#2a2412;border:1px solid #5c4d1f;color:#f6e7b0;border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:14px}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.box h2{font-size:15px;margin:0 0 10px}
+.f{margin:0 0 12px}
+.f>label,.f>.lb{display:block;font-size:12px;color:var(--ink3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:13px;cursor:pointer}
+.row2{display:flex;gap:8px;align-items:center}
+.row2 input{width:100%}
+.hint{font-size:12px;color:var(--ink3);margin-top:3px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.presets button{font-size:12.5px;padding:4px 9px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .k{font-size:12px;color:var(--ink3)}
+.pos{color:var(--ok)} .neg{color:var(--bad)}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.chart svg{width:100%;height:220px;display:block}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--ink3);font-weight:600;position:sticky;top:0;background:var(--panel)}
+td:first-child,th:first-child{text-align:left}
+tr.day{cursor:pointer}
+tr.day:hover td{background:var(--panel2)}
+tr.det td{background:#0f161e;color:var(--ink2);font-size:12.5px}
+.tag{display:inline-block;padding:0 6px;border-radius:5px;font-size:11.5px;font-weight:600}
+.tag.b{background:rgba(33,150,243,.18);color:#8fc8f7}.tag.s{background:rgba(242,54,69,.18);color:#f7a1a8}
+.tag.ok{background:rgba(41,179,122,.18);color:#9fe3c5}.tag.st{background:rgba(224,86,91,.18);color:#f3a7aa}.tag.fd{background:var(--panel2);color:var(--ink2)}
+.cf{color:var(--ink3);font-size:11.5px}
+.tblwrap{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.saved table td{text-align:right}
+.saved td:first-child{text-align:left;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.x{background:none;border:0;color:var(--ink3);padding:0 4px;cursor:pointer}
+.empty{color:var(--ink3);padding:20px;text-align:center}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <h1 data-t="titulo">Estratégias CRT · conta virtual</h1>
+  <span class="pill" id="periodo">…</span>
+  <span class="spacer"></span>
+  <a href="checklist.html" data-t="lkChk">✅ Checklist</a>
+  <a href="./" data-t="lkGex">📊 Painel GEX</a>
+  <select id="lang"><option value="pt">PT</option><option value="es">ES</option></select>
+</div></header>
+<main>
+  <div class="disc" data-t="disc"></div>
+  <div class="layout">
+    <aside class="box">
+      <h2 data-t="monte">Monte a estratégia</h2>
+      <div class="presets" id="presets"></div>
+      <div class="f"><label data-t="lNome">Nome</label><input id="nome" style="width:100%"></div>
+      <div class="f"><span class="lb" data-t="lAtivos">Ativos</span><div class="chips" id="ativos"></div></div>
+      <div class="f"><label data-t="lTf">Captura que dá a entrada (C2 + CISD 5m)</label><select id="tf"></select></div>
+      <div class="f"><label data-t="lLado">Lado</label><select id="lado"><option value="ambos" data-t="ambos">Compra e venda</option><option value="compra" data-t="soCompra">Só compra</option><option value="venda" data-t="soVenda">Só venda</option></select></div>
+      <div class="f"><span class="lb" data-t="lConf">Exigir captura no mesmo sentido também em</span><div class="chips" id="conf"></div><div class="hint" data-t="hConf"></div></div>
+      <div class="f"><span class="lb" data-t="lSes">Vela 4H da captura (C2)</span><div class="chips" id="ses"></div></div>
+      <div class="f"><label data-t="lHora">Horário da entrada (NY)</label><div class="row2"><input id="hDe" type="time"><span>–</span><input id="hAte" type="time"></div></div>
+      <div class="f"><label data-t="lGex">GEX</label><select id="gex"><option value="ign" data-t="gIgn">Ignorar</option><option value="sim" data-t="gSim">Exigir toque na Call Wall (venda) / Put Wall (compra)</option></select><div class="hint" data-t="hGex"></div></div>
+      <div class="f"><label data-t="lAlvo">Alvo</label><select id="alvo"><option value="c1" data-t="aC1">Extremo oposto do C1</option><option value="1">1R</option><option value="1.5">1,5R</option><option value="2">2R</option><option value="3">3R</option></select><div class="hint" data-t="hAlvo"></div></div>
+      <div class="f"><label data-t="lMax">Máximo de entradas por dia, por ativo</label><select id="maxd"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="99" data-t="semLim">Sem limite</option></select></div>
+      <div class="f"><label data-t="lConta">Conta virtual (US$)</label><div class="row2"><input id="saldo" type="number" step="1000" title="saldo"><input id="risco" type="number" step="50" title="risco"></div><div class="hint" data-t="hConta"></div></div>
+      <div class="f"><label data-t="lPer">Período</label><div class="row2"><input id="dDe" type="date"><span>–</span><input id="dAte" type="date"></div></div>
+      <div class="row2"><button class="primary" id="salvar" data-t="salvar">Salvar estratégia</button></div>
+    </aside>
+    <section>
+      <div class="kpis" id="kpis"></div>
+      <div class="chart"><div class="cf" data-t="curva">Saldo da conta virtual</div><svg id="eq" viewBox="0 0 1000 220" preserveAspectRatio="none"></svg></div>
+      <div class="box saved" style="margin-bottom:14px"><h2 data-t="salvas">Estratégias salvas</h2><div id="salvas"></div></div>
+      <div class="box" style="padding:0"><div style="padding:12px 16px 6px"><h2 style="margin:0" data-t="porDia">Dia a dia</h2><div class="hint" data-t="hDia"></div></div>
+        <div class="tblwrap"><table id="dias"></table></div></div>
+    </section>
+  </div>
+</main>
+<script>
+const T={pt:{
+ titulo:"Estratégias CRT · conta virtual",lkChk:"✅ Checklist",lkGex:"📊 Painel GEX",
+ disc:"⚠️ Simulação educativa com dados históricos. Não é recomendação de investimento nem promessa de resultado. Resultado passado não garante resultado futuro. Não considera custos, slippage nem atraso de execução.",
+ monte:"Monte a estratégia",lNome:"Nome",lAtivos:"Ativos",lTf:"Captura que dá a entrada (C2 + CISD 5m)",lLado:"Lado",ambos:"Compra e venda",soCompra:"Só compra",soVenda:"Só venda",
+ lConf:"Exigir captura no mesmo sentido também em",hConf:"Captura viva nesse tempo na hora da entrada.",lSes:"Vela 4H da captura (C2)",lHora:"Horário da entrada (NY)",
+ lGex:"GEX",gIgn:"Ignorar",gSim:"Exigir toque na Call Wall (venda) / Put Wall (compra)",hGex:"Os níveis do dia começaram a ser guardados em 10/12/2026. Dias sem nível ficam de fora com este filtro.",
+ lAlvo:"Alvo",aC1:"Extremo oposto do C1",hAlvo:"Entrada no fechamento do CISD de 5m. Stop no extremo do C2. Sem alvo até 17:00 NY: sai no fechamento.",
+ lMax:"Máximo de entradas por dia, por ativo",semLim:"Sem limite",lConta:"Conta virtual (US$)",hConta:"Saldo inicial · risco por operação",lPer:"Período",salvar:"Salvar estratégia",
+ curva:"Saldo da conta virtual",salvas:"Estratégias salvas",porDia:"Dia a dia",hDia:"Clique num dia para ver as entradas.",
+ entradas:"Entradas",acerto:"Taxa de acerto",alvos:"No alvo",stops:"Stop",fimdia:"Saída 17h",totR:"Resultado (R)",pnl:"Resultado (US$)",saldoF:"Saldo final",dd:"Maior rebaixamento",medR:"Média por entrada",
+ dia:"Dia",res:"Resultado",hora:"Hora",ativo:"Ativo",tf:"Tempo",lado:"Lado",ent:"Entrada",stop:"Stop",alvo:"Alvo",pts:"Pontos",conf:"Confluências",compra:"compra",venda:"venda",
+ ok:"alvo",st:"stop",fd:"17h",ab:"aberta",nada:"Nenhuma entrada com esses filtros.",nadaSalva:"Salve estratégias para comparar aqui.",dados:"Dados",carregando:"carregando…",
+ pr1:"7H + 90m + CISD após abertura NY",pr2:"4H Londres captura Ásia",pr3:"Modelo 4H (Ásia, Londres, London Laos, NY)",pr4:"Tudo (sem filtro)",excluir:"Excluir",carregar:"Abrir"},
+es:{
+ titulo:"Estrategias CRT · cuenta virtual",lkChk:"✅ Checklist",lkGex:"📊 Panel GEX",
+ disc:"⚠️ Simulación educativa con datos históricos. No es recomendación de inversión ni promesa de resultado. Resultados pasados no garantizan resultados futuros. No considera costos, slippage ni retraso de ejecución.",
+ monte:"Arma la estrategia",lNome:"Nombre",lAtivos:"Activos",lTf:"Captura que da la entrada (C2 + CISD 5m)",lLado:"Lado",ambos:"Compra y venta",soCompra:"Solo compra",soVenda:"Solo venta",
+ lConf:"Exigir captura en el mismo sentido también en",hConf:"Captura activa en ese tiempo al momento de la entrada.",lSes:"Vela 4H de la captura (C2)",lHora:"Horario de la entrada (NY)",
+ lGex:"GEX",gIgn:"Ignorar",gSim:"Exigir toque en Call Wall (venta) / Put Wall (compra)",hGex:"Los niveles del día se guardan desde el 10/12/2026. Días sin nivel quedan fuera con este filtro.",
+ lAlvo:"Objetivo",aC1:"Extremo opuesto del C1",hAlvo:"Entrada al cierre del CISD de 5m. Stop en el extremo del C2. Sin objetivo hasta las 17:00 NY: sale al cierre.",
+ lMax:"Máximo de entradas por día, por activo",semLim:"Sin límite",lConta:"Cuenta virtual (US$)",hConta:"Saldo inicial · riesgo por operación",lPer:"Período",salvar:"Guardar estrategia",
+ curva:"Saldo de la cuenta virtual",salvas:"Estrategias guardadas",porDia:"Día a día",hDia:"Haz clic en un día para ver las entradas.",
+ entradas:"Entradas",acerto:"Tasa de acierto",alvos:"En objetivo",stops:"Stop",fimdia:"Salida 17h",totR:"Resultado (R)",pnl:"Resultado (US$)",saldoF:"Saldo final",dd:"Mayor drawdown",medR:"Promedio por entrada",
+ dia:"Día",res:"Resultado",hora:"Hora",ativo:"Activo",tf:"Tiempo",lado:"Lado",ent:"Entrada",stop:"Stop",alvo:"Objetivo",pts:"Puntos",conf:"Confluencias",compra:"compra",venda:"venta",
+ ok:"objetivo",st:"stop",fd:"17h",ab:"abierta",nada:"Ninguna entrada con estos filtros.",nadaSalva:"Guarda estrategias para compararlas aquí.",dados:"Datos",carregando:"cargando…",
+ pr1:"7H + 90m + CISD después de la apertura NY",pr2:"4H Londres captura Asia",pr3:"Modelo 4H (Asia, Londres, London Laos, NY)",pr4:"Todo (sin filtro)",excluir:"Borrar",carregar:"Abrir"}};
+const SES_ES={"Ásia":"Asia","Abertura":"Apertura","Nova York":"Nueva York","Nova York tarde":"Nueva York tarde"};
+let L=localStorage.getItem("chkLang")||"pt",D=null,openDays=new Set();
+const t=k=>T[L][k]??k, $=s=>document.querySelector(s), ses=s=>L==="es"?(SES_ES[s]||s):s;
+const fmt$=v=>(v<0?"−":"")+"US$ "+Math.abs(Math.round(v)).toLocaleString(L==="es"?"es":"pt-BR");
+const fmtR=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2)+"R";
+const PRESETS=[
+ {k:"pr1",s:{tf:"90m",conf:["7H"],ses:[],hDe:"09:30",hAte:"16:00",lado:"ambos",alvo:"c1",maxd:"1"}},
+ {k:"pr2",s:{tf:"4H",conf:[],ses:["Londres"],hDe:"02:00",hAte:"10:00",lado:"ambos",alvo:"c1",maxd:"1"}},
+ {k:"pr3",s:{tf:"4H",conf:[],ses:["Ásia","Londres","London Laos","Nova York"],hDe:"",hAte:"",lado:"ambos",alvo:"c1",maxd:"2"}},
+ {k:"pr4",s:{tf:"4H",conf:[],ses:[],hDe:"",hAte:"",lado:"ambos",alvo:"c1",maxd:"99"}}];
+function chips(el,vals,name,lab=x=>x){el.innerHTML=vals.map(v=>`<label><input type="checkbox" name="${name}" value="${v}">${lab(v)}</label>`).join("")}
+function getS(){
+ const ck=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(e=>e.value);
+ return {nome:$("#nome").value,ativos:ck("at"),tf:$("#tf").value,lado:$("#lado").value,conf:ck("cf"),ses:ck("ss"),hDe:$("#hDe").value,hAte:$("#hAte").value,
+  gex:$("#gex").value,alvo:$("#alvo").value,maxd:$("#maxd").value,saldo:+$("#saldo").value||50000,risco:+$("#risco").value||500,dDe:$("#dDe").value,dAte:$("#dAte").value};
+}
+function setS(s){
+ const set=(n,arr)=>document.querySelectorAll(`input[name=${n}]`).forEach(e=>e.checked=arr.includes(e.value));
+ if(s.nome!=null)$("#nome").value=s.nome; if(s.ativos)set("at",s.ativos); if(s.tf)$("#tf").value=s.tf; if(s.lado)$("#lado").value=s.lado;
+ if(s.conf)set("cf",s.conf); if(s.ses)set("ss",s.ses); if(s.hDe!=null)$("#hDe").value=s.hDe; if(s.hAte!=null)$("#hAte").value=s.hAte;
+ if(s.gex)$("#gex").value=s.gex; if(s.alvo)$("#alvo").value=s.alvo; if(s.maxd)$("#maxd").value=s.maxd; if(s.saldo)$("#saldo").value=s.saldo; if(s.risco)$("#risco").value=s.risco;
+ if(s.dDe!=null)$("#dDe").value=s.dDe; if(s.dAte!=null)$("#dAte").value=s.dAte;
+ syncConf(); run();
+}
+function syncConf(){const tf=$("#tf").value;document.querySelectorAll("input[name=cf]").forEach(e=>{const lb=e.parentElement;lb.style.display=e.value===tf?"none":"";if(e.value===tf)e.checked=false})}
+function simular(s){
+ if(!D) return null;
+ const at=new Set(s.ativos), cnt={}, out=[];
+ for(const x of D.trades){
+  if(!at.has(x.ativo)||x.tf!==s.tf) continue;
+  if(s.lado!=="ambos"&&x.lado!==s.lado) continue;
+  if(s.conf.some(c=>!x.conf[c])) continue;
+  if(s.ses.length&&!s.ses.includes(x.c2_ses)) continue;
+  if(s.hDe||s.hAte){const h=x.hora,a=s.hDe||"00:00",b=s.hAte||"23:59"; if(a<=b?(h<a||h>b):(h<a&&h>b)) continue;}
+  if(s.gex==="sim"&&x.gex!==true) continue;
+  if(s.dDe&&x.dia<s.dDe) continue; if(s.dAte&&x.dia>s.dAte) continue;
+  const key=x.ativo+x.dia; cnt[key]=(cnt[key]||0)+1; if(cnt[key]>+s.maxd) continue;
+  const X=s.alvo==="c1"?x.alvo_r:+s.alvo;
+  let r,res;
+  if(x.mfe>=X){r=X;res="ok"} else if(x.stopou){r=-1;res="st"} else if(x.aberta){r=x.fim_r;res="ab"} else {r=x.fim_r;res="fd"}
+  const alvoPx=s.alvo==="c1"?x.alvo:(x.lado==="venda"?x.ent-X*x.risco:x.ent+X*x.risco);
+  out.push({...x,r,res,alvoPx,pts:r*x.risco,usd:r*s.risco});
+ }
+ const fech=out.filter(o=>o.res!=="ab");
+ let bal=s.saldo,peak=bal,dd=0; const eq=[{t:null,v:bal}];
+ for(const o of fech){bal+=o.usd;peak=Math.max(peak,bal);dd=Math.max(dd,peak-bal);eq.push({t:o.t,v:bal})}
+ const totR=fech.reduce((a,o)=>a+o.r,0);
+ return {out,fech,eq,dd,bal,totR,n:fech.length,ok:fech.filter(o=>o.res==="ok").length,st:fech.filter(o=>o.res==="st").length,fd:fech.filter(o=>o.res==="fd").length};
+}
+function kpis(R,s){
+ const pnl=R.bal-s.saldo, wr=R.n?R.ok/R.n*100:0;
+ const k=[[t("entradas"),R.n],[t("acerto"),R.n?wr.toFixed(0)+"%":"—"],[t("alvos"),R.ok],[t("stops"),R.st],[t("fimdia"),R.fd],
+  [t("totR"),`<span class="${R.totR>=0?"pos":"neg"}">${fmtR(R.totR)}</span>`],[t("pnl"),`<span class="${pnl>=0?"pos":"neg"}">${fmt$(pnl)}</span>`],
+  [t("saldoF"),fmt$(R.bal)],[t("dd"),`<span class="neg">${fmt$(R.dd)}</span>`],[t("medR"),R.n?fmtR(R.totR/R.n):"—"]];
+ $("#kpis").innerHTML=k.map(([a,b])=>`<div class="kpi"><div class="v">${b}</div><div class="k">${a}</div></div>`).join("");
+}
+function curva(R,s){
+ const svg=$("#eq"), e=R.eq; if(e.length<2){svg.innerHTML="";return}
+ const vs=e.map(p=>p.v), mn=Math.min(...vs,s.saldo), mx=Math.max(...vs,s.saldo), pad=(mx-mn)*.08||1;
+ const y=v=>210-(v-(mn-pad))/((mx+pad)-(mn-pad))*200, x=i=>i/(e.length-1)*1000;
+ const d=e.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p.v).toFixed(1)).join(" ");
+ const up=R.bal>=s.saldo, col=up?"#29b37a":"#e0565b";
+ svg.innerHTML=`<line x1="0" x2="1000" y1="${y(s.saldo)}" y2="${y(s.saldo)}" stroke="#2e3f51" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+ <path d="${d} L1000 210 L0 210 Z" fill="${col}" opacity=".08"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+}
+function dias(R,s){
+ if(!R.out.length){$("#dias").innerHTML=`<tr><td class="empty">${t("nada")}</td></tr>`;return}
+ const by={}; for(const o of R.out)(by[o.dia]??=[]).push(o);
+ const ks=Object.keys(by).sort().reverse();
+ let h=`<thead><tr><th>${t("dia")}</th><th>${t("entradas")}</th><th>${t("alvos")}</th><th>${t("stops")}</th><th>${t("fimdia")}</th><th>R</th><th>US$</th></tr></thead><tbody>`;
+ for(const k of ks){
+  const a=by[k], r=a.filter(o=>o.res!=="ab").reduce((s,o)=>s+o.r,0), u=a.filter(o=>o.res!=="ab").reduce((s,o)=>s+o.usd,0);
+  const dt=new Date(k+"T12:00:00").toLocaleDateString(L==="es"?"es":"pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
+  h+=`<tr class="day" data-d="${k}"><td>${openDays.has(k)?"▾":"▸"} ${dt}</td><td>${a.length}</td><td>${a.filter(o=>o.res==="ok").length}</td><td>${a.filter(o=>o.res==="st").length}</td><td>${a.filter(o=>o.res==="fd").length}</td><td class="${r>=0?"pos":"neg"}">${fmtR(r)}</td><td class="${u>=0?"pos":"neg"}">${fmt$(u)}</td></tr>`;
+  if(openDays.has(k)){
+   h+=`<tr class="det"><td colspan="7"><table><tr><th>${t("hora")}</th><th>${t("ativo")}</th><th>${t("tf")}</th><th>${t("lado")}</th><th>C2</th><th>${t("ent")}</th><th>${t("stop")}</th><th>${t("alvo")}</th><th>${t("res")}</th><th>${t("pts")}</th><th>US$</th><th>${t("conf")}</th></tr>`;
+   for(const o of a){
+    const cf=Object.entries(o.conf).filter(([,v])=>v).map(([k])=>k).join(" · ")+(o.gex?" · GEX":"");
+    h+=`<tr><td>${o.hora}</td><td>${o.ativo}</td><td>${o.tf}</td><td><span class="tag ${o.lado==="compra"?"b":"s"}">${t(o.lado)}</span></td><td>${ses(o.c2_ses)} ${o.c2.slice(11)}</td><td>${o.ent.toFixed(2)}</td><td>${o.stop.toFixed(2)}</td><td>${o.alvoPx.toFixed(2)}</td>
+    <td><span class="tag ${o.res}">${t(o.res)}</span> ${fmtR(o.r)}</td><td>${o.pts>=0?"+":""}${o.pts.toFixed(2)}</td><td class="${o.usd>=0?"pos":"neg"}">${fmt$(o.usd)}</td><td class="cf">${cf||"—"}</td></tr>`;
+   }
+   h+=`</table></td></tr>`;
+  }
+ }
+ $("#dias").innerHTML=h+"</tbody>";
+ document.querySelectorAll("tr.day").forEach(r=>r.onclick=()=>{const d=r.dataset.d;openDays.has(d)?openDays.delete(d):openDays.add(d);dias(R,s)});
+}
+const salvas=()=>JSON.parse(localStorage.getItem("crtEstrategias")||"[]");
+function listaSalvas(){
+ const arr=salvas(); if(!arr.length){$("#salvas").innerHTML=`<div class="hint">${t("nadaSalva")}</div>`;return}
+ let h=`<table><tr><th>${t("lNome")}</th><th>${t("entradas")}</th><th>${t("acerto")}</th><th>R</th><th>US$</th><th>${t("dd")}</th><th></th></tr>`;
+ arr.forEach((s,i)=>{const R=simular(s); if(!R)return; const p=R.bal-s.saldo;
+  h+=`<tr><td title="${s.nome}">${s.nome||"—"}</td><td>${R.n}</td><td>${R.n?(R.ok/R.n*100).toFixed(0)+"%":"—"}</td><td class="${R.totR>=0?"pos":"neg"}">${fmtR(R.totR)}</td><td class="${p>=0?"pos":"neg"}">${fmt$(p)}</td><td class="neg">${fmt$(R.dd)}</td>
+  <td><button class="x" data-o="${i}">${t("carregar")}</button><button class="x" data-x="${i}" title="${t("excluir")}">✕</button></td></tr>`});
+ $("#salvas").innerHTML=h+"</table>";
+ document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>setS(salvas()[+b.dataset.o]));
+ document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{const a=salvas();a.splice(+b.dataset.x,1);localStorage.setItem("crtEstrategias",JSON.stringify(a));listaSalvas()});
+}
+function run(){
+ const s=getS(); localStorage.setItem("crtAtual",JSON.stringify(s));
+ const R=simular(s); if(!R) return; kpis(R,s); curva(R,s); dias(R,s); listaSalvas();
+}
+function textos(){
+ document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t); if(e.tagName==="OPTION"||!e.children.length) e.textContent=v});
+ document.documentElement.lang=L==="es"?"es":"pt-BR";
+ $("#presets").innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}">${t(p.k)}</button>`).join("");
+ document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const p=PRESETS[+b.dataset.p];setS({...p.s,nome:t(p.k)})});
+ if(D){chips($("#ses"),D.sessoes,"ss",ses);}
+}
+async function init(){
+ $("#lang").value=L; $("#periodo").textContent=t("carregando");
+ try{D=await (await fetch("backtest.json?"+Date.now(),{cache:"no-store"})).json()}catch(e){$("#periodo").textContent="sem dados";return}
+ chips($("#ativos"),Object.keys(D.ativos),"at",k=>k);
+ chips($("#conf"),D.tfs,"cf");
+ $("#tf").innerHTML=D.tfs.map(x=>`<option>${x}</option>`).join("");
+ textos();
+ const a=Object.values(D.ativos); $("#periodo").textContent=`${t("dados")}: ${a[0].de.slice(0,10)} → ${a[0].ate.slice(0,10)}`;
+ const prev=JSON.parse(localStorage.getItem("crtAtual")||"null");
+ setS(prev||{...PRESETS[0].s,nome:t("pr1"),ativos:Object.keys(D.ativos),saldo:50000,risco:500});
+ document.querySelector("aside").addEventListener("change",e=>{if(e.target.id==="tf")syncConf();run()});
+ $("#salvar").onclick=()=>{const s=getS(); if(!s.nome)s.nome=s.tf+" · "+(s.conf.join("+")||"—"); const a=salvas(); a.push(s); localStorage.setItem("crtEstrategias",JSON.stringify(a)); listaSalvas()};
+}
+$("#lang").onchange=e=>{L=e.target.value;localStorage.setItem("chkLang",L);const s=getS();textos();setS(s)};
+init();
+</script>
+</body>
+</html>
