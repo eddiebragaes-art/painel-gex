@@ -184,9 +184,8 @@ def guardar_dados(cod: str, novo: pd.DataFrame) -> pd.DataFrame:
     os.makedirs(DADOS, exist_ok=True)
     p = os.path.join(DADOS, f"{cod}_5m.csv.gz")
     if os.path.exists(p):
-        velho = pd.read_csv(p, index_col=0, parse_dates=True)
-        if velho.index.tz is None:
-            velho.index = velho.index.tz_localize("UTC")
+        velho = pd.read_csv(p, index_col=0)
+        velho.index = pd.to_datetime(velho.index, utc=True)
         novo = pd.concat([velho, novo])
         novo = novo[~novo.index.duplicated(keep="last")].sort_index()
     novo.round(4).to_csv(p, compression="gzip")
@@ -198,7 +197,7 @@ def main(dados_prontos: dict | None = None):
     if dados_prontos is None:
         import yfinance as yf
         raw = yf.download([a["yahoo"] for a in ativos.values()], period="59d", interval="5m", group_by="ticker",
-                          prepost=True, auto_adjust=False, progress=False, threads=True)
+                          prepost=True, auto_adjust=False, progress=False, threads=False)
     gh = json.load(open(GEXH, encoding="utf-8")) if os.path.exists(GEXH) else {}
     saida = {"gerado": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), "tfs": CFG["mapas"],
              "sessoes": list(SESS.values()), "ativos": {}, "trades": []}
@@ -209,12 +208,14 @@ def main(dados_prontos: dict | None = None):
             try:
                 df = raw[a["yahoo"]][["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Open", "High", "Low", "Close"])
             except KeyError:
-                continue
-            if df.index.tz is None:
-                df.index = df.index.tz_localize("UTC")
+                df = pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"], index=pd.DatetimeIndex([], tz="UTC"))
+            df.index = pd.to_datetime(df.index, utc=True)
             agora = pd.Timestamp.now(tz="UTC")
             df = df[df.index + pd.Timedelta(minutes=5) <= agora]
             df = guardar_dados(cod, df)
+            if len(df) < 500:
+                print(cod, "sem dados suficientes")
+                continue
         todas, mat = [], {}
         for tf in CFG["mapas"]:
             tr, at = scan(df, tf)
