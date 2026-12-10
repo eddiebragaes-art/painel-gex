@@ -316,6 +316,8 @@ function openDetail(i) {
       <div class="legend"><span><i style="background:var(--cw)"></i>Gamma positiva (calls)</span><span><i style="background:var(--pw)"></i>Gamma negativa (puts)</span></div>
       ${profileChart(a)}
       <div class="explain" style="margin-top:10px">Teto = Call Wall ${fmt(a.cw)} · Virada = Gamma Flip ${fmt(a.gf)} · Piso = Put Wall ${fmt(a.pw)} · Vanna ${a.vanna} · Charm ${a.charm} · opções de ${a.etf}, vencimentos ${(a.vencimentos || []).join(", ")}</div>
+      ${a.alt ? `<h3>Cálculo alternativo (Teto só com calls, Piso só com puts)</h3>
+      <div class="explain">Teto ${fmt(a.alt.cw)} · Piso ${fmt(a.alt.pw)} <span style="color:var(--ink3)">(no cálculo atual: Teto ${fmt(a.cw)} · Piso ${fmt(a.pw)})</span></div>` : ""}
       <h3>Linha para o TradingView</h3>
       <div class="explain" style="font-family:ui-monospace,Consolas,monospace;user-select:all">${a.tv}</div>
     </details>`;
