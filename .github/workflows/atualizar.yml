@@ -32,7 +32,7 @@ jobs:
         run: |
           git config user.name "painel-gex-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data.json docs/history.json
+          git add docs/data.json docs/history.json docs/candles.json
           git diff --cached --quiet && exit 0
           git commit -m "Atualiza níveis GEX $(date -u +'%Y-%m-%d %H:%M') UTC"
           git pull --rebase origin main

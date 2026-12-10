@@ -4,99 +4,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel GEX</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1720'/><path d='M5 22h22M5 16h22M5 10h22' stroke-width='3' stroke='%2329b37a'/><path d='M5 16h22' stroke-width='3' stroke='%23e5a23b'/><path d='M5 22h22' stroke-width='3' stroke='%23e0565b'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1720'/><path d='M5 10h22' stroke-width='3' stroke='%2329b37a'/><path d='M5 16h22' stroke-width='3' stroke='%23e5a23b'/><path d='M5 22h22' stroke-width='3' stroke='%23e0565b'/></svg>">
 <style>
 :root{
   --bg:#0b1016; --panel:#121a23; --panel2:#17212c; --line:#243241; --line2:#2e3f51;
   --ink:#e8eef4; --ink2:#a7b4c2; --ink3:#728396;
-  --cw:#29b37a; --gf:#e5a23b; --pw:#e0565b; --price:#e8eef4;
-  --pos:#3fb6c9; --neg:#e58a3b; --alert:#f2c94c;
+  --cw:#29b37a; --gf:#e5a23b; --pw:#e0565b;
+  --up:#26a69a; --down:#ef5350;
+  --calm:#3fb6c9; --wild:#e58a3b; --alert:#f2c94c;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{position:sticky;top:0;z-index:5;background:rgba(11,16,22,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-.top{max-width:1400px;margin:0 auto;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
-h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
-h1 small{color:var(--ink3);font-weight:500;font-size:13px;margin-left:6px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,16,22,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top{max-width:1400px;margin:0 auto;padding:10px 18px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+h1{font-size:19px;margin:0;font-weight:700}
 .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--ink2);font-size:13px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--ink3)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink3);flex:none}
 .dot.on{background:var(--cw);box-shadow:0 0 0 3px rgba(41,179,122,.18)}
 .dot.warn{background:var(--alert)}
 .spacer{flex:1}
-button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer}
 button:hover{border-color:var(--ink3)}
 button.primary{background:#1d3a2f;border-color:#2c6b52}
 main{max-width:1400px;margin:0 auto;padding:16px 18px 40px}
-.alerts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.alerts:empty{display:none}
-.alert{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:9px;font-size:13px;background:#2a2612;border:1px solid #5a4d1c;color:#f6e7b0;cursor:pointer}
-.alert b{color:#fff}
-.alert .ic{font-size:16px}
+
+details.howto{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:16px}
+details.howto summary{cursor:pointer;padding:12px 16px;font-weight:650;list-style:none;display:flex;align-items:center;gap:8px}
+details.howto summary::before{content:"▸";color:var(--ink3);transition:transform .15s}
+details.howto[open] summary::before{transform:rotate(90deg)}
+.howgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;padding:0 16px 16px}
+.how{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--ink2)}
+.how h4{margin:0 0 4px;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.sw{width:22px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.small{font-size:12px;color:var(--ink3);padding:0 16px 14px}
+
 .summary{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.summary .pill{cursor:pointer}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px}
+@media (max-width:460px){.grid{grid-template-columns:1fr}}
+@media (max-width:620px){header{position:static}.top{padding:8px 12px;gap:6px 8px}h1{font-size:17px}.meta{font-size:12px}.spacer{display:none}button{font-size:13px;padding:5px 9px}main{padding:12px}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;cursor:pointer;transition:border-color .15s}
 .card:hover{border-color:var(--line2)}
-.card.hot{border-color:#7a6420;box-shadow:0 0 0 1px #7a6420 inset}
-.card.err{opacity:.75}
-.ch{display:flex;align-items:baseline;gap:8px}
-.ch .nm{font-size:16px;font-weight:650}
-.ch .tk{color:var(--ink3);font-size:12px}
-.ch .px{margin-left:auto;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
-.badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
-.bd{font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid var(--line2);color:var(--ink2)}
-.bd.pos{color:#bfeef5;border-color:#2c6f7a;background:#12303a}
-.bd.neg{color:#fbd9bb;border-color:#7a4c25;background:#35220f}
-.bd.al{color:#fff3c4;border-color:#7a6420;background:#3a3010}
-.lv{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;font-variant-numeric:tabular-nums;margin-top:8px}
-.lv .k{display:flex;align-items:center;gap:6px;color:var(--ink2)}
-.lv .k i{width:10px;height:3px;border-radius:2px;display:inline-block}
-.lv .v{text-align:right;font-weight:600}
-.lv .d{text-align:right;color:var(--ink3);min-width:64px}
-.lv .d.near{color:var(--alert);font-weight:600}
+.card.hot{border-color:#8a7224;box-shadow:0 0 0 1px #8a7224 inset}
+.ch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ch .nm{font-size:17px;font-weight:700}
+.ch .full{color:var(--ink3);font-size:13px}
+.ch .px{margin-left:auto;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.mood{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:999px;margin:6px 0 2px;border:1px solid}
+.mood.calm{color:#c6f0f6;border-color:#2c6f7a;background:#12303a}
+.mood.wild{color:#fbdcc0;border-color:#7a4c25;background:#35220f}
+.status{font-size:15px;margin:8px 0 6px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.status.touch{background:#2c2610;border-color:#6f5c1e;color:#fbefc4}
+.dists{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin-top:6px;font-variant-numeric:tabular-nums}
+.dists span{display:inline-flex;align-items:center;gap:5px}
+.foot{display:flex;justify-content:space-between;color:var(--ink3);font-size:12px;margin-top:6px}
 svg text{font-family:inherit}
-.foot{display:flex;justify-content:space-between;color:var(--ink3);font-size:12px;margin-top:8px}
 .note{color:var(--ink3);font-size:12px;margin-top:22px;line-height:1.6;max-width:900px}
 .tip{position:fixed;pointer-events:none;z-index:20;background:#0d141b;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;font-size:12px;color:var(--ink);display:none;font-variant-numeric:tabular-nums;white-space:nowrap}
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:16px;padding:0;width:min(920px,95vw);max-height:92vh}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:16px;padding:0;width:min(980px,96vw);max-height:94vh}
 dialog::backdrop{background:rgba(0,0,0,.6)}
-.dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
-.dh h2{margin:0;font-size:18px}
+.dh{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dh h2{margin:0;font-size:19px}
 .db{padding:14px 18px 18px;overflow:auto}
-.db h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}
+.db h3{font-size:14px;color:var(--ink2);font-weight:650;margin:16px 0 6px}
+.explain{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink2);font-size:14px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-bottom:4px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{width:12px;height:3px;border-radius:2px;display:inline-block}
-.explain{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink2);font-size:13px}
+details.adv{margin-top:14px}
+details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d3a2f;border:1px solid #2c6b52;color:#d8f5e8;padding:8px 14px;border-radius:10px;display:none;z-index:30}
 .empty{padding:40px;text-align:center;color:var(--ink2)}
-@media (max-width:560px){.top{padding:10px 12px}main{padding:12px}.ch .px{font-size:18px}}
 </style>
 </head>
 <body>
 <header><div class="top">
-  <h1>Painel GEX <small>9 ativos</small></h1>
+  <h1>📊 Painel GEX</h1>
   <div class="meta">
-    <span class="pill" id="mkt"><span class="dot"></span><span>Mercado</span></span>
+    <span class="pill" id="mkt"><span class="dot"></span>Mercado</span>
     <span class="pill" id="upd">Carregando…</span>
   </div>
   <div class="spacer"></div>
-  <button id="bNotif" title="Receber aviso no navegador quando o preço chegar perto de um nível">🔔 Avisos: desligados</button>
+  <button id="bNotif" title="O navegador avisa quando o preço tocar uma zona">🔔 Avisos: desligados</button>
   <button id="bCopy" class="primary" title="Copia a linha de dados para colar no indicador do TradingView">Copiar para TradingView</button>
 </div></header>
 
 <main>
-  <div class="alerts" id="alerts"></div>
+  <details class="howto" id="howto" open>
+    <summary>Como ler este painel (1 minuto)</summary>
+    <div class="howgrid">
+      <div class="how"><h4><span class="sw" style="background:var(--cw)"></span>Teto · Call Wall</h4>Região onde existem muitas opções de compra. Muitas vezes o preço tem dificuldade de passar daqui para cima.</div>
+      <div class="how"><h4><span class="sw" style="background:var(--pw)"></span>Piso · Put Wall</h4>Região onde existem muitas opções de venda. Muitas vezes o preço tem dificuldade de passar daqui para baixo.</div>
+      <div class="how"><h4><span class="sw" style="background:var(--gf)"></span>Virada · Gamma Flip</h4>Linha que separa o mercado calmo do mercado agitado.</div>
+      <div class="how"><h4>😌 Mercado calmo</h4>Preço <b>acima</b> da Virada. O preço costuma ir e voltar dentro de uma faixa.</div>
+      <div class="how"><h4>⚡ Mercado agitado</h4>Preço <b>abaixo</b> da Virada. Os movimentos costumam ser maiores e mais rápidos.</div>
+      <div class="how"><h4>🎯 Tocou a zona</h4>Aparece quando uma vela de 15 minutos encostou em uma das faixas coloridas.</div>
+    </div>
+    <div class="small">As zonas não são garantia de nada: são regiões para observar. Este painel é informativo e não é recomendação de compra ou venda.</div>
+  </details>
   <div class="summary" id="summary"></div>
   <div class="grid" id="grid"><div class="empty">Carregando dados…</div></div>
   <p class="note">
-    <b style="color:var(--cw)">Call Wall</b> = strike com mais gamma positiva (costuma agir como teto).
-    <b style="color:var(--gf)">Gamma Flip</b> = onde a gamma total troca de sinal.
-    <b style="color:var(--pw)">Put Wall</b> = strike com mais gamma negativa (costuma agir como piso).
-    Preço acima do Gamma Flip = <b>gamma positiva</b> (mercado tende a andar em faixa); abaixo = <b>gamma negativa</b> (movimentos tendem a ser mais fortes).
-    Níveis calculados com as opções do Yahoo Finance (2 vencimentos mais próximos), convertidos para o preço do futuro/índice de referência.
-    Os dados de opções só mudam de verdade depois da abertura de Nova York (9:30). Painel informativo: não é recomendação de compra ou venda.
+    Como é calculado: opções dos ETFs (SPY, QQQ, DIA, IWM, GLD, SLV, USO, IBIT, ETHA) no Yahoo Finance, 2 vencimentos mais próximos,
+    convertidas para o preço do índice, futuro ou cripto de referência. Velas de 15 minutos. Atualiza a cada 15 min com Nova York aberto e de hora em hora fora disso.
+    Os dados de opções só mudam de verdade depois da abertura de Nova York (9:30 lá).
   </p>
 </main>
 
@@ -107,204 +118,213 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script>
 const $ = s => document.querySelector(s);
 const REFRESH_MS = 120000;
-let DATA = null, HIST = {}, lastAlertKeys = new Set(), firstLoad = true;
+const NOMES = {US500: "S&P 500", NAS100: "Nasdaq 100", US30: "Dow Jones", US2000: "Russell 2000", XAUUSD: "Ouro", XAGUSD: "Prata", WTI: "Petróleo", BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum"};
+const LV = {cw: {nome: "Teto", tec: "Call Wall", cor: "var(--cw)", hex: "#29b37a"}, gf: {nome: "Virada", tec: "Gamma Flip", cor: "var(--gf)", hex: "#e5a23b"}, pw: {nome: "Piso", tec: "Put Wall", cor: "var(--pw)", hex: "#e0565b"}};
+const TOQUE_VELAS = 4;  // últimas 4 velas de 15 min = 1 hora
+let DATA = null, HIST = {}, VELAS = {}, lastKeys = new Set(), firstLoad = true;
 
-const fmt = (v, d) => v == null || isNaN(v) ? "—" :
-  Number(v).toLocaleString("pt-BR", {minimumFractionDigits: d ?? (v >= 1000 ? 1 : 2), maximumFractionDigits: d ?? (v >= 1000 ? 1 : 2)});
-const pct = v => (v >= 0 ? "+" : "") + v.toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + "%";
+const casas = v => v >= 1000 ? 1 : 2;
+const fmt = (v, d) => v == null || isNaN(v) ? "—" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: d ?? casas(v), maximumFractionDigits: d ?? casas(v)});
+const pctAbs = v => Math.abs(v).toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "%";
 const hm = d => d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
-const limiar = a => a.volatil ? 0.6 : 0.3;   // % de distância para considerar "perto"
+const zonaMeia = a => a.preco * (a.volatil ? 0.0025 : 0.001);   // meia largura da faixa colorida
+const art = k => k === "gf" ? "a" : "o";
 
 function nyStatus() {
-  const now = new Date();
-  const ny = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));
+  const ny = new Date(new Date().toLocaleString("en-US", {timeZone: "America/New_York"}));
   const dia = ny.getDay(), min = ny.getHours() * 60 + ny.getMinutes();
   const aberto = dia >= 1 && dia <= 5 && min >= 570 && min < 960;
-  return {aberto, txt: aberto ? "NY aberto" : "NY fechado"};
+  return {aberto, txt: aberto ? "Nova York aberta" : "Nova York fechada"};
 }
 
+/* Lê a situação do ativo em linguagem simples */
 function analisar(a) {
-  const p = a.preco, out = {dist: {}, alertas: [], regime: null};
-  if (!a.cw) return out;
+  const v = VELAS[a.nome] || [], zw = zonaMeia(a), p = a.preco;
+  const out = {calmo: p >= a.gf, toque: null, dist: {}};
   for (const k of ["cw", "gf", "pw"]) out.dist[k] = (a[k] - p) / p * 100;
-  out.regime = p >= a.gf ? "pos" : "neg";
-  const lim = limiar(a), nomes = {cw: "Call Wall", gf: "Gamma Flip", pw: "Put Wall"};
-  if (p > a.cw) out.alertas.push({k: "cw", txt: `acima do <b>Call Wall</b> (${fmt(a.cw)})`, ic: "⬆️"});
-  else if (p < a.pw) out.alertas.push({k: "pw", txt: `abaixo do <b>Put Wall</b> (${fmt(a.pw)})`, ic: "⬇️"});
-  for (const k of ["cw", "gf", "pw"]) {
-    if (Math.abs(out.dist[k]) <= lim && !out.alertas.some(x => x.k === k))
-      out.alertas.push({k, txt: `a ${Math.abs(out.dist[k]).toFixed(2).replace(".", ",")}% do <b>${nomes[k]}</b> (${fmt(a[k])})`, ic: "📍"});
+  const ult = v.slice(-TOQUE_VELAS);
+  for (let i = ult.length - 1; i >= 0 && !out.toque; i--) {
+    const [t, o, h, l] = ult[i];
+    for (const k of ["cw", "pw", "gf"]) {
+      if (h >= a[k] - zw && l <= a[k] + zw) { out.toque = {k, t: t * 1000, agora: i === ult.length - 1}; break; }
+    }
+  }
+  if (!v.length) for (const k of ["cw", "pw", "gf"]) if (Math.abs(a[k] - p) <= zw) { out.toque = {k, agora: true}; break; }
+  const niveis = ["cw", "gf", "pw"].map(k => ({k, v: a[k]})).sort((x, y) => y.v - x.v);
+  const acima = niveis.filter(n => n.v > p), abaixo = niveis.filter(n => n.v <= p);
+  const nm = k => `<b style="color:${LV[k].cor}">${LV[k].nome}</b>`;
+  if (!acima.length) out.frase = `O preço está <b>acima de todas as zonas</b>. A mais próxima embaixo é ${art(abaixo[0].k)} ${nm(abaixo[0].k)}.`;
+  else if (!abaixo.length) out.frase = `O preço está <b>abaixo de todas as zonas</b>. A mais próxima em cima é ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)}.`;
+  else out.frase = `O preço está entre ${art(acima.at(-1).k)} ${nm(acima.at(-1).k)} (em cima) e ${art(abaixo[0].k)} ${nm(abaixo[0].k)} (embaixo).`;
+  if (out.toque) {
+    const k = out.toque.k, quando = out.toque.agora ? "agora" : `às ${hm(new Date(out.toque.t))}`;
+    out.fraseToque = `🎯 O preço ${out.toque.agora ? "está tocando" : "tocou"} ${art(k)} ${nm(k)} (${LV[k].tec}) ${quando}`;
   }
   return out;
 }
 
-/* ---------- régua de níveis (SVG) ---------- */
-function ladder(a, W = 300) {
-  const vals = [a.cw, a.gf, a.pw, a.preco];
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  const pad = (hi - lo) * 0.12 || a.preco * 0.005; lo -= pad; hi += pad;
-  const x = v => 8 + (v - lo) / (hi - lo) * (W - 16);
-  const H = 46, y = 22;
-  const lab = (v, c, t, up) => `<line x1="${x(v)}" x2="${x(v)}" y1="${y - 8}" y2="${y + 8}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>
-     <text x="${x(v)}" y="${up ? y - 12 : y + 20}" fill="var(--ink2)" font-size="10" text-anchor="middle">${t}</text>`;
-  const zona = a.preco >= a.gf ? "rgba(63,182,201,.10)" : "rgba(229,138,59,.10)";
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-label="Posição do preço entre os níveis">
-    <rect x="${Math.min(x(a.pw), x(a.cw))}" y="${y - 5}" width="${Math.abs(x(a.cw) - x(a.pw))}" height="10" rx="5" fill="${zona}"/>
-    <line x1="8" x2="${W - 8}" y1="${y}" y2="${y}" stroke="var(--line2)" stroke-width="2" stroke-linecap="round"/>
-    ${lab(a.pw, "var(--pw)", "PW", false)}${lab(a.gf, "var(--gf)", "GF", true)}${lab(a.cw, "var(--cw)", "CW", false)}
-    <path d="M${x(a.preco) - 6} ${y - 15} L${x(a.preco) + 6} ${y - 15} L${x(a.preco)} ${y - 6} Z" fill="var(--price)" stroke="var(--panel)" stroke-width="2"/>
-  </svg>`;
-}
-
-/* ---------- gráfico de preço x níveis (SVG) ---------- */
-function histChart(nome, W, H, opts = {}) {
-  const s = (HIST[nome] || []).slice(-(opts.max || 120));
-  if (s.length < 2) return `<div style="height:${H}px;display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:12px">Histórico aparece após algumas atualizações</div>`;
-  const t = s.map(r => new Date(r[0]).getTime());
-  const all = s.flatMap(r => [r[1], r[2], r[3], r[4]]);
-  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * .06 || 1; lo -= pad; hi += pad;
-  const L = opts.axis ? 58 : 4, R = 4, T = 6, B = opts.axis ? 20 : 4;
-  const X = v => L + (v - t[0]) / ((t.at(-1) - t[0]) || 1) * (W - L - R);
-  const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
-  const path = i => s.map((r, j) => `${j ? "L" : "M"}${X(t[j]).toFixed(1)} ${Y(r[i]).toFixed(1)}`).join("");
-  let grid = "";
-  if (opts.axis) {
-    for (let g = 0; g <= 4; g++) {
-      const v = lo + (hi - lo) * g / 4;
-      grid += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${Y(v) + 3}" font-size="10" fill="var(--ink3)" text-anchor="end">${fmt(v)}</text>`;
-    }
-    [0, Math.floor(s.length / 2), s.length - 1].forEach(j => {
-      const d = new Date(t[j]);
-      grid += `<text x="${X(t[j])}" y="${H - 5}" font-size="10" fill="var(--ink3)" text-anchor="${j === 0 ? "start" : j === s.length - 1 ? "end" : "middle"}">${d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"})} ${hm(d)}</text>`;
-    });
+/* ---------- gráfico de velas com zonas ---------- */
+function candleChart(a, W, H, opts = {}) {
+  let v = (VELAS[a.nome] || []).slice(-(opts.n || 64));
+  if (v.length < 3) {
+    const h = (HIST[a.nome] || []).slice(-64);
+    v = h.map(r => [new Date(r[0]).getTime() / 1000, r[1], r[1], r[1], r[1]]);
+    if (v.length < 2) return `<div style="height:${H}px;display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:13px">O gráfico aparece após a próxima atualização</div>`;
   }
-  const id = "h" + Math.random().toString(36).slice(2);
-  setTimeout(() => attachHover(id, s, t, X, Y, L, W - R, H, B), 0);
-  return `<svg id="${id}" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">
-    ${grid}
-    <path d="${path(2)}" fill="none" stroke="var(--cw)" stroke-width="1.5" stroke-dasharray="4 3" opacity=".9"/>
-    <path d="${path(3)}" fill="none" stroke="var(--gf)" stroke-width="1.5" stroke-dasharray="4 3" opacity=".9"/>
-    <path d="${path(4)}" fill="none" stroke="var(--pw)" stroke-width="1.5" stroke-dasharray="4 3" opacity=".9"/>
-    <path d="${path(1)}" fill="none" stroke="var(--price)" stroke-width="2" stroke-linejoin="round"/>
-    <line class="xh" y1="${T}" y2="${H - B}" stroke="var(--ink3)" stroke-width="1" visibility="hidden"/>
-    <circle class="xd" r="4" fill="var(--price)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>
-    <rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/>
-  </svg>`;
+  const zw = zonaMeia(a);
+  let lo = Math.min(...v.map(c => c[3])), hi = Math.max(...v.map(c => c[2]));
+  const faixa = (hi - lo) || a.preco * 0.004;
+  const dentro = {}, fora = [];
+  for (const k of ["cw", "gf", "pw"]) {
+    const L = a[k];
+    if (L > hi + faixa * 1.5 || L < lo - faixa * 1.5) { dentro[k] = false; fora.push(k); }
+    else { dentro[k] = true; lo = Math.min(lo, L - zw); hi = Math.max(hi, L + zw); }
+  }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const Rlab = opts.big ? 118 : 98, L0 = 4, T = 6, B = 16;
+  const pw = W - L0 - Rlab;
+  const n = v.length, step = pw / n, bw = Math.max(1.5, Math.min(9, step * 0.62));
+  const X = i => L0 + step * (i + 0.5);
+  const Y = p => T + (hi - p) / (hi - lo) * (H - T - B);
+  let s = "";
+  for (let g = 1; g <= 3; g++) s += `<line x1="${L0}" x2="${L0 + pw}" y1="${T + (H - T - B) * g / 4}" y2="${T + (H - T - B) * g / 4}" stroke="var(--line)" stroke-width="1" opacity=".5"/>`;
+  for (const k of ["pw", "gf", "cw"]) {
+    if (!dentro[k]) continue;
+    const y1 = Y(a[k] + zw), y2 = Y(a[k] - zw), yc = Y(a[k]);
+    const toc = opts.an?.toque?.k === k;
+    s += `<rect x="${L0}" y="${y1}" width="${pw}" height="${Math.max(3, y2 - y1)}" fill="${LV[k].hex}" opacity="${toc ? .32 : .18}"/>
+          <line x1="${L0}" x2="${L0 + pw}" y1="${yc}" y2="${yc}" stroke="${LV[k].hex}" stroke-width="${toc ? 2 : 1.5}"/>
+          <rect x="${L0 + pw + 4}" y="${yc - 10}" width="${Rlab - 6}" height="20" rx="4" fill="${LV[k].hex}"/>
+          <text x="${L0 + pw + 9}" y="${yc + 4}" font-size="${opts.big ? 12 : 11}" font-weight="600" fill="${k === "gf" ? "#1b1405" : "#fff"}">${LV[k].nome} ${fmt(a[k])}</text>`;
+  }
+  v.forEach((c, i) => {
+    const [t, o, h, l, cl] = c, col = cl >= o ? "var(--up)" : "var(--down)";
+    const yo = Y(o), yc = Y(cl);
+    s += `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(h)}" y2="${Y(l)}" stroke="${col}" stroke-width="1"/>
+          <rect x="${X(i) - bw / 2}" y="${Math.min(yo, yc)}" width="${bw}" height="${Math.max(1, Math.abs(yc - yo))}" fill="${col}"/>`;
+  });
+  if (opts.an?.toque?.t) {
+    const idx = v.findIndex(c => c[0] * 1000 === opts.an.toque.t);
+    if (idx >= 0) s += `<circle cx="${X(idx)}" cy="${Y(a[opts.an.toque.k])}" r="${opts.big ? 10 : 8}" fill="none" stroke="var(--alert)" stroke-width="2"/>`;
+  }
+  const yp = Y(v.at(-1)[4]);
+  s += `<line x1="${L0}" x2="${L0 + pw}" y1="${yp}" y2="${yp}" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="2 3"/>`;
+  fora.forEach((k, j) => {
+    const up = a[k] > hi, y = up ? T + 10 + j * 14 : H - B - 4 - j * 14;
+    s += `<text x="${L0 + pw - 4}" y="${y}" font-size="11" text-anchor="end" fill="${LV[k].hex}">${up ? "▲" : "▼"} ${LV[k].nome} ${fmt(a[k])} (fora do gráfico)</text>`;
+  });
+  const marcas = opts.big ? 5 : 3;
+  for (let m = 0; m < marcas; m++) {
+    const i = Math.round((n - 1) * m / (marcas - 1)), d = new Date(v[i][0] * 1000);
+    s += `<text x="${X(i)}" y="${H - 3}" font-size="10" fill="var(--ink3)" text-anchor="${m === 0 ? "start" : m === marcas - 1 ? "end" : "middle"}">${opts.big ? d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"}) + " " : ""}${hm(d)}</text>`;
+  }
+  const id = "c" + Math.random().toString(36).slice(2);
+  setTimeout(() => hoverVelas(id, v, step, L0), 0);
+  return `<svg id="${id}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block" aria-label="Velas de 15 minutos com as zonas">${s}
+    <rect x="${L0}" y="0" width="${pw}" height="${H}" fill="transparent"/></svg>`;
 }
 
-function attachHover(id, s, t, X, Y, L, Rx, H, B) {
+function hoverVelas(id, v, step, L0) {
   const svg = document.getElementById(id); if (!svg) return;
-  const tip = $("#tip"), xh = svg.querySelector(".xh"), xd = svg.querySelector(".xd");
+  const tip = $("#tip");
   svg.addEventListener("mousemove", e => {
     const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
     const mx = (e.clientX - box.left) / box.width * vb.width;
-    let j = 0, best = 1e18; t.forEach((v, i) => { const d = Math.abs(X(v) - mx); if (d < best) { best = d; j = i; } });
-    const r = s[j]; xh.setAttribute("x1", X(t[j])); xh.setAttribute("x2", X(t[j])); xh.setAttribute("visibility", "visible");
-    xd.setAttribute("cx", X(t[j])); xd.setAttribute("cy", Y(r[1])); xd.setAttribute("visibility", "visible");
-    const d = new Date(t[j]);
-    tip.innerHTML = `<div style="color:var(--ink3)">${d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"})} ${hm(d)}</div>Preço <b>${fmt(r[1])}</b><br><span style="color:var(--cw)">■</span> CW ${fmt(r[2])}<br><span style="color:var(--gf)">■</span> GF ${fmt(r[3])}<br><span style="color:var(--pw)">■</span> PW ${fmt(r[4])}`;
-    tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - 170) + "px"; tip.style.top = (e.clientY + 14) + "px";
+    const i = Math.max(0, Math.min(v.length - 1, Math.floor((mx - L0) / step)));
+    const [t, o, h, l, c] = v[i], d = new Date(t * 1000);
+    tip.innerHTML = `<div style="color:var(--ink3)">${d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"})} ${hm(d)}</div>Abertura ${fmt(o)}<br>Máxima ${fmt(h)}<br>Mínima ${fmt(l)}<br>Fechamento <b>${fmt(c)}</b>`;
+    tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - 150) + "px"; tip.style.top = (e.clientY + 14) + "px";
   });
-  svg.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); xd.setAttribute("visibility", "hidden"); });
+  svg.addEventListener("mouseleave", () => tip.style.display = "none");
 }
 
-/* ---------- perfil de GEX por strike ---------- */
-function profileChart(a, W = 860, H = 260) {
-  const p = (a.perfil || []);
-  if (!p.length) return "";
+/* ---------- perfil de GEX por strike (detalhes) ---------- */
+function profileChart(a, W = 900, H = 240) {
+  const p = a.perfil || []; if (!p.length) return "";
   const L = 58, R = 8, T = 8, B = 24;
   const ks = p.map(r => r[0]), gs = p.map(r => r[1]);
-  const kmin = Math.min(...ks, a.preco), kmax = Math.max(...ks, a.preco);
-  const gmax = Math.max(...gs.map(Math.abs)) || 1;
+  const kmin = Math.min(...ks, a.preco), kmax = Math.max(...ks, a.preco), gmax = Math.max(...gs.map(Math.abs)) || 1;
   const X = k => L + (k - kmin) / ((kmax - kmin) || 1) * (W - L - R);
   const Y = g => T + (gmax - g) / (2 * gmax) * (H - T - B);
   const bw = Math.max(2, Math.min(12, (W - L - R) / p.length - 2));
-  let bars = p.map(([k, g]) => {
-    const y0 = Y(0), y1 = Y(g);
-    return `<rect x="${X(k) - bw / 2}" y="${Math.min(y0, y1)}" width="${bw}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="2" fill="${g >= 0 ? "var(--cw)" : "var(--pw)"}" opacity=".85"><title>Strike ${fmt(k)}: ${fmt(g, 1)} mi</title></rect>`;
-  }).join("");
+  const bars = p.map(([k, g]) => `<rect x="${X(k) - bw / 2}" y="${Math.min(Y(0), Y(g))}" width="${bw}" height="${Math.max(1, Math.abs(Y(g) - Y(0)))}" rx="2" fill="${g >= 0 ? "var(--cw)" : "var(--pw)"}" opacity=".85"><title>Strike ${fmt(k)}: ${fmt(g, 1)} mi</title></rect>`).join("");
   const vline = (v, c, t) => `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="${c}" stroke-width="1.5" stroke-dasharray="${t === "Preço" ? "0" : "4 3"}"/><text x="${X(v) + 4}" y="${T + 10}" font-size="10" fill="var(--ink2)">${t}</text>`;
   const ticks = [0, .25, .5, .75, 1].map(f => { const k = kmin + (kmax - kmin) * f; return `<text x="${X(k)}" y="${H - 6}" font-size="10" fill="var(--ink3)" text-anchor="${f === 0 ? "start" : f === 1 ? "end" : "middle"}">${fmt(k)}</text>`; }).join("");
   const yt = [gmax, 0, -gmax].map(g => `<line x1="${L}" x2="${W - R}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(g) + 3}" font-size="10" fill="var(--ink3)" text-anchor="end">${fmt(g, 0)}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${yt}${bars}${vline(a.cw, "var(--cw)", "CW")}${vline(a.pw, "var(--pw)", "PW")}${vline(a.gf, "var(--gf)", "GF")}${vline(a.preco, "var(--price)", "Preço")}${ticks}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${yt}${bars}${vline(a.cw, "var(--cw)", "Teto")}${vline(a.pw, "var(--pw)", "Piso")}${vline(a.gf, "var(--gf)", "Virada")}${vline(a.preco, "var(--ink)", "Preço")}${ticks}</svg>`;
+}
+
+function distLinha(a, an) {
+  return ["cw", "gf", "pw"].map(k => {
+    const d = an.dist[k], onde = Math.abs(d) < 0.05 ? "aqui" : `${pctAbs(d)} ${d > 0 ? "acima" : "abaixo"}`;
+    return `<span><i class="sw" style="background:${LV[k].cor};width:10px;height:10px"></i>${LV[k].nome} ${onde}</span>`;
+  }).join("");
 }
 
 /* ---------- render ---------- */
 function render() {
   if (!DATA) return;
-  const ativos = DATA.ativos;
-  const alertsHtml = [], sum = {pos: 0, neg: 0};
-  const keys = new Set(), plain = {};
-  $("#grid").innerHTML = ativos.map((a, i) => {
-    if (!a.cw) return `<div class="card err"><div class="ch"><span class="nm">${a.nome}</span><span class="tk">${a.ref}</span></div><p style="color:var(--ink3)">Sem dados ainda (${a.erro || "aguardando"}).</p></div>`;
+  const sum = {calmo: 0, agitado: 0, toque: 0}, keys = new Set(), plain = {};
+  $("#grid").innerHTML = DATA.ativos.map((a, i) => {
+    if (!a.cw) return `<div class="card"><div class="ch"><span class="nm">${a.nome}</span><span class="full">${NOMES[a.nome] || ""}</span></div><p style="color:var(--ink3)">Sem dados ainda.</p></div>`;
     const an = analisar(a);
-    sum[an.regime]++;
-    an.alertas.forEach(al => { alertsHtml.push(`<div class="alert" data-i="${i}"><span class="ic">${al.ic}</span><span><b>${a.nome}</b> ${al.txt} · preço ${fmt(a.preco)}</span></div>`); keys.add(a.nome + al.k); plain[a.nome + al.k] = `${a.nome} ${al.txt.replace(/<[^>]+>/g, "")}`; });
-    const near = k => Math.abs(an.dist[k]) <= limiar(a);
-    const row = (k, nm, c) => `<span class="k"><i style="background:${c}"></i>${nm}</span><span class="v">${fmt(a[k])}</span><span class="d ${near(k) ? "near" : ""}">${pct(an.dist[k])}</span>`;
-    return `<div class="card ${an.alertas.length ? "hot" : ""} ${a.ok ? "" : "err"}" data-i="${i}">
-      <div class="ch"><span class="nm">${a.nome}</span><span class="tk">${a.ref} · ${a.etf}</span><span class="px">${fmt(a.preco)}</span></div>
-      <div class="badges">
-        <span class="bd ${an.regime}">${an.regime === "pos" ? "Gamma positiva · faixa" : "Gamma negativa · movimentos fortes"}</span>
-        <span class="bd" title="Vanna e Charm líquidos">V ${a.vanna} · C ${a.charm}</span>
-        ${an.alertas.length ? `<span class="bd al">⚠ perto de nível</span>` : ""}
-        ${a.ok ? "" : `<span class="bd al" title="${a.erro || ""}">último dado válido</span>`}
-      </div>
-      ${ladder(a)}
-      <div class="lv">${row("cw", "Call Wall", "var(--cw)")}${row("gf", "Gamma Flip", "var(--gf)")}${row("pw", "Put Wall", "var(--pw)")}</div>
-      <div style="margin-top:10px">${histChart(a.nome, 300, 56, {max: 96})}</div>
-      <div class="foot"><span>Distância do preço até cada nível</span><span>${a.atualizado ? hm(new Date(a.atualizado)) : ""}</span></div>
+    sum[an.calmo ? "calmo" : "agitado"]++;
+    if (an.toque) { sum.toque++; const key = a.nome + an.toque.k; keys.add(key); plain[key] = `${NOMES[a.nome]} (${a.nome}) tocou ${art(an.toque.k)} ${LV[an.toque.k].nome} (${LV[an.toque.k].tec}) em ${fmt(a[an.toque.k])}`; }
+    return `<div class="card ${an.toque ? "hot" : ""}" data-i="${i}">
+      <div class="ch"><span class="nm">${a.nome}</span><span class="full">${NOMES[a.nome] || ""}</span><span class="px">${fmt(a.preco)}</span></div>
+      <span class="mood ${an.calmo ? "calm" : "wild"}">${an.calmo ? "😌 Mercado calmo" : "⚡ Mercado agitado"}</span>
+      ${!a.ok ? `<span class="mood wild" title="${a.erro || ""}">último dado válido</span>` : ""}
+      <div class="status ${an.toque ? "touch" : ""}">${an.fraseToque || an.frase}</div>
+      ${candleChart(a, 400, 190, {an})}
+      <div class="dists">${distLinha(a, an)}</div>
+      <div class="foot"><span>Velas de 15 min · toque para ampliar</span><span>${a.atualizado ? "níveis de " + hm(new Date(a.atualizado)) : ""}</span></div>
     </div>`;
   }).join("");
-  $("#alerts").innerHTML = alertsHtml.join("");
-  $("#summary").innerHTML = `<span class="pill"><span class="dot" style="background:var(--pos)"></span>${sum.pos} em gamma positiva</span>
-    <span class="pill"><span class="dot" style="background:var(--neg)"></span>${sum.neg} em gamma negativa</span>
-    <span class="pill"><span class="dot" style="background:var(--alert)"></span>${alertsHtml.length} aviso${alertsHtml.length === 1 ? "" : "s"} de nível</span>`;
-  document.querySelectorAll(".card[data-i], .alert[data-i]").forEach(el => el.onclick = () => openDetail(+el.dataset.i));
+  $("#summary").innerHTML = `<span class="pill">😌 ${sum.calmo} em mercado calmo</span><span class="pill">⚡ ${sum.agitado} em mercado agitado</span><span class="pill">🎯 ${sum.toque} tocaram uma zona na última hora</span>`;
+  document.querySelectorAll(".card[data-i]").forEach(el => el.onclick = () => openDetail(+el.dataset.i));
 
-  // avisos novos -> notificação do navegador
-  if (!firstLoad && Notification?.permission === "granted" && localStorage.notif === "1") {
-    const novos = [...keys].filter(k => !lastAlertKeys.has(k));
-    if (novos.length) {
-      new Notification("Painel GEX", {body: novos.map(k => plain[k]).join("\n"), tag: "gex"});
-    }
+  if (!firstLoad && window.Notification && Notification.permission === "granted" && localStorage.notif === "1") {
+    const novos = [...keys].filter(k => !lastKeys.has(k));
+    if (novos.length) new Notification("Painel GEX 🎯", {body: novos.map(k => plain[k]).join("\n"), tag: "gex"});
   }
-  lastAlertKeys = keys; firstLoad = false;
+  lastKeys = keys; firstLoad = false;
 
-  const g = new Date(DATA.gerado), mins = Math.round((Date.now() - g) / 60000);
-  const ny = nyStatus();
+  const g = new Date(DATA.gerado), mins = Math.round((Date.now() - g) / 60000), ny = nyStatus();
   $("#mkt").innerHTML = `<span class="dot ${ny.aberto ? "on" : ""}"></span>${ny.txt}`;
   const velho = ny.aberto ? mins > 45 : mins > 150;
-  $("#upd").innerHTML = `<span class="dot ${velho ? "warn" : "on"}"></span>Dados de ${hm(g)} (há ${mins} min)${DATA.erros?.length ? ` · falhou: ${DATA.erros.join(", ")}` : ""}`;
+  $("#upd").innerHTML = `<span class="dot ${velho ? "warn" : "on"}"></span>Atualizado às ${hm(g)} (há ${mins} min)`;
 }
 
 function openDetail(i) {
   const a = DATA.ativos[i]; if (!a?.cw) return;
   const an = analisar(a);
-  $("#dT").innerHTML = `${a.nome} <span style="color:var(--ink3);font-size:14px;font-weight:500">${a.ref} · opções de ${a.etf}</span> <span style="margin-left:8px">${fmt(a.preco)}</span>`;
+  $("#dT").innerHTML = `${a.nome} <span style="color:var(--ink3);font-size:15px;font-weight:500">${NOMES[a.nome] || ""}</span> <span style="margin-left:6px">${fmt(a.preco)}</span>`;
   $("#dB").innerHTML = `
-    <div class="explain">${an.regime === "pos"
-      ? `Preço <b>acima</b> do Gamma Flip (${fmt(a.gf)}): regime de <b>gamma positiva</b>. Os market makers tendem a amortecer os movimentos, então o mercado costuma andar mais em faixa entre os níveis.`
-      : `Preço <b>abaixo</b> do Gamma Flip (${fmt(a.gf)}): regime de <b>gamma negativa</b>. Os market makers tendem a amplificar os movimentos, então o mercado costuma ficar mais volátil.`}
-      Vanna ${a.vanna === "+" ? "positiva" : "negativa"}, Charm ${a.charm === "+" ? "positivo" : "negativo"}. Vencimentos usados: ${(a.vencimentos || []).join(", ")}.</div>
-    <h3>Preço e níveis nas últimas atualizações</h3>
-    <div class="legend"><span><i style="background:var(--price)"></i>Preço</span><span><i style="background:var(--cw)"></i>Call Wall</span><span><i style="background:var(--gf)"></i>Gamma Flip</span><span><i style="background:var(--pw)"></i>Put Wall</span></div>
-    ${histChart(a.nome, 860, 240, {axis: true, max: 400})}
-    <h3>Gamma exposure por strike (milhões, escala de ${a.ref})</h3>
-    <div class="legend"><span><i style="background:var(--cw)"></i>Gamma positiva (calls)</span><span><i style="background:var(--pw)"></i>Gamma negativa (puts)</span></div>
-    ${profileChart(a)}
-    <h3>Linha para o TradingView</h3>
-    <div class="explain" style="font-family:ui-monospace,Consolas,monospace;user-select:all">${a.tv}</div>`;
+    <div class="status ${an.toque ? "touch" : ""}" style="margin-top:0">${an.fraseToque ? an.fraseToque + "<br>" : ""}${an.frase}</div>
+    ${candleChart(a, 940, 400, {an, n: 96, big: true})}
+    <div class="dists">${distLinha(a, an)}</div>
+    <h3>${an.calmo ? "😌 Mercado calmo" : "⚡ Mercado agitado"}</h3>
+    <div class="explain">${an.calmo
+      ? `O preço está acima da <b style="color:var(--gf)">Virada</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam frear os movimentos, então o preço tende a ir e voltar dentro de uma faixa.`
+      : `O preço está abaixo da <b style="color:var(--gf)">Virada</b> (${fmt(a.gf)}). Nessa situação os grandes participantes do mercado de opções costumam acelerar os movimentos, então o preço tende a se mover mais e mais rápido.`}</div>
+    <details class="adv"><summary>Detalhes para quem quer se aprofundar</summary>
+      <h3>Gamma por strike (milhões, na escala de ${a.ref})</h3>
+      <div class="legend"><span><i style="background:var(--cw)"></i>Gamma positiva (calls)</span><span><i style="background:var(--pw)"></i>Gamma negativa (puts)</span></div>
+      ${profileChart(a)}
+      <div class="explain" style="margin-top:10px">Teto = Call Wall ${fmt(a.cw)} · Virada = Gamma Flip ${fmt(a.gf)} · Piso = Put Wall ${fmt(a.pw)} · Vanna ${a.vanna} · Charm ${a.charm} · opções de ${a.etf}, vencimentos ${(a.vencimentos || []).join(", ")}</div>
+      <h3>Linha para o TradingView</h3>
+      <div class="explain" style="font-family:ui-monospace,Consolas,monospace;user-select:all">${a.tv}</div>
+    </details>`;
   $("#dlg").showModal();
 }
 
-function toast(t) { const el = $("#toast"); el.textContent = t; el.style.display = "block"; setTimeout(() => el.style.display = "none", 2500); }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.style.display = "block"; setTimeout(() => el.style.display = "none", 2600); }
 
 async function load() {
   try {
-    const q = "?t=" + Date.now();
-    const [d, h] = await Promise.all([fetch("data.json" + q).then(r => r.json()), fetch("history.json" + q).then(r => r.json()).catch(() => ({}))]);
-    DATA = d; HIST = h; render();
+    const q = "?t=" + Date.now(), get = f => fetch(f + q).then(r => r.json()).catch(() => ({}));
+    const [d, h, c] = await Promise.all([fetch("data.json" + q).then(r => r.json()), get("history.json"), get("candles.json")]);
+    DATA = d; HIST = h; VELAS = c; render();
   } catch (e) {
     if (!DATA) $("#grid").innerHTML = `<div class="empty">Ainda não há dados. A primeira atualização aparece em alguns minutos.</div>`;
   }
@@ -315,7 +335,7 @@ $("#bCopy").onclick = async () => {
   try { await navigator.clipboard.writeText(DATA.cadeia_tv); toast("Copiado! Cole no indicador do TradingView (Ctrl+V)."); }
   catch { prompt("Copie a linha abaixo:", DATA.cadeia_tv); }
 };
-function notifLabel() { $("#bNotif").textContent = localStorage.notif === "1" && Notification?.permission === "granted" ? "🔔 Avisos: ligados" : "🔔 Avisos: desligados"; }
+function notifLabel() { $("#bNotif").textContent = localStorage.notif === "1" && window.Notification && Notification.permission === "granted" ? "🔔 Avisos: ligados" : "🔔 Avisos: desligados"; }
 $("#bNotif").onclick = async () => {
   if (!("Notification" in window)) return toast("Este navegador não suporta avisos.");
   if (localStorage.notif === "1") { localStorage.notif = "0"; notifLabel(); return; }
@@ -323,6 +343,9 @@ $("#bNotif").onclick = async () => {
   if (p === "granted") { localStorage.notif = "1"; toast("Pronto! Deixe esta aba aberta para receber os avisos."); }
   notifLabel();
 };
+const how = $("#howto");
+if (localStorage.howClosed === "1") how.open = false;
+how.addEventListener("toggle", () => localStorage.howClosed = how.open ? "0" : "1");
 notifLabel();
 load(); setInterval(load, REFRESH_MS);
 setInterval(() => DATA && render(), 60000);

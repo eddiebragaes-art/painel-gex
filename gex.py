@@ -104,6 +104,14 @@ def procesar(nombre, etf_tk, ref_tk):
     }
 
 
+def velas(ref_tk, n=96):
+    """Velas de 15 min do ativo de referência (as mais recentes)."""
+    h = yf.Ticker(ref_tk).history(period="5d", interval="15m").dropna()
+    h = h.tail(n)
+    return [[int(ts.timestamp()), round(float(r.Open), 2), round(float(r.High), 2),
+             round(float(r.Low), 2), round(float(r.Close), 2)] for ts, r in h.iterrows()]
+
+
 def ler_json(caminho, padrao):
     try:
         with open(caminho, encoding="utf-8") as f:
@@ -130,6 +138,15 @@ def main():
             r["ok"] = False
             r["erro"] = str(e)[:200]
         ativos.append(r)
+
+    todas_velas = ler_json(os.path.join(PASTA, "candles.json"), {})
+    for nombre, (etf_tk, ref_tk) in ACTIVOS.items():
+        try:
+            todas_velas[nombre] = velas(ref_tk)
+        except Exception as e:
+            print("Velas falharam ->", nombre, e)
+    with open(os.path.join(PASTA, "candles.json"), "w", encoding="utf-8") as f:
+        json.dump(todas_velas, f, separators=(",", ":"))
 
     validos = [a["tv"] for a in ativos if a.get("tv")]
     data = {
