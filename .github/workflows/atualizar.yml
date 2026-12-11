@@ -3,8 +3,11 @@ name: Atualizar níveis GEX
 on:
   schedule:
     # Níveis do dia às 8:45 de Nova York (12:45 UTC no horário de verão, 13:45 UTC no inverno)
-    - cron: "45 12 * * 1-5"
-    - cron: "45 13 * * 1-5"
+    # Repetições de segurança: o GitHub às vezes atrasa ou pula agendamentos.
+    # O gex.py só fixa os níveis na 1ª rodada depois das 8:45 NY; as outras só atualizam o "ao vivo".
+    - cron: "45,50,55 12 * * 1-5"
+    - cron: "45,50,55 13 * * 1-5"
+    - cron: "5,20 14 * * 1-5"
     # A cada 15 min no horário do mercado americano (seg-sex, 13h-22h UTC)
     - cron: "*/15 13-21 * * 1-5"
     # De hora em hora no resto do tempo (futuros e cripto continuam mexendo)

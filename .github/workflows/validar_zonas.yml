@@ -1,0 +1,44 @@
+name: Validar zonas GEX (histórico)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "tools/validar_zonas.py", ".github/workflows/validar_zonas.yml" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: checklist-crt
+  cancel-in-progress: false
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pyarrow
+      - name: Baixar o espelho público das opções (SPY, QQQ)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/anahatsingh-ui/options-dataset-hist.git /tmp/opcoes
+          cd /tmp/opcoes && git sparse-checkout set spy qqq && git lfs pull 2>/dev/null || true
+          ls -la /tmp/opcoes /tmp/opcoes/spy /tmp/opcoes/qqq
+          head -c 200 /tmp/opcoes/spy/$(ls /tmp/opcoes/spy | head -1) | od -c | head -3
+      - run: python tools/validar_zonas.py
+        env:
+          OPCOES_DIR: /tmp/opcoes
+      - name: Salvar resultado
+        run: |
+          git config user.name "painel-gex-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/validacao_zonas.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Validação das zonas GEX $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep 5; done
+          exit 1

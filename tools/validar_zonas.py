@@ -37,6 +37,22 @@ REJ = 0.003    # respeitou: preço volta 0,3% a partir do nível...
 ROMPE = 0.001  # ...antes de um fechamento de 1H 0,1% além do nível (rompeu)
 
 
+ESPELHO = os.environ.get("OPCOES_DIR")  # clone do espelho anahatsingh-ui/options-dataset-hist
+
+
+def arquivos(tk, nome):
+    """Arquivos locais do espelho (se houver) ou download do endereço original."""
+    if ESPELHO:
+        import glob
+        if nome == "underlying":
+            c = glob.glob(os.path.join(ESPELHO, tk, "underlying*.parquet"))
+            return c[0]
+        c = sorted(glob.glob(os.path.join(ESPELHO, tk, "options_*.parquet")))
+        anos = [f for f in c if f[-12:-8].isdigit() and int(f[-12:-8]) >= DESDE.year]
+        return anos or c
+    return baixar(tk, nome)
+
+
 def baixar(tk, nome):
     os.makedirs(CACHE, exist_ok=True)
     p = os.path.join(CACHE, f"{tk}_{nome}.parquet")
@@ -126,13 +142,13 @@ def main():
              "ativos": {}}
     rng = np.random.default_rng(7)
     for cod, (etf, fut, nome) in ATIVOS.items():
-        und = pd.read_parquet(baixar(etf, "underlying"))
+        und = pd.read_parquet(arquivos(etf, "underlying"))
         print(etf, "underlying cols:", list(und.columns)[:8])
         dcol = "date" if "date" in und.columns else und.columns[0]
         ccol = next(c for c in und.columns if c.lower() in ("close", "adj_close", "price"))
         und[dcol] = pd.to_datetime(und[dcol]).dt.tz_localize(None).dt.normalize()
         und = und.set_index(dcol)[ccol].astype(float)
-        dset = ds.dataset(baixar(etf, "options"), format="parquet")
+        dset = ds.dataset(arquivos(etf, "options"), format="parquet")
         cols = ["expiration", "strike", "type", "volume", "open_interest", "date", "implied_volatility"]
         tipo = dset.schema.field("date").type
         if pa.types.is_timestamp(tipo):
