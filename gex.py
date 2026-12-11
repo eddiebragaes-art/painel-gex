@@ -133,7 +133,8 @@ def procesar(nombre, etf_tk, ref_tk):
         "alt": {"cw": round(cw_sep, 2), "pw": round(pw_sep, 2)},
         "sync": {"cw": round(cw / ratio * ratio_sync, 2), "gf": round(gf / ratio * ratio_sync, 2), "pw": round(pw / ratio * ratio_sync, 2)},
         "perfil": perfil,
-        "tv": f"{nombre}|{cw:.2f}|{gf:.2f}|{pw:.2f}|V:{vanna} C:{charm}",
+        # R: preço da referência (mesmo contrato dos níveis) no momento do cálculo, para o basis automático do indicador
+        "tv": f"{nombre}|{cw:.2f}|{gf:.2f}|{pw:.2f}|V:{vanna} C:{charm}|R:{precio_ref:.2f}@{datetime.now(NY):%H:%M}",
         "oi_total": int(oi_total),
     }
 
@@ -207,6 +208,18 @@ def main():
         print(f"NÍVEIS DO DIA FIXADOS ({hoje} {fixo['hora_ny']} NY)")
         for nome, n in niveis.items():
             print("  ", n.get("tv"), "| OI mudou desde ontem:", n.get("oi_mudou"))
+
+    # garante o campo R: (preço da referência no horário do cálculo) nas linhas fixas antigas
+    if fixo.get("niveis"):
+        mudou = False
+        for n in fixo["niveis"].values():
+            if n.get("tv") and "|R:" not in n["tv"] and n.get("preco") and not n.get("manual"):
+                n["tv"] += f"|R:{float(n['preco']):.2f}@{fixo.get('hora_ny', '08:45')}"
+                mudou = True
+        if mudou:
+            fixo["cadeia_tv"] = ";".join(n["tv"] for n in fixo["niveis"].values() if n.get("tv"))
+            with open(caminho_fixo, "w", encoding="utf-8") as f:
+                json.dump(fixo, f, ensure_ascii=False, separators=(",", ":"))
 
     # o painel mostra os níveis fixos; os calculados agora ficam como "ao vivo"
     for a in ativos:
