@@ -18,6 +18,7 @@ import yfinance as yf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import motor as M  # noqa: E402
+import narrativa as N  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(RAIZ, "monitor", "config.json"), encoding="utf-8"))
@@ -201,6 +202,7 @@ def main():
                       for z in zonas[-6:]],
             "eventos": sorted(eventos, key=lambda e: e["c2_t"], reverse=True)[:8],
         }
+        at["narrativa"] = N.gerar(at)
         saida["ativos"].append(at)
         # guarda os níveis do dia (já no preço do futuro) para o backtest usar o filtro GEX
         if data_niv and (cw or pw) and ny.strftime("%H:%M") >= "08:45":
