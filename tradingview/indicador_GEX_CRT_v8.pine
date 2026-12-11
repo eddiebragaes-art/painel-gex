@@ -43,6 +43,7 @@ ehFut = syminfo.type == "futures"
 basisPossivel = not ehFut and (f_coincide("XAUUSD", tkB, rtB) or f_coincide("XAGUSD", tkB, rtB) or f_coincide("WTI", tkB, rtB) or f_coincide("NAS100", tkB, rtB))
 var float basisAuto = 0.0
 var string basisInfo = ""
+var string basisErro = ""
 
 var float callWall  = na
 var float gammaFlip = na
@@ -65,6 +66,8 @@ if barstate.islast and datosRaw != "" and na(callWall)
                 griegas   := p.size() >= 5 ? p.get(4) : ""
                 // R:preço@HH:MM = preço do futuro de referência quando os níveis foram calculados
                 refTxt = p.size() >= 6 ? str.trim(p.get(5)) : ""
+                if autoBasis and basisPossivel and not str.startswith(refTxt, "R:")
+                    basisErro := PT ? "linha sem R: (aperte F5 no painel e copie de novo)" : "línea sin R: (presiona F5 en el panel y copia de nuevo)"
                 if autoBasis and basisPossivel and str.startswith(refTxt, "R:")
                     partes = str.split(str.substring(refTxt, 2), "@")
                     refPreco = str.tonumber(partes.get(0))
@@ -81,7 +84,15 @@ if barstate.islast and datosRaw != "" and na(callWall)
                                 break
                             if time[i] < tFix
                                 break
-                        if not na(spot)
+                        if na(spot)
+                            // sem vela exatamente nesse horário: usa a última vela antes dele
+                            for i = 0 to math.min(bar_index, 2999)
+                                if time[i] <= tFix
+                                    spot := close[i]
+                                    break
+                        if na(spot)
+                            basisErro := (PT ? "vela das " : "vela de las ") + partes.get(1) + (PT ? " NY não está no gráfico" : " NY no está en el gráfico")
+                        else
                             basisAuto := spot - refPreco
                             basisInfo := str.tostring(basisAuto, format.mintick) + " (" + partes.get(1) + " NY)"
                 break
@@ -207,5 +218,5 @@ if barstate.islast
             painel.merge_cells(0, 6, 1, 6)
         // Linha 7: basis automático
         if autoBasis and basisPossivel
-            painel.cell(0, 7, basisInfo != "" ? "Basis auto: " + basisInfo : (PT ? "Basis auto: linha sem R: (copie de novo do painel)" : "Basis auto: línea sin R: (copia de nuevo del panel)"), text_color=tinta2, text_size=size.tiny, text_halign=text.align_left)
+            painel.cell(0, 7, basisInfo != "" ? "Basis auto: " + basisInfo : "Basis auto: " + (basisErro != "" ? basisErro : "—"), text_color=tinta2, text_size=size.tiny, text_halign=text.align_left)
             painel.merge_cells(0, 7, 1, 7)
