@@ -6,7 +6,7 @@ indicator("GEX Levels + CRT V1", shorttitle="GEX Levels + CRT V1", overlay=true,
 datosRaw     = input.string("", "Dados do painel (Copiar para TradingView)")
 nomesModo    = input.string("Alunos", "Nomes das zonas", options=["Alunos", "Equipe"], tooltip="Alunos: Key Green / Key Flip / Key Red. Equipe: nomes técnicos.")
 ajusteManual = input.float(0.0, "Ajuste manual (basis)", step=0.1)
-autoBasis    = input.bool(false, "Ajustar basis automaticamente (spot/CFD)", tooltip="Os níveis de ouro, prata, petróleo e NAS100 vêm na escala do contrato FUTURO. Ligado: num gráfico spot/CFD (ex.: XAUUSD) as linhas são movidas UMA vez por dia pela diferença entre o preço do gráfico e o preço do futuro no horário em que os níveis foram calculados (campo R: da linha do painel). Fica fixo o dia todo.")
+autoBasis    = input.bool(true, "Ajustar basis automaticamente (spot/CFD)", tooltip="Os níveis de ouro, prata, petróleo e NAS100 vêm na escala do contrato FUTURO. Ligado: num gráfico spot/CFD (ex.: XAUUSD) as linhas são movidas UMA vez por dia pela diferença entre o preço do gráfico e o preço do futuro no horário em que os níveis foram calculados (campo R: da linha do painel). Fica fixo o dia todo.")
 idioma       = input.string("PT", "Idioma", options=["PT", "ES"])
 zonaPct      = input.float(0.10, "Largura da zona (%)", minval=0.0, step=0.05, tooltip="Meia largura da faixa colorida em volta de cada nível. 0 = só linha.")
 mostrarZonas = input.bool(true, "Mostrar zonas")
