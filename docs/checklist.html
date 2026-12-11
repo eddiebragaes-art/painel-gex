@@ -64,6 +64,10 @@ th{color:var(--ink3);font-weight:600}
 .gray{color:var(--ink3)}
 .lvls{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;padding:8px 16px;border-bottom:1px solid var(--line);color:var(--ink2);font-variant-numeric:tabular-nums}
 .lvls b{font-weight:600}
+.narr{padding:10px 16px 12px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink2);background:#0f161e}
+.narr h4{margin:0 0 6px;font-size:13px;color:var(--ink);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.narr h4 small{color:#f6e7b0;font-weight:500;font-size:11.5px;background:#2a2412;border:1px solid #5c4d1f;border-radius:999px;padding:0 8px}
+.narr p{margin:3px 0}.narr b{color:var(--ink)}.narr p:last-child{color:var(--ink3);font-style:italic}
 @media (max-width:520px){.grid{grid-template-columns:1fr}.lados{grid-template-columns:1fr}.lado{border-right:0;border-bottom:1px solid var(--line)}}
 </style>
 </head>
@@ -84,11 +88,11 @@ th{color:var(--ink3);font-weight:600}
 <script>
 const T={
  pt:{titulo:"Checklist GEX + CRT",voltar:"← Painel GEX",lkBt:"📈 Estratégias",aviso:"Leitura automática das regras do método: vela 4H capturando a anterior + CISD de 5m, com 7H/diário, GEX e Zona Key como confluência. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). ⚠️ Não é recomendação de investimento. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.",
-   venda:"VENDA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"AGUARDANDO",alvo:"ALVO ✓",ultima:"última vela",vela4h:"vela 4H atual:",
+   venda:"VENDA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"AGUARDANDO",alvo:"ALVO ✓",ultima:"última vela",vela4h:"vela 4H atual:",leitura:"Leitura do dia",estudo:"é estudo, não recomendação",
    escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recentes",alvoTxt:"Alvo (extremo do C1)",atual:"Atualizado",
    semcap:"sem captura",aguarda:"aguarda CISD",feito:"CISD",nasceu:"nasceu",entrada:"entrada",viva:"viva",encerrada:"encerrada",dentro:"preço dentro",toques:"toques",base:"base futuro−índice",nq:"NY"},
  es:{titulo:"Checklist GEX + CRT",voltar:"← Panel GEX",lkBt:"📈 Estrategias",aviso:"Lectura automática de las reglas del método: vela 4H capturando la anterior + CISD de 5m, con 7H/diario, GEX y Zona Key como confluencia. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). ⚠️ No es recomendación de inversión. El prototipo usa datos de Yahoo con unos 10 minutos de retraso.",
-   venda:"VENTA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"ESPERANDO",alvo:"OBJETIVO ✓",ultima:"última vela",vela4h:"vela 4H actual:",
+   venda:"VENTA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"ESPERANDO",alvo:"OBJETIVO ✓",ultima:"última vela",vela4h:"vela 4H actual:",leitura:"Lectura del día",estudo:"es estudio, no recomendación",
    escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recientes",alvoTxt:"Objetivo (extremo del C1)",atual:"Actualizado",
    semcap:"sin captura",aguarda:"espera CISD",feito:"CISD",nasceu:"nació",entrada:"entrada",viva:"activa",encerrada:"cerrada",dentro:"precio dentro",toques:"toques",base:"base futuro−índice",nq:"NY"}
 };
@@ -110,6 +114,11 @@ function lado(at,side){
   <div class="bar"><i style="width:${pct}%;background:${col}"></i></div><ul class="chk">${items}</ul>
   ${S.alvo!=null?`<div class="alvo">${t("alvoTxt")}: <b>${S.alvo.toFixed(2)}</b>${S.alvo_ok?" ✓":""}</div>`:""}</div>`;
 }
+function narr(at){
+  const n=at.narrativa; if(!n) return "";
+  const md=x=>x.replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c])).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+  return `<div class="narr"><h4>📖 ${t("leitura")} <small>${t("estudo")}</small></h4>${(n[L]||n.pt).map(p=>`<p>${md(p)}</p>`).join("")}</div>`;
+}
 function card(at){
   if(at.erro) return `<div class="card"><div class="chead"><h2>${at.nome}</h2><span class="sub">${at.erro}</span></div></div>`;
   const g=at.gex, pronto=at.venda.estado==="pronto"||at.compra.estado==="pronto";
@@ -121,6 +130,7 @@ function card(at){
   return `<div class="card ${pronto?"pronto":""}">
    <div class="chead"><h2>${at.nome}</h2><span class="preco">${at.preco.toFixed(2)}</span><span class="sub">${t("ultima")} ${dm(at.ultima_vela)} ${t("nq")} · ${t("vela4h")} ${tr(at.sessao4h||"")}</span></div>
    <div class="lvls"><span style="color:#29b37a">Call Wall <b>${g.cw!=null?g.cw.toFixed(2):"—"}</b></span><span style="color:#e5a23b">Gamma Flip <b>${g.gf!=null?g.gf.toFixed(2):"—"}</b></span><span style="color:#e0565b">Put Wall <b>${g.pw!=null?g.pw.toFixed(2):"—"}</b></span>${g.base?`<span class="gray">${t("base")} ${g.base>0?"+":""}${g.base}</span>`:""}</div>
+   ${narr(at)}
    <div class="lados">${lado(at,"venda")}${lado(at,"compra")}</div>
    <details><summary>${t("escada")}</summary><div class="det"><table>${maps}</table></div></details>
    <details><summary>${t("zonas")}</summary><div class="det"><table>${zs}</table></div></details>
