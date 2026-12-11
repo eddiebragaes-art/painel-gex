@@ -1,0 +1,225 @@
+//@version=6
+// GEX Levels + CRT - Versão 1 (V1)
+indicator("GEX Levels + CRT V1", shorttitle="GEX Levels + CRT V1", overlay=true, max_lines_count=20, max_labels_count=20, max_boxes_count=20, max_bars_back=3000)
+
+// ───────── Entradas ─────────
+datosRaw     = input.string("", "Dados do painel (Copiar para TradingView)")
+nomesModo    = input.string("Alunos", "Nomes das zonas", options=["Alunos", "Equipe"], tooltip="Alunos: Key Green / Key Flip / Key Red. Equipe: nomes técnicos.")
+ajusteManual = input.float(0.0, "Ajuste manual (basis)", step=0.1)
+autoBasis    = input.bool(false, "Ajustar basis automaticamente (spot/CFD)", tooltip="Os níveis de ouro, prata, petróleo e NAS100 vêm na escala do contrato FUTURO. Ligado: num gráfico spot/CFD (ex.: XAUUSD) as linhas são movidas UMA vez por dia pela diferença entre o preço do gráfico e o preço do futuro no horário em que os níveis foram calculados (campo R: da linha do painel). Fica fixo o dia todo.")
+idioma       = input.string("PT", "Idioma", options=["PT", "ES"])
+zonaPct      = input.float(0.10, "Largura da zona (%)", minval=0.0, step=0.05, tooltip="Meia largura da faixa colorida em volta de cada nível. 0 = só linha.")
+mostrarZonas = input.bool(true, "Mostrar zonas")
+posPainel    = input.string("Superior direita", "Posição do painel", options=["Superior direita", "Superior esquerda", "Inferior direita", "Inferior esquerda"])
+tamPainel    = input.string("Pequeno", "Tamanho do texto", options=["Mínimo", "Pequeno", "Normal"])
+temaEscuro   = input.bool(false, "Gráfico com fundo escuro")
+
+cTeto   = input.color(#26a269, "Cor Key Green")
+cVirada = input.color(#e5a23b, "Cor Key Flip")
+cPiso   = input.color(#e0565b, "Cor Key Red")
+
+// ───────── Textos ─────────
+PT = idioma == "PT"
+AL = nomesModo == "Alunos"
+tTeto   = AL ? "Key Green" : "Call Wall"
+tVirada = AL ? "Key Flip" : "Gamma Flip"
+tPiso   = AL ? "Key Red" : "Put Wall"
+
+// ───────── Reconhecer o ativo do gráfico ─────────
+f_coincide(string clave, string t, string r) =>
+    switch clave
+        "US500"   => r == "ES" or r == "MES" or str.contains(t, "US500") or str.contains(t, "SPX") or str.contains(t, "SP500")
+        "NAS100"  => r == "NQ" or r == "MNQ" or str.contains(t, "NAS") or str.contains(t, "100")
+        "US30"    => r == "YM" or r == "MYM" or str.contains(t, "US30") or str.contains(t, "DJI")
+        "US2000"  => r == "RTY" or r == "M2K" or str.contains(t, "US2000") or str.contains(t, "RUT")
+        "XAUUSD"  => r == "GC" or r == "MGC" or str.contains(t, "XAU") or str.contains(t, "GOLD")
+        "XAGUSD"  => r == "SI" or r == "SIL" or str.contains(t, "XAG") or str.contains(t, "SILVER")
+        "WTI"     => r == "CL" or r == "MCL" or str.contains(t, "WTI") or str.contains(t, "OIL")
+        "BTCUSDT" => r == "BTC" or r == "MBT" or str.contains(t, "BTC")
+        "ETHUSDT" => r == "ETH" or r == "MET" or str.contains(t, "ETH")
+        => t == clave
+
+// ───────── Basis automático (opcional, fixo no dia) ─────────
+tkB  = str.upper(syminfo.ticker)
+rtB  = str.upper(syminfo.root)
+ehFut = syminfo.type == "futures"
+basisPossivel = not ehFut and (f_coincide("XAUUSD", tkB, rtB) or f_coincide("XAGUSD", tkB, rtB) or f_coincide("WTI", tkB, rtB) or f_coincide("NAS100", tkB, rtB))
+var float basisAuto = 0.0
+var string basisInfo = ""
+var string basisErro = ""
+
+var float callWall  = na
+var float gammaFlip = na
+var float putWall   = na
+var string griegas  = ""
+var string clave    = ""
+
+if barstate.islast and datosRaw != "" and na(callWall)
+    t = str.upper(syminfo.ticker)
+    r = str.upper(syminfo.root)
+    for par in str.split(datosRaw, ";")
+        p = str.split(str.trim(par), "|")
+        if p.size() >= 4
+            k = str.upper(p.get(0))
+            if t == k or f_coincide(k, t, r)
+                clave     := k
+                callWall  := str.tonumber(p.get(1)) + ajusteManual
+                gammaFlip := str.tonumber(p.get(2)) + ajusteManual
+                putWall   := str.tonumber(p.get(3)) + ajusteManual
+                griegas   := p.size() >= 5 ? p.get(4) : ""
+                // R:preço@HH:MM = preço do futuro de referência quando os níveis foram calculados
+                refTxt = p.size() >= 6 ? str.trim(p.get(5)) : ""
+                if autoBasis and basisPossivel and not str.startswith(refTxt, "R:")
+                    basisErro := PT ? "linha sem R: (aperte F5 no painel e copie de novo)" : "línea sin R: (presiona F5 en el panel y copia de nuevo)"
+                if autoBasis and basisPossivel and str.startswith(refTxt, "R:")
+                    partes = str.split(str.substring(refTxt, 2), "@")
+                    refPreco = str.tonumber(partes.get(0))
+                    if partes.size() > 1 and not na(refPreco)
+                        hm = str.split(partes.get(1), ":")
+                        hNY = int(str.tonumber(hm.get(0)))
+                        mNY = int(str.tonumber(hm.get(1)))
+                        tz = "America/New_York"
+                        tFix = timestamp(tz, year(timenow, tz), month(timenow, tz), dayofmonth(timenow, tz), hNY, mNY)
+                        float spot = na
+                        for i = 0 to math.min(bar_index, 2999)
+                            if time[i] <= tFix and time_close[i] > tFix
+                                spot := close[i]
+                                break
+                            if time[i] < tFix
+                                break
+                        if na(spot)
+                            // sem vela exatamente nesse horário: usa a última vela antes dele
+                            for i = 0 to math.min(bar_index, 2999)
+                                if time[i] <= tFix
+                                    spot := close[i]
+                                    break
+                        if na(spot)
+                            basisErro := (PT ? "vela das " : "vela de las ") + partes.get(1) + (PT ? " NY não está no gráfico" : " NY no está en el gráfico")
+                        else
+                            basisAuto := spot - refPreco
+                            basisInfo := str.tostring(basisAuto, format.mintick) + " (" + partes.get(1) + " NY)"
+                break
+
+// ───────── Desenho ─────────
+f_pos() =>
+    switch posPainel
+        "Superior esquerda" => position.top_left
+        "Inferior direita"  => position.bottom_right
+        "Inferior esquerda" => position.bottom_left
+        => position.top_right
+f_tam() =>
+    switch tamPainel
+        "Mínimo" => size.tiny
+        "Normal" => size.normal
+        => size.small
+
+fmt(float v) => str.tostring(v, format.mintick)
+pct(float lvl) =>
+    d = (lvl - close) / close * 100
+    (d >= 0 ? "+" : "") + str.tostring(d, "0.00") + "%"
+
+tinta  = temaEscuro ? color.new(color.white, 0)  : color.new(#1f2328, 0)
+tinta2 = temaEscuro ? color.new(color.white, 45) : color.new(#57606a, 0)
+fundo  = temaEscuro ? color.new(#131722, 10)     : color.new(color.white, 8)
+borda  = temaEscuro ? color.new(color.white, 80) : color.new(#d0d7de, 0)
+
+var line[]  linhas = array.new<line>()
+var label[] rotulos = array.new<label>()
+var box[]   zonas = array.new<box>()
+var table   painel = na
+
+f_tocando(float lvl, float zw) => high >= lvl - zw and low <= lvl + zw
+
+f_nivel(float lvl, color c, string nome, bool tracejado, bool tocando, float zw) =>
+    lw = tocando ? 2 : 1
+    ln = line.new(bar_index - 1, lvl, bar_index + 8, lvl, color=color.new(c, 0), width=lw, extend=extend.left, style=tracejado ? line.style_dashed : line.style_solid)
+    lb = label.new(bar_index + 9, lvl, (tocando ? "● " : "") + nome + "  " + fmt(lvl), style=label.style_label_left, color=color.new(c, 100), textcolor=c, size=size.small)
+    bx = mostrarZonas and zw > 0 ? box.new(bar_index - 1, lvl + zw, bar_index + 8, lvl - zw, border_color=color.new(c, 100), bgcolor=color.new(c, tocando ? 75 : 90), extend=extend.left) : na
+    [ln, lb, bx]
+
+if barstate.islast
+    for l in linhas
+        l.delete()
+    for l in rotulos
+        l.delete()
+    for b in zonas
+        b.delete()
+    linhas.clear(), rotulos.clear(), zonas.clear()
+    if not na(painel)
+        painel.delete()
+    painel := table.new(f_pos(), 2, 8, bgcolor=fundo, frame_color=borda, frame_width=1, border_width=0)
+    sz = f_tam()
+
+    cwA = callWall + basisAuto
+    gfA = gammaFlip + basisAuto
+    pwA = putWall + basisAuto
+    if na(callWall)
+        painel.cell(0, 0, PT ? (AL ? "Zonas Key" : "GEX") + ": sem dados para este ativo" : (AL ? "Zonas Key" : "GEX") + ": sin datos para este activo", text_color=tinta, text_size=sz, text_halign=text.align_left)
+        painel.cell(0, 1, PT ? "Painel → Copiar → colar nas configurações" : "Panel → Copiar → pegar en la configuración", text_color=tinta2, text_size=size.tiny, text_halign=text.align_left)
+        painel.merge_cells(0, 0, 1, 0)
+        painel.merge_cells(0, 1, 1, 1)
+    else
+        zw = close * zonaPct / 100
+        tTetoOk = f_tocando(cwA, zw)
+        tViraOk = f_tocando(gfA, zw)
+        tPisoOk = f_tocando(pwA, zw)
+
+        [l1, r1, b1] = f_nivel(cwA,  cTeto,   tTeto,   false, tTetoOk, zw)
+        [l2, r2, b2] = f_nivel(gfA, cVirada, tVirada, true,  tViraOk, zw)
+        [l3, r3, b3] = f_nivel(pwA,   cPiso,   tPiso,   false, tPisoOk, zw)
+        linhas.push(l1), linhas.push(l2), linhas.push(l3)
+        rotulos.push(r1), rotulos.push(r2), rotulos.push(r3)
+        if not na(b1)
+            zonas.push(b1)
+        if not na(b2)
+            zonas.push(b2)
+        if not na(b3)
+            zonas.push(b3)
+
+        calmo = close >= gfA
+        cRegime = calmo ? color.new(#1f8fa3, 0) : color.new(#d9731f, 0)
+        regime = calmo ? (PT ? "CALMO · faixa" : "CALMO · rango") : (PT ? "AGITADO · tendência" : "AGITADO · tendencia")
+
+        // Leitura do assistente CRT (mesma lógica da v6)
+        string crt = ""
+        color  cCrt = tinta
+        if close >= cwA
+            crt  := tTeto + (PT ? ": fechou abaixo → venda CRT · firmou acima → compra rompimento" : ": cierra debajo → venta CRT · consolida arriba → compra ruptura")
+            cCrt := cTeto
+        else if close <= pwA
+            crt  := tPiso + (PT ? ": recuperou → compra CRT · perdeu forte → venda continuação" : ": recupera → compra CRT · pierde fuerte → venta continuación")
+            cCrt := cPiso
+        else if calmo
+            crt  := PT ? "Faixa CRT: vendas na " + tTeto + " · compras na " + tPiso + "/" + tVirada : "Rango CRT: ventas en " + tTeto + " · compras en " + tPiso + "/" + tVirada
+            cCrt := #1f8fa3
+        else
+            crt  := PT ? "Cuidado com reversões: priorizar continuação rumo à " + tPiso : "Cuidado con reversiones: priorizar continuación hacia la " + tPiso
+            cCrt := #d9731f
+
+        string toque = tTetoOk ? tTeto : tViraOk ? tVirada : tPisoOk ? tPiso : ""
+
+        // Linha 0: ativo + regime
+        painel.cell(0, 0, clave + (griegas != "" ? "  " + griegas : ""), text_color=tinta2, text_size=size.tiny, text_halign=text.align_left)
+        painel.cell(1, 0, regime, text_color=cRegime, text_size=sz, text_halign=text.align_right)
+        // Linhas 1-3: níveis e distância
+        painel.cell(0, 1, "■ " + tTeto,   text_color=cTeto,   text_size=sz, text_halign=text.align_left)
+        painel.cell(1, 1, fmt(cwA) + "   " + pct(cwA),   text_color=tinta, text_size=sz, text_halign=text.align_right)
+        painel.cell(0, 2, "■ " + tVirada, text_color=cVirada, text_size=sz, text_halign=text.align_left)
+        painel.cell(1, 2, fmt(gfA) + "   " + pct(gfA), text_color=tinta, text_size=sz, text_halign=text.align_right)
+        painel.cell(0, 3, "■ " + tPiso,   text_color=cPiso,   text_size=sz, text_halign=text.align_left)
+        painel.cell(1, 3, fmt(pwA) + "   " + pct(pwA),     text_color=tinta, text_size=sz, text_halign=text.align_right)
+        // Linha 4: toque
+        if toque != ""
+            painel.cell(0, 4, (PT ? "● Tocando " : "● Tocando ") + toque, text_color=color.new(#b8860b, 0), text_size=sz, text_halign=text.align_left)
+            painel.merge_cells(0, 4, 1, 4)
+        // Linha 5: CRT
+        painel.cell(0, 5, crt, text_color=cCrt, text_size=size.tiny, text_halign=text.align_left)
+        painel.merge_cells(0, 5, 1, 5)
+        // Linha 6: aviso de níveis trocados
+        if pwA > cwA
+            painel.cell(0, 6, PT ? "Obs.: hoje a " + tPiso + " está acima da " + tTeto : "Nota: hoy la " + tPiso + " está encima de la " + tTeto, text_color=tinta2, text_size=size.tiny, text_halign=text.align_left)
+            painel.merge_cells(0, 6, 1, 6)
+        // Linha 7: basis automático
+        if autoBasis and basisPossivel
+            painel.cell(0, 7, basisInfo != "" ? "Basis auto: " + basisInfo : "Basis auto: " + (basisErro != "" ? basisErro : "—"), text_color=tinta2, text_size=size.tiny, text_halign=text.align_left)
+            painel.merge_cells(0, 7, 1, 7)
