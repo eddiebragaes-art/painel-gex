@@ -102,6 +102,7 @@ const $=s=>document.querySelector(s);
 const tr=s=>{if(L!=="es")return s;for(const [a,b] of ES)s=s.split(a).join(b);return s};
 const t=k=>T[L][k]||k;
 const hh=s=>s?s.slice(-5):"—";
+const dm=s=>s?`${s.slice(8,10)}/${s.slice(5,7)} ${s.slice(11,16)}`:"—";
 function lado(at,side){
   const S=at[side], pct=Math.round(100*S.pontos/S.total), col=side==="venda"?"var(--sell)":"var(--buy)";
   const items=S.itens.map((it,i)=>`<li class="${it.ok?"ok":""} ${it.extra?"extra":""}"><span class="n">${it.extra?"+":i+1}</span><span class="bx">${it.ok?"✓":""}</span><span>${tr(it.txt)}</span></li>`).join("");
@@ -115,10 +116,10 @@ function card(at){
   const maps=at.mapas.map(m=>{const c=m.cap; if(!c) return `<tr><td>${m.tf}</td><td><span class="tag n"></span></td><td class="gray">${t("semcap")}</td><td></td><td></td></tr>`;
     const b=c.lado==="compra";
     return `<tr><td>${m.tf}</td><td><span class="tag ${b?"b":"s"}">${b?"▲":"▼"}</span></td><td>C2 ${hh(c.c2_t)} · ${c.varrido.toFixed(2)}</td><td>${c.alvo_ok?`<span class="gray">${t("alvo")}</span>`:c.cisd_t?`${t("feito")} ${hh(c.cisd_t)}`:t("aguarda")}</td><td>${c.smt?"SMT":""}</td></tr>`}).join("");
-  const zs=at.zonas.slice().reverse().map(z=>`<tr><td><span class="tag ${z.lado==="compra"?"b":"s"}">${z.lado==="compra"?"▲":"▼"}</span></td><td>${z.de.toFixed(2)} – ${z.ate.toFixed(2)}</td><td>${z.viva?t("viva"):`<span class="gray">${t("encerrada")}</span>`}${z.dentro&&z.viva?" · "+t("dentro"):""}</td><td>${t("nasceu")} ${z.nasceu.slice(5)}</td><td>${z.toques} ${t("toques")}</td></tr>`).join("");
-  const ev=at.eventos.map(e=>`<tr><td>${e.tf}</td><td><span class="tag ${e.lado==="compra"?"b":"s"}">${e.lado==="compra"?"▲":"▼"}</span></td><td>C2 ${e.c2_t.slice(5)}</td><td>${e.cisd_t?"CISD "+e.cisd_t.slice(5):"—"}</td><td>${e.alvo_ok?"✓":""}</td></tr>`).join("");
+  const zs=at.zonas.slice().reverse().map(z=>`<tr><td><span class="tag ${z.lado==="compra"?"b":"s"}">${z.lado==="compra"?"▲":"▼"}</span></td><td>${z.de.toFixed(2)} – ${z.ate.toFixed(2)}</td><td>${z.viva?t("viva"):`<span class="gray">${t("encerrada")}</span>`}${z.dentro&&z.viva?" · "+t("dentro"):""}</td><td>${t("nasceu")} ${dm(z.nasceu)}</td><td>${z.toques} ${t("toques")}</td></tr>`).join("");
+  const ev=at.eventos.map(e=>`<tr><td>${e.tf}</td><td><span class="tag ${e.lado==="compra"?"b":"s"}">${e.lado==="compra"?"▲":"▼"}</span></td><td>C2 ${dm(e.c2_t)}</td><td>${e.cisd_t?"CISD "+dm(e.cisd_t):"—"}</td><td>${e.alvo_ok?"✓":""}</td></tr>`).join("");
   return `<div class="card ${pronto?"pronto":""}">
-   <div class="chead"><h2>${at.nome}</h2><span class="preco">${at.preco.toFixed(2)}</span><span class="sub">${t("ultima")} ${at.ultima_vela.slice(5)} ${t("nq")} · ${t("vela4h")} ${tr(at.sessao4h||"")}</span></div>
+   <div class="chead"><h2>${at.nome}</h2><span class="preco">${at.preco.toFixed(2)}</span><span class="sub">${t("ultima")} ${dm(at.ultima_vela)} ${t("nq")} · ${t("vela4h")} ${tr(at.sessao4h||"")}</span></div>
    <div class="lvls"><span style="color:#29b37a">Call Wall <b>${g.cw!=null?g.cw.toFixed(2):"—"}</b></span><span style="color:#e5a23b">Gamma Flip <b>${g.gf!=null?g.gf.toFixed(2):"—"}</b></span><span style="color:#e0565b">Put Wall <b>${g.pw!=null?g.pw.toFixed(2):"—"}</b></span>${g.base?`<span class="gray">${t("base")} ${g.base>0?"+":""}${g.base}</span>`:""}</div>
    <div class="lados">${lado(at,"venda")}${lado(at,"compra")}</div>
    <details><summary>${t("escada")}</summary><div class="det"><table>${maps}</table></div></details>

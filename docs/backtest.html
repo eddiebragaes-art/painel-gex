@@ -130,6 +130,7 @@ es:{
 const SES_ES={"Ásia":"Asia","Abertura":"Apertura","Nova York":"Nueva York","Nova York tarde":"Nueva York tarde"};
 let L=localStorage.getItem("chkLang")||"pt",D=null,openDays=new Set();
 const t=k=>T[L][k]??k, $=s=>document.querySelector(s), ses=s=>L==="es"?(SES_ES[s]||s):s;
+const dmy=s=>`${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}`;
 const fmt$=v=>(v<0?"−":"")+"US$ "+Math.abs(Math.round(v)).toLocaleString(L==="es"?"es":"pt-BR");
 const fmtR=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2)+"R";
 const PRESETS=[
@@ -243,7 +244,7 @@ async function init(){
  chips($("#conf"),D.tfs,"cf");
  $("#tf").innerHTML=D.tfs.map(x=>`<option>${x}</option>`).join("");
  textos();
- const a=Object.values(D.ativos); $("#periodo").textContent=`${t("dados")}: ${a[0].de.slice(0,10)} → ${a[0].ate.slice(0,10)}`;
+ const a=Object.values(D.ativos); $("#periodo").textContent=`${t("dados")}: ${dmy(a[0].de)} → ${dmy(a[0].ate)}`;
  const prev=JSON.parse(localStorage.getItem("crtAtual")||"null");
  setS(prev||{...PRESETS[0].s,nome:t("pr1"),ativos:Object.keys(D.ativos),saldo:50000,risco:500});
  document.querySelector("aside").addEventListener("change",e=>{if(e.target.id==="tf")syncConf();run()});
