@@ -6,8 +6,8 @@
 (function () {
   const PADRAO = "alunos";
   const NOMES = {
-    pt: {cw: "Key Verde", gf: "Key Flip", pw: "Key Vermelha", painel: "Painel Key", panel: "Painel Key"},
-    es: {cw: "Key Verde", gf: "Key Flip", pw: "Key Roja", painel: "Panel Key", panel: "Panel Key"},
+    pt: {cw: "Key Green", gf: "Key Flip", pw: "Key Red", painel: "Painel Key", panel: "Painel Key"},
+    es: {cw: "Key Green", gf: "Key Flip", pw: "Key Red", painel: "Panel Key", panel: "Panel Key"},
   };
 
   const q = new URLSearchParams(location.search).get("modo");

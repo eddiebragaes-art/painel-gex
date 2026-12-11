@@ -3,7 +3,7 @@ indicator("GEX Levels + CRT", shorttitle="GEX Levels + CRT", overlay=true, max_l
 
 // ───────── Entradas ─────────
 datosRaw     = input.string("", "Dados do painel (Copiar para TradingView)")
-nomesModo    = input.string("Alunos", "Nomes das zonas", options=["Alunos", "Equipe"], tooltip="Alunos: Key Verde / Key Flip / Key Vermelha. Equipe: nomes técnicos.")
+nomesModo    = input.string("Alunos", "Nomes das zonas", options=["Alunos", "Equipe"], tooltip="Alunos: Key Green / Key Flip / Key Red. Equipe: nomes técnicos.")
 ajusteManual = input.float(0.0, "Ajuste manual (basis)", step=0.1)
 autoBasis    = input.bool(false, "Ajustar basis automaticamente (spot/CFD)", tooltip="Os níveis de ouro, prata, petróleo e NAS100 vêm na escala do contrato FUTURO. Ligado: num gráfico spot/CFD (ex.: XAUUSD) as linhas são movidas UMA vez por dia pela diferença entre o preço do gráfico e o preço do futuro no horário em que os níveis foram calculados (campo R: da linha do painel). Fica fixo o dia todo.")
 idioma       = input.string("PT", "Idioma", options=["PT", "ES"])
@@ -13,16 +13,16 @@ posPainel    = input.string("Superior direita", "Posição do painel", options=[
 tamPainel    = input.string("Pequeno", "Tamanho do texto", options=["Mínimo", "Pequeno", "Normal"])
 temaEscuro   = input.bool(false, "Gráfico com fundo escuro")
 
-cTeto   = input.color(#26a269, "Cor Key Verde")
+cTeto   = input.color(#26a269, "Cor Key Green")
 cVirada = input.color(#e5a23b, "Cor Key Flip")
-cPiso   = input.color(#e0565b, "Cor Key Vermelha")
+cPiso   = input.color(#e0565b, "Cor Key Red")
 
 // ───────── Textos ─────────
 PT = idioma == "PT"
 AL = nomesModo == "Alunos"
-tTeto   = AL ? "Key Verde" : "Call Wall"
+tTeto   = AL ? "Key Green" : "Call Wall"
 tVirada = AL ? "Key Flip" : "Gamma Flip"
-tPiso   = AL ? (PT ? "Key Vermelha" : "Key Roja") : "Put Wall"
+tPiso   = AL ? "Key Red" : "Put Wall"
 
 // ───────── Reconhecer o ativo do gráfico ─────────
 f_coincide(string clave, string t, string r) =>
