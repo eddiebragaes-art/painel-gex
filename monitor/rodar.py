@@ -44,6 +44,20 @@ def baixar(tickers: list[str], tf_min: int) -> dict[str, pd.DataFrame]:
         # só velas fechadas
         df = df[df.index + pd.Timedelta(minutes=tf_min) <= agora]
         out[tk] = df
+    # o yfinance às vezes falha um ticker com "database is locked" quando baixa em paralelo: tenta de novo, um por vez
+    for tk in [t for t in tickers if t not in out or out[t].empty]:
+        try:
+            r = yf.download(tk, period="8d", interval=f"{tf_min}m", prepost=True, auto_adjust=False,
+                            progress=False, threads=False, multi_level_index=False)
+            df = r[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Open", "High", "Low", "Close"])
+            if df.index.tz is None:
+                df.index = df.index.tz_localize("UTC")
+            df = df[df.index + pd.Timedelta(minutes=tf_min) <= agora]
+            if len(df):
+                out[tk] = df
+                print("baixado de novo:", tk)
+        except Exception as e:  # noqa: BLE001
+            print("falhou de novo:", tk, e)
     return out
 
 
