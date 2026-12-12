@@ -52,6 +52,7 @@ select{font:inherit;background:none;border:1px solid var(--off);padding:2px 6px}
 .det ul{margin:0;padding:0;list-style:none}
 .det li::before{content:"○ ";color:var(--off)}
 .det li.ok::before{content:"● ";color:var(--c)}
+.det li.n::before{content:"– ";color:var(--mut)}
 .err{color:var(--mut);font-family:'Archivo Narrow'}
 footer{padding-top:14px;font-size:12px;color:var(--mut);font-family:'Archivo Narrow';line-height:1.5}
 @media(max-width:860px){
@@ -169,7 +170,7 @@ function linha(a) {
   const st = e.s.map((s, i) => `<div class="stn ${s.on ? "on" : ""} ${i === e.feitas && e.lado ? "now" : ""}" style="left:${pos[i]}%"><i></i><b>${s.n}</b><em>${s.t}</em></div>`).join("");
   const lado = e.lado ? a[e.lado] : null;
   const itens = lado ? lado.itens.map(i => `<li class="${i.ok ? "ok" : ""}">${i.txt}</li>`).join("") : `<li>${L("Nenhuma vela 4H capturou a anterior ainda.","Ninguna vela 4H capturó la anterior todavía.")}</li>`;
-  const nar = (a.narrativa?.[LANG] || a.narrativa?.pt || []).map(t => `<li class="ok">${t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</li>`).join("");
+  const nar = (a.narrativa?.[LANG] || a.narrativa?.pt || []).map(t => `<li class="n">${t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</li>`).join("");
   const P = a.poc;
   const pocTxt = P ? `<li>POC ${fm(P.poc)} · VAH ${fm(P.vah)} · VAL ${fm(P.val)} <span style="color:var(--mut)">(${L("desde","desde")} ${hm(P.desde)} NY${P.volume ? "" : L(", sem volume: por tempo",", sin volumen: por tiempo")})</span></li>` : "";
   return `<div class="row ${abertos.has(a.cod) ? "open" : ""}" data-cod="${a.cod}" style="--c:${c}">
