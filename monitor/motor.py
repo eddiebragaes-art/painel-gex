@@ -364,4 +364,4 @@ def perfil_dia(df: pd.DataFrame, linhas: int = 120, va: float = 0.70) -> dict | 
             a -= 1; soma += hist[a]
     meio = lambda i: lo + (i + 0.5) * passo  # noqa: E731
     return {"poc": round(meio(p), 2), "vah": round(lo + (b + 1) * passo, 2), "val": round(lo + a * passo, 2),
-            "desde": hora(d.index[0]), "volume": bool(d["Volume"].fillna(0).sum() > 0)}
+            "desde": hora(d.index[0]), "abertura": round(float(d["Open"].iloc[0]), 2), "volume": bool(d["Volume"].fillna(0).sum() > 0)}
