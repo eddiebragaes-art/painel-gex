@@ -1,0 +1,14 @@
+name: "Publicar análise"
+description: "Uma análise para todos verem na aba Análises do Painel Key."
+title: "[Análise] "
+body:
+  - type: dropdown
+    id: ativo
+    attributes:
+      label: "Ativo"
+      options: ["Geral / mercado", "NQ / MNQ", "ES / MES", "YM / MYM", "RTY / M2K", "GC / MGC (XAUUSD)", "SI / SIL (XAGUSD)", "CL / MCL (WTI)", "BTC", "ETH", "Forex"]
+    validations: {required: true}
+  - type: textarea
+    id: texto
+    attributes: {label: "Análise", description: "Escreva o texto e arraste os prints do gráfico para cá."}
+    validations: {required: true}

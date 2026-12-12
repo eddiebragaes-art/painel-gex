@@ -1,0 +1,37 @@
+name: "Registrar operação (Journal)"
+description: "Uma operação feita. Aparece em Últimas operações no Painel Key."
+title: "[Operação] "
+body:
+  - type: input
+    id: data
+    attributes: {label: "Data e hora", description: "Ex.: 12/12 10:45 (horário de Nova York)", placeholder: "12/12 10:45"}
+    validations: {required: true}
+  - type: dropdown
+    id: ativo
+    attributes:
+      label: "Ativo"
+      options: ["NQ / MNQ", "ES / MES", "YM / MYM", "RTY / M2K", "GC / MGC (XAUUSD)", "SI / SIL (XAGUSD)", "CL / MCL (WTI)", "BTC", "ETH", "EURUSD", "GBPUSD", "Outro"]
+    validations: {required: true}
+  - type: dropdown
+    id: setup
+    attributes:
+      label: "Setup"
+      options: ["CISD + Key Level", "CRT C2 + CISD", "CRT C2 + CISD + Zona Key", "CISD + POC", "Outro"]
+    validations: {required: true}
+  - type: dropdown
+    id: sessao
+    attributes:
+      label: "Sessão"
+      options: ["Ásia", "Londres", "London Laos", "Nova York", "Nova York tarde"]
+    validations: {required: true}
+  - type: input
+    id: risco
+    attributes: {label: "Risco (%)", placeholder: "1.0"}
+    validations: {required: true}
+  - type: input
+    id: resultado
+    attributes: {label: "Resultado (em R)", description: "Ganho: 2.5   ·   Perda: -1   ·   Zero a zero: 0", placeholder: "2.5"}
+    validations: {required: true}
+  - type: textarea
+    id: nota
+    attributes: {label: "Comentário (opcional)", description: "Pode colar um print do gráfico aqui."}
