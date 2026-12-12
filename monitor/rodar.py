@@ -196,6 +196,7 @@ def main():
             "cod": cod, "nome": a["nome"], "preco": round(preco, 2), "ultima_vela": M.hora(ultimo),
             "gex": {"cw": cw and round(cw, 2), "gf": gf and round(gf, 2), "pw": pw and round(pw, 2), "base": round(base, 2),
                     "toques_cw": toq_cw, "toques_pw": toq_pw},
+            "poc": M.perfil_dia(df),
             "sessao4h": ses, "mapas": mapas, "venda": venda, "compra": compra,
             "zonas": [{"lado": "compra" if z.dir == 1 else "venda", "de": round(z.bL, 2), "ate": round(z.bH, 2),
                        "viva": z.live, "dentro": z.inZ, "toques": z.touch, "nasceu": M.hora(z.aT), "entrada": z.entrada_t}

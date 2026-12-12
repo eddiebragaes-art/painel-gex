@@ -324,3 +324,44 @@ def em_killzone(ts: pd.Timestamp, kzs: list[dict]) -> str | None:
         if a <= t < b:
             return kz["nome"]
     return None
+
+
+def perfil_dia(df: pd.DataFrame, linhas: int = 120, va: float = 0.70) -> dict | None:
+    """Perfil de volume do dia (ciclo 18:00 NY): POC, VAH e VAL.
+    O volume de cada vela é espalhado por igual entre as faixas de preço que ela tocou.
+    Sem volume (índices), usa o tempo (cada vela vale 1)."""
+    if df is None or not len(df):
+        return None
+    ny = df.index.tz_convert(NY)
+    ult = ny[-1]
+    ini = ult.normalize() + pd.Timedelta(hours=18)
+    if ult < ini:
+        ini -= pd.Timedelta(days=1)
+    d = df[ny >= ini]
+    if len(d) < 3:
+        return None
+    lo, hi = float(d["Low"].min()), float(d["High"].max())
+    if hi <= lo:
+        return None
+    passo = (hi - lo) / linhas
+    vol = d["Volume"].fillna(0).to_numpy(dtype=float)
+    if vol.sum() <= 0:
+        vol = np.ones(len(d))
+    hist = np.zeros(linhas)
+    for h, l, v in zip(d["High"].to_numpy(), d["Low"].to_numpy(), vol):
+        a = min(int((l - lo) / passo), linhas - 1)
+        b = min(int((h - lo) / passo), linhas - 1)
+        hist[a:b + 1] += v / (b - a + 1)
+    p = int(hist.argmax())
+    a = b = p
+    alvo, soma = hist.sum() * va, hist[p]
+    while soma < alvo and (a > 0 or b < linhas - 1):
+        cima = hist[b + 1] if b < linhas - 1 else -1
+        baixo = hist[a - 1] if a > 0 else -1
+        if cima >= baixo:
+            b += 1; soma += hist[b]
+        else:
+            a -= 1; soma += hist[a]
+    meio = lambda i: lo + (i + 0.5) * passo  # noqa: E731
+    return {"poc": round(meio(p), 2), "vah": round(lo + (b + 1) * passo, 2), "val": round(lo + a * passo, 2),
+            "desde": hora(d.index[0]), "volume": bool(d["Volume"].fillna(0).sum() > 0)}

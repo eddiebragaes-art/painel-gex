@@ -12,17 +12,6 @@
   "toque_desde_ny": "08:45",
   "zona_gex_pct": 0.1,
   "ativos": {
-    "NQ": {
-      "nome": "Nasdaq · NQ / MNQ",
-      "yahoo": "NQ=F",
-      "gex": "NAS100",
-      "par": "ES=F",
-      "par_nome": "ES",
-      "valor_ponto": {
-        "NQ": 20,
-        "MNQ": 2
-      }
-    },
     "ES": {
       "nome": "S&P 500 · ES / MES",
       "yahoo": "ES=F",
@@ -35,6 +24,41 @@
         "MES": 5
       }
     },
+    "NQ": {
+      "nome": "Nasdaq · NQ / MNQ",
+      "yahoo": "NQ=F",
+      "gex": "NAS100",
+      "par": "ES=F",
+      "par_nome": "ES",
+      "valor_ponto": {
+        "NQ": 20,
+        "MNQ": 2
+      }
+    },
+    "YM": {
+      "nome": "Dow Jones · YM / MYM",
+      "yahoo": "YM=F",
+      "gex": "US30",
+      "base_gex": "^DJI",
+      "par": "ES=F",
+      "par_nome": "ES",
+      "valor_ponto": {
+        "YM": 5,
+        "MYM": 0.5
+      }
+    },
+    "RTY": {
+      "nome": "Russell 2000 · RTY / M2K",
+      "yahoo": "RTY=F",
+      "gex": "US2000",
+      "base_gex": "^RUT",
+      "par": "ES=F",
+      "par_nome": "ES",
+      "valor_ponto": {
+        "RTY": 50,
+        "M2K": 5
+      }
+    },
     "GC": {
       "nome": "Ouro · GC / MGC",
       "yahoo": "GC=F",
@@ -44,6 +68,48 @@
       "valor_ponto": {
         "GC": 100,
         "MGC": 10
+      }
+    },
+    "SI": {
+      "nome": "Prata · SI / SIL",
+      "yahoo": "SI=F",
+      "gex": "XAGUSD",
+      "par": "GC=F",
+      "par_nome": "GC",
+      "valor_ponto": {
+        "SI": 5000,
+        "SIL": 1000
+      }
+    },
+    "CL": {
+      "nome": "Petróleo · CL / MCL",
+      "yahoo": "CL=F",
+      "gex": "WTI",
+      "par": "BZ=F",
+      "par_nome": "Brent",
+      "valor_ponto": {
+        "CL": 1000,
+        "MCL": 100
+      }
+    },
+    "BTC": {
+      "nome": "Bitcoin · BTC",
+      "yahoo": "BTC-USD",
+      "gex": "BTCUSDT",
+      "par": "ETH-USD",
+      "par_nome": "ETH",
+      "valor_ponto": {
+        "MBT": 0.1
+      }
+    },
+    "ETH": {
+      "nome": "Ethereum · ETH",
+      "yahoo": "ETH-USD",
+      "gex": "ETHUSDT",
+      "par": "BTC-USD",
+      "par_nome": "BTC",
+      "valor_ponto": {
+        "MET": 0.1
       }
     }
   },

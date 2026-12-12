@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Key · Circuito</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fafaf7;--ink:#111;--mut:#6b6a64;--rule:#e3e2dc;--off:#cfcec7;--buy:#1f8a55;--sell:#c8392f;--wait:#9a998f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Archivo,system-ui,sans-serif}
+.w{max-width:1240px;margin:0 auto;padding:24px 32px 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font-size:30px;font-weight:800;margin:0;letter-spacing:-.5px}
+.mt,.nar{font-family:'Archivo Narrow',sans-serif}
+.mt{color:var(--mut);font-size:14px}
+nav{margin-left:auto;display:flex;gap:14px;align-items:center;font-family:'Archivo Narrow';font-size:14px}
+nav a{color:var(--ink)}
+select{font:inherit;background:none;border:1px solid var(--off);padding:2px 6px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:12.5px;color:#555;margin:12px 0 14px;font-family:'Archivo Narrow'}
+.leg i{display:inline-block;vertical-align:-2px;margin-right:5px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--buy)}
+.ring{width:11px;height:11px;border-radius:50%;border:2px solid var(--sell);background:var(--bg)}
+.dia{width:9px;height:9px;border:2px solid var(--ink);transform:rotate(45deg)}
+.row{border-top:1px solid var(--rule);cursor:pointer}
+.row:last-of-type{border-bottom:1px solid var(--rule)}
+.main{display:grid;grid-template-columns:160px 1fr 340px;align-items:center;padding:14px 0}
+.nm{font-weight:800;font-size:20px;line-height:1.1}
+.nm small{display:block;font-family:'Archivo Narrow';font-weight:500;color:var(--mut);font-size:12.5px;margin-top:3px}
+.nm .lado{display:inline-block;margin-top:5px;font-family:'Archivo Narrow';font-size:11.5px;font-weight:600;color:#fff;padding:1px 7px;border-radius:2px}
+.track{position:relative;height:62px;margin-right:34px}
+.ln{position:absolute;top:15px;left:6px;right:6px;height:5px;background:#dddcd5;border-radius:3px}
+.ln.on{background:var(--c);right:auto}
+.stn{position:absolute;top:6px;transform:translateX(-50%);text-align:center;font-family:'Archivo Narrow';color:#8a897f;width:24%;font-size:12px;line-height:1.25}
+.stn i{display:block;width:22px;height:22px;border-radius:50%;background:var(--bg);border:4px solid var(--off);margin:0 auto 5px}
+.stn.on i{border-color:var(--c);background:var(--c)}
+.stn.on{color:var(--ink)}
+.stn.on b{font-weight:600}
+.stn em{display:block;font-style:normal;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stn.now i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c)}
+.lad{position:relative;height:64px}
+.va{position:absolute;top:18px;height:8px;background:#ecebe4}
+.bx{position:absolute;top:14px;height:16px;width:10px;transform:translateX(-50%)}
+.tick{position:absolute;top:8px;width:2px;height:28px;background:var(--ink);transform:translateX(-1px)}
+.lb{position:absolute;top:33px;font-size:10.5px;font-family:'Archivo Narrow';color:#555;transform:translateX(-50%);white-space:nowrap}
+.lb.px{top:-6px;color:var(--ink);font-weight:600;font-size:11.5px}
+.poc{position:absolute;top:16px;width:11px;height:11px;border:2px solid var(--ink);background:var(--bg);transform:translateX(-50%) rotate(45deg)}
+.det{display:none;padding:0 0 16px 160px;font-family:'Archivo Narrow';font-size:14px;line-height:1.5}
+.row.open .det{display:grid;grid-template-columns:1fr 1fr;gap:6px 36px}
+.det h4{margin:0 0 4px;font-family:Archivo;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.det ul{margin:0;padding:0;list-style:none}
+.det li::before{content:"○ ";color:var(--off)}
+.det li.ok::before{content:"● ";color:var(--c)}
+.err{color:var(--mut);font-family:'Archivo Narrow'}
+footer{padding-top:14px;font-size:12px;color:var(--mut);font-family:'Archivo Narrow';line-height:1.5}
+@media(max-width:860px){
+ .w{padding:16px}
+ .main{grid-template-columns:1fr;gap:8px}
+ .track{margin-right:0}
+ .det{padding-left:0}
+ .row.open .det{grid-template-columns:1fr}
+ nav{margin-left:0}
+ .stn{width:21%;font-size:11.5px}
+ .stn em{font-size:10.5px}
+ .lad{margin:4px 8px 0}
+}
+</style>
+</head>
+<body>
+<script src="modo.js"></script>
+<div class="w">
+<header>
+ <h1 id="tit">Painel Key</h1>
+ <span class="mt" id="sub">carregando…</span>
+ <nav>
+  <a href="checklist.html" id="lkChk">Checklist</a>
+  <a href="./" id="lkOld">Painel clássico</a>
+  <select id="lang"><option value="pt">PT</option><option value="es">ES</option></select>
+ </nav>
+</header>
+<div class="leg" id="leg"></div>
+<div id="g"></div>
+<footer id="ft"></footer>
+</div>
+<script>
+const LANG = localStorage.lang || ((navigator.language||"pt").toLowerCase().startsWith("es") ? "es" : "pt");
+const L = (pt, es) => LANG === "es" ? es : pt;
+const AL = window.MODO_ALUNO !== false;
+const NM = AL ? {cw:"Key Green", gf:"Key Flip", pw:"Key Red"} : {cw:"Call Wall", gf:"Gamma Flip", pw:"Put Wall"};
+const ZONA_PCT = 0.10;   // % em volta do nível que conta como "na zona"
+const POC_PCT  = 0.10;   // % em volta da POC que conta como "na POC"
+const $ = s => document.querySelector(s);
+$("#lang").value = LANG;
+$("#lang").onchange = e => { localStorage.lang = e.target.value; location.reload(); };
+$("#lkOld").textContent = L("Painel clássico", "Panel clásico");
+$("#leg").innerHTML = [
+  `<span><i class="dot"></i>${L("estação acesa = etapa cumprida","estación encendida = etapa cumplida")}</span>`,
+  `<span><i class="ring"></i>${L("próxima etapa","próxima etapa")}</span>`,
+  `<span style="color:var(--buy)">━ ${L("sequência de compra","secuencia de compra")}</span>`,
+  `<span style="color:var(--sell)">━ ${L("sequência de venda","secuencia de venta")}</span>`,
+  `<span><i class="dia"></i>${L("POC do dia (faixa cinza = área de valor 70%)","POC del día (franja gris = área de valor 70%)")}</span>`,
+  `<span>${L("Toque numa linha para ver o checklist","Toca una fila para ver el checklist")}</span>`].join("");
+$("#ft").innerHTML = L(
+  "Dados Yahoo Finance com atraso de ~10 min. Leitura automática das regras do método, para estudo. Não é recomendação de investimento.",
+  "Datos de Yahoo Finance con ~10 min de retraso. Lectura automática de las reglas del método, para estudio. No es recomendación de inversión.");
+
+const fm = v => v == null ? "–" : Number(v).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const perto = (p, n, pct) => n != null && Math.abs(p - n) / p * 100 <= pct;
+const hm = s => s ? s.slice(-5) : "";
+const abertos = new Set(JSON.parse(sessionStorage.abertos || "[]"));
+
+function etapas(a) {
+  const ok = (lado, k) => (a[lado]?.itens || []).find(i => i.chave === k)?.ok;
+  const sc = lado => (ok(lado,"captura")?1:0) + (ok(lado,"cisd")?1:0);
+  let lado = null;
+  if (sc("compra") > sc("venda")) lado = "compra"; else if (sc("venda") > sc("compra")) lado = "venda";
+  else if (sc("compra") > 0) lado = a.compra.estado !== "aguardando" ? "compra" : "venda";
+  const g = a.gex || {}, poc = a.poc?.poc;
+  const nivel = lado === "venda" ? g.cw : lado === "compra" ? g.pw : null;
+  const nomeNivel = lado === "venda" ? NM.cw : NM.pw;
+  const naWall = lado ? perto(a.preco, nivel, ZONA_PCT) : (perto(a.preco, g.cw, ZONA_PCT) || perto(a.preco, g.pw, ZONA_PCT));
+  const naZK = lado ? ok(lado, "zona") : false;
+  const L1 = lado ? a[lado].itens : [];
+  const cap = L1.find(i => i.chave === "captura"), cis = L1.find(i => i.chave === "cisd");
+  const capTxt = cap?.ok ? (cap.txt.match(/^\S+\s+(.+?)\s+\(/)?.[1] || "") + " " + (cap.txt.match(/\((\d\d:\d\d)\)/)?.[1] || "") : L("aguardando","esperando");
+  const cisTxt = cis?.ok ? (cis.txt.match(/às (\d\d:\d\d)/)?.[1] || "") : (lado ? L("aguardando","esperando") : "–");
+  const s = [
+    {n: "CRT " + (a.mapa || "4H"), on: !!cap?.ok, t: capTxt},
+    {n: "CISD 5m", on: !!cis?.ok, t: cisTxt},
+    {n: L("Zona Key","Zona Key"), on: !!(naWall || naZK), t: naZK ? "Zona Key 🔑" : naWall ? (lado ? nomeNivel : (perto(a.preco, g.cw, ZONA_PCT) ? NM.cw : NM.pw)) : L("preço fora","precio fuera")},
+    {n: L("POC do dia","POC del día"), on: perto(a.preco, poc, POC_PCT), t: poc != null ? fm(poc) : L("sem dados","sin datos")},
+  ];
+  let feitas = 0; while (feitas < 4 && s[feitas].on) feitas++;
+  return {lado, s, feitas};
+}
+
+function ladder(a) {
+  const g = a.gex || {}, P = a.poc || {};
+  const vals = [g.cw, g.pw, g.gf, a.preco, P.poc, P.vah, P.val].filter(v => v != null);
+  // a régua mostra só a região perto do preço: níveis muito longe ficam na borda
+  const span = Math.max(...vals.map(v => Math.abs(v - a.preco))) || a.preco * 0.01;
+  const lim = Math.min(span, a.preco * 0.03);
+  const L0 = a.preco - lim * 1.12, H0 = a.preco + lim * 1.12;
+  const x = v => Math.max(1.5, Math.min(98.5, (v - L0) / (H0 - L0) * 100));
+  const seta = (v, n) => v < L0 ? "← " + n : v > H0 ? n + " →" : n;
+  let h = "";
+  if (P.val != null) h += `<div class="va" style="left:${x(P.val)}%;width:${x(P.vah) - x(P.val)}%"></div>`;
+  const lv = [[g.pw, "#e7b3ae", NM.pw], [g.gf, "#f0d49b", NM.gf], [g.cw, "#a9d8bd", NM.cw]].filter(l => l[0] != null).sort((a, b) => a[0] - b[0]);
+  let ult = -99, nivelLb = 0;
+  for (const [v, c, n] of lv) {
+    const xv = x(v);
+    nivelLb = (xv - ult < 16) ? 1 - nivelLb : 0; ult = xv;   // rótulos muito perto: um em cima do outro
+    h += `<div class="bx" style="left:${xv}%;background:${c}"></div><span class="lb" style="left:${xv}%;top:${33 + nivelLb * 13}px">${seta(v, n)}</span>`;
+  }
+  if (P.poc != null) h += `<div class="poc" style="left:${x(P.poc)}%" title="POC ${fm(P.poc)}"></div>`;
+  h += `<div class="tick" style="left:${x(a.preco)}%"></div><span class="lb px" style="left:${x(a.preco)}%">${fm(a.preco)}</span>`;
+  return `<div class="lad">${h}</div>`;
+}
+
+function linha(a) {
+  if (a.erro) return `<div class="row"><div class="main"><div class="nm">${a.cod}<small>${a.nome}</small></div><div class="err">${L("sem dados agora","sin datos ahora")}</div></div></div>`;
+  const e = etapas(a);
+  const c = e.lado === "compra" ? "var(--buy)" : e.lado === "venda" ? "var(--sell)" : "var(--wait)";
+  const pos = innerWidth < 860 ? [10, 37, 63, 90] : [4, 34, 64, 94];
+  const w = e.feitas ? pos[e.feitas - 1] : 0;
+  const nome = a.nome.split(" · ");
+  const ladoTag = e.lado ? `<span class="lado" style="background:${c}">${e.lado === "compra" ? L("COMPRA","COMPRA") : L("VENDA","VENTA")}</span>` : "";
+  const st = e.s.map((s, i) => `<div class="stn ${s.on ? "on" : ""} ${i === e.feitas && e.lado ? "now" : ""}" style="left:${pos[i]}%"><i></i><b>${s.n}</b><em>${s.t}</em></div>`).join("");
+  const lado = e.lado ? a[e.lado] : null;
+  const itens = lado ? lado.itens.map(i => `<li class="${i.ok ? "ok" : ""}">${i.txt}</li>`).join("") : `<li>${L("Nenhuma vela 4H capturou a anterior ainda.","Ninguna vela 4H capturó la anterior todavía.")}</li>`;
+  const nar = (a.narrativa?.[LANG] || a.narrativa?.pt || []).map(t => `<li class="ok">${t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</li>`).join("");
+  const P = a.poc;
+  const pocTxt = P ? `<li>POC ${fm(P.poc)} · VAH ${fm(P.vah)} · VAL ${fm(P.val)} <span style="color:var(--mut)">(${L("desde","desde")} ${hm(P.desde)} NY${P.volume ? "" : L(", sem volume: por tempo",", sin volumen: por tiempo")})</span></li>` : "";
+  return `<div class="row ${abertos.has(a.cod) ? "open" : ""}" data-cod="${a.cod}" style="--c:${c}">
+   <div class="main"><div class="nm">${nome[1] || a.cod}<small>${nome[0]} · ${L("vela","vela")} ${hm(a.ultima_vela)} NY</small>${ladoTag}</div>
+   <div class="track"><div class="ln"></div><div class="ln on" style="width:${w}%"></div>${st}</div>
+   ${ladder(a)}</div>
+   <div class="det"><div><h4>Checklist ${e.lado ? (e.lado === "compra" ? L("de compra","de compra") : L("de venda","de venta")) : ""}</h4><ul>${itens}</ul></div>
+   <div><h4>${L("Leitura","Lectura")}</h4><ul>${nar}${pocTxt}</ul></div></div></div>`;
+}
+
+async function carregar() {
+  try {
+    const r = await fetch("checklist.json?t=" + Date.now()); const D = await r.json();
+    D.ativos.forEach(a => a.mapa = D.mapa_principal);
+    const ger = new Date(D.gerado);
+    const loc = ger.toLocaleTimeString(LANG === "es" ? "es-ES" : "pt-BR", {hour: "2-digit", minute: "2-digit"});
+    $("#sub").textContent = L(`níveis do dia ${D.niveis_data || "–"} (08:45 NY) · atualizado às ${loc} (seu horário)`,
+                             `niveles del día ${D.niveis_data || "–"} (08:45 NY) · actualizado a las ${loc} (tu hora)`);
+    $("#g").innerHTML = D.ativos.map(linha).join("");
+    document.querySelectorAll(".row[data-cod]").forEach(el => el.onclick = () => {
+      el.classList.toggle("open");
+      el.classList.contains("open") ? abertos.add(el.dataset.cod) : abertos.delete(el.dataset.cod);
+      sessionStorage.abertos = JSON.stringify([...abertos]);
+    });
+  } catch (err) { $("#sub").textContent = L("não consegui carregar os dados, tentando de novo…","no pude cargar los datos, intentando de nuevo…"); }
+}
+carregar(); setInterval(carregar, 60000);
+</script>
+</body>
+</html>
