@@ -1,0 +1,172 @@
+//@version=6
+// OTE após CISD (CRT) · painel-gex
+// Captura CRT (C2 varre a máx./mín. do C1 e volta para dentro) + CISD no tempo do gráfico
+// → desenha a OTE: retração de 62% a 79% da perna que vai do extremo do C2 até o ponto mais longe depois dele.
+// Stop de referência = extremo do C2. Alvo de referência = extremo oposto do C1.
+// Mesma lógica de monitor/backtest.py (variante "ote"). É estudo, não recomendação de investimento.
+indicator("OTE após CISD (CRT)", shorttitle="OTE CRT", overlay=true, max_boxes_count=60, max_lines_count=180, max_labels_count=60, max_bars_back=2000)
+
+htf      = input.timeframe("240", "Vela CRT (C1/C2)", tooltip="Tempo da vela que faz a captura. 240 = 4H (ciclo da corretora).")
+fMin     = input.float(0.62, "OTE de", step=0.01)
+fMax     = input.float(0.79, "OTE até", step=0.01)
+fEnt     = input.float(0.705, "Linha de entrada", step=0.005)
+mostrarA = input.bool(true, "Mostrar alvo (extremo oposto do C1)")
+cBuy     = input.color(#26a269, "Cor compra")
+cSell    = input.color(#e0565b, "Cor venda")
+
+type Setup
+    int   dir
+    float ext
+    int   extI
+    float topo
+    float alvo
+    int   nasc
+    int   htfNasc
+    bool  tocou = false
+    bool  fim = false
+    box   bx
+    line  le
+    line  ls
+    line  la
+    label lb
+
+// ───────── velas HTF montadas no gráfico ─────────
+var float c1h = na
+var float c1l = na
+var float c2h = na
+var float c2l = na
+var int   c2hi = na
+var int   c2li = na
+var int   nHtf = 0
+var int   usadoBu = na
+var int   usadoBe = na
+var Setup sBu = na
+var Setup sBe = na
+
+if timeframe.change(htf) or na(c2h)
+    c1h  := c2h
+    c1l  := c2l
+    c2h  := high
+    c2l  := low
+    c2hi := bar_index
+    c2li := bar_index
+    nHtf += 1
+else
+    if high > c2h
+        c2h  := high
+        c2hi := bar_index
+    if low < c2l
+        c2l  := low
+        c2li := bar_index
+
+// FindCISDLevel (@athenav135): do extremo para trás, a 1ª vela da cor 'bias' dá o nível na abertura;
+// a sequência da mesma cor atrás dela leva o nível à abertura mais antiga. Dojis são ignorados.
+f_cisd(int extI, int bias) =>
+    float lvl = na
+    bool achou = false
+    int off0 = bar_index - extI
+    for i = off0 to math.min(off0 + 300, bar_index)
+        att = close[i] > open[i] ? 1 : close[i] < open[i] ? -1 : 0
+        if att != 0
+            if not achou
+                if att == bias
+                    achou := true
+                    lvl := open[i]
+            else
+                if att != bias
+                    break
+                lvl := open[i]
+    lvl
+
+f_perna(int extI, int dir) =>
+    float t = na
+    for i = 0 to bar_index - extI
+        v = dir == 1 ? high[i] : low[i]
+        t := na(t) ? v : dir == 1 ? math.max(t, v) : math.min(t, v)
+    t
+
+method preco(Setup s, float f) =>
+    s.topo - f * (s.topo - s.ext)
+
+method desenhar(Setup s) =>
+    c = s.dir == 1 ? cBuy : cSell
+    a = s.preco(fMin)
+    b = s.preco(fMax)
+    dir = bar_index + 5
+    if na(s.bx)
+        s.bx := box.new(s.extI, math.max(a, b), dir, math.min(a, b), border_color=color.new(c, 60), bgcolor=color.new(c, 85))
+        s.le := line.new(s.extI, s.preco(fEnt), dir, s.preco(fEnt), color=c, style=line.style_dashed)
+        s.ls := line.new(s.extI, s.ext, dir, s.ext, color=color.new(c, 30), style=line.style_dotted)
+        if mostrarA
+            s.la := line.new(s.extI, s.alvo, dir, s.alvo, color=color.new(c, 40), style=line.style_dotted)
+        s.lb := label.new(dir, s.preco(fEnt), "", style=label.style_label_left, color=color.new(c, 100), textcolor=c, size=size.small)
+    else
+        s.bx.set_top(math.max(a, b))
+        s.bx.set_bottom(math.min(a, b))
+        s.le.set_y1(s.preco(fEnt))
+        s.le.set_y2(s.preco(fEnt))
+        if not s.fim
+            s.bx.set_right(dir)
+            s.le.set_x2(dir)
+            s.ls.set_x2(dir)
+            if not na(s.la)
+                s.la.set_x2(dir)
+    est = s.fim ? "" : s.tocou ? " · na zona" : " · aguardando"
+    s.lb.set_xy(s.fim ? s.bx.get_right() : dir, s.preco(fEnt))
+    s.lb.set_text("OTE " + (s.dir == 1 ? "compra " : "venda ") + str.tostring(s.preco(fEnt), format.mintick) + est)
+
+method fechar(Setup s, string motivo) =>
+    s.fim := true
+    s.lb.set_text("OTE " + (s.dir == 1 ? "compra" : "venda") + " · " + motivo)
+
+method atualizar(Setup s) =>
+    if not s.fim and bar_index > s.nasc
+        bateStop = s.dir == 1 ? low <= s.ext : high >= s.ext
+        bateAlvo = s.dir == 1 ? high >= s.alvo : low <= s.alvo
+        naZona   = s.dir == 1 ? low <= s.preco(fMin) : high >= s.preco(fMin)
+        if bateStop
+            s.desenhar()
+            s.fechar("stop")
+        else if bateAlvo
+            s.desenhar()
+            s.fechar(s.tocou ? "alvo" : "foi ao alvo sem voltar")
+        else if nHtf > s.htfNasc + 1
+            s.desenhar()
+            s.fechar("expirou")
+        else
+            if not s.tocou and naZona
+                s.tocou := true
+                alert("OTE " + (s.dir == 1 ? "compra" : "venda") + " · " + syminfo.ticker + " entrou na zona 62-79% (" + str.tostring(s.preco(fEnt), format.mintick) + ")", alert.freq_once_per_bar)
+            else if not s.tocou and (s.dir == 1 ? high > s.topo : low < s.topo)
+                s.topo := s.dir == 1 ? high : low
+            s.desenhar()
+
+f_novo(int dir, float ext, int extI, float alvo) =>
+    s = Setup.new(dir, ext, extI, f_perna(extI, dir), alvo, bar_index, nHtf)
+    s.desenhar()
+    alert("CISD + OTE armada · " + (dir == 1 ? "compra " : "venda ") + syminfo.ticker + " · zona " + str.tostring(s.preco(fMin), format.mintick) + " a " + str.tostring(s.preco(fMax), format.mintick), alert.freq_once_per_bar_close)
+    s
+
+// ───────── captura + CISD na vela C2 em formação ─────────
+if barstate.isconfirmed and not na(c1h)
+    // compra: C2 varreu a mínima do C1 e o fechamento está de volta acima dela
+    if c2l < c1l and close > c1l and bar_index > c2li and c2li != usadoBu
+        lvl = f_cisd(c2li, -1)
+        if not na(lvl) and close > lvl
+            usadoBu := c2li
+            if not na(sBu) and not sBu.fim
+                sBu.fechar("trocada")
+            sBu := f_novo(1, c2l, c2li, c1h)
+    // venda: C2 varreu a máxima do C1 e o fechamento está de volta abaixo dela
+    if c2h > c1h and close < c1h and bar_index > c2hi and c2hi != usadoBe
+        lvl = f_cisd(c2hi, 1)
+        if not na(lvl) and close < lvl
+            usadoBe := c2hi
+            if not na(sBe) and not sBe.fim
+                sBe.fechar("trocada")
+            sBe := f_novo(-1, c2h, c2hi, c1l)
+
+if not na(sBu)
+    sBu.atualizar()
+if not na(sBe)
+    sBe.atualizar()

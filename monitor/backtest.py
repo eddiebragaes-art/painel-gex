@@ -7,6 +7,8 @@ Para cada tempo (1H, 90m, 4H, 7H, D) e cada vela C2 do histórico, anda vela a v
 - stop = extremo do C2 no momento da entrada; alvo de referência = extremo oposto do C1.
 - a operação vai até o stop ou até o fim do dia de negociação (17:00 NY). Mesmo candle com stop e alvo = stop.
 Guarda, por entrada, o quanto andou a favor antes do stop (em R), para a página testar alvos diferentes.
+Variante OTE (campo "ote" de cada entrada): ordem limitada na retração de 70,5% (faixa 62-79%) da perna
+extremo do C2 → ponto mais longe até o CISD, mesmo stop. Serve para comparar "entrar no CISD" x "esperar a OTE".
 Também marca, na hora da entrada, quais outros tempos tinham captura no mesmo sentido (confluências).
 
 Os dados de 5m são guardados em monitor/dados/ a cada execução, então o histórico cresce além dos 60 dias do Yahoo.
@@ -30,6 +32,8 @@ SAIDA = os.path.join(RAIZ, "docs", "backtest.json")
 GEXH = os.path.join(RAIZ, "monitor", "gex_hist.json")
 SEC = {"15m": 900, "30m": 1800, "1H": 3600, "90m": 5400, "2H": 7200, "3H": 10800, "4H": 14400, "7H": 25200, "D": 86400}
 SESS = CFG["sessoes_4h_ny"]
+OTE_FAIXA = (0.62, 0.79)  # Optimal Trade Entry: retração de 62% a 79% da perna
+OTE_ENTRADA = 0.705       # ordem limitada no meio da faixa
 
 
 def all_htf(df: pd.DataFrame, sec: int) -> list[M.HBar]:
@@ -115,6 +119,7 @@ def scan(df: pd.DataFrame, tf: str):
                     if risco <= 0 or ((ent <= alvo) if venda else (ent >= alvo)):
                         continue
                     tr = resultado(df, j, d, ent, stop, float(alvo), risco, tf, c1, c2, float(lvl))
+                    tr["ote"] = ote(df, ext_i, j, d, stop, float(alvo), tf, c1, c2, float(lvl))
                     livre_em = tr.pop("_k") if tr["stopou"] and not tr["alvo_ok"] else -1
                     if livre_em >= 0:
                         cache.clear()
@@ -161,6 +166,40 @@ def resultado(df, j, d, ent, stop, alvo, risco, tf, c1, c2, lvl):
         "stopou": stopou, "alvo_ok": alvo_ok, "fim_r": round(saida_r, 2), "saida": M.hora(saida_t),
         "aberta": aberta, "_j": j, "_k": k,
     }
+
+
+def ote(df, ext_i, j, d, stop, alvo, tf, c1, c2, lvl, nivel=OTE_ENTRADA):
+    """Variante OTE da mesma entrada: em vez de entrar no fechamento do CISD, deixa uma ordem limitada
+    na retração 'nivel' (padrão 70,5%) da perna que vai do extremo do C2 até o ponto mais longe alcançado
+    até a vela do CISD. Stop igual (extremo do C2). A ordem é cancelada se o preço chegar ao alvo do C1,
+    passar do stop ou o dia acabar (17:00 NY) antes de preencher. Vela que toca a ordem e o stop = stop."""
+    h, l = df["High"].to_numpy(), df["Low"].to_numpy()
+    idx = df.index
+    venda = d == -1
+    topo = float(l[ext_i:j + 1].min() if venda else h[ext_i:j + 1].max())  # fim da perna
+    perna = (stop - topo) if venda else (topo - stop)
+    if perna <= 0:
+        return None
+    preco = (topo + nivel * perna) if venda else (topo - nivel * perna)
+    zona = sorted([(topo + f * perna) if venda else (topo - f * perna) for f in OTE_FAIXA])
+    fim_t = fim_do_dia(idx[j])
+    k = j + 1
+    while k < len(df) and idx[k] < fim_t:
+        if (l[k] <= alvo) if venda else (h[k] >= alvo):
+            break  # foi ao alvo sem voltar: perdeu a entrada
+        if (h[k] >= preco) if venda else (l[k] <= preco):
+            risco = (stop - preco) if venda else (preco - stop)
+            tr = resultado(df, k, d, preco, stop, alvo, risco, tf, c1, c2, lvl)
+            # mesma vela tocou a ordem e o stop: conta como stop
+            if (h[k] >= stop) if venda else (l[k] <= stop):
+                tr.update(stopou=True, alvo_ok=False, fim_r=-1.0, mfe=0.0, saida=M.hora(idx[k]))
+            return {"ent": round(preco, 2), "t": tr["t"], "risco": round(risco, 2), "alvo_r": tr["alvo_r"],
+                    "mfe": tr["mfe"], "stopou": tr["stopou"], "alvo_ok": tr["alvo_ok"], "fim_r": tr["fim_r"],
+                    "saida": tr["saida"], "aberta": tr["aberta"], "zona": [round(z, 2) for z in zona]}
+        if (h[k] >= stop) if venda else (l[k] <= stop):
+            break
+        k += 1
+    return {"ent": round(preco, 2), "t": None, "zona": [round(z, 2) for z in zona]}
 
 
 def gex_flag(df, tr, gh, cod):

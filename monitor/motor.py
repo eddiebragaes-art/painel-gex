@@ -124,6 +124,8 @@ class Cap:
     alvo_ok: bool = False
     smt: bool = False
     viva: bool = True
+    ote: list | None = None  # [62%, 70,5%, 79%] da perna extremo do C2 → ponto mais longe (só depois do CISD)
+    ote_tocou: bool = False
 
 
 def read_cap(df: pd.DataFrame, arr: list[HBar], i: int, d: int, tf: str, alive: bool) -> Cap:
@@ -147,7 +149,23 @@ def read_cap(df: pd.DataFrame, arr: list[HBar], i: int, d: int, tf: str, alive: 
             elif (h[j] >= c1.h) if bu else (l[j] <= c1.l):
                 cp.alvo_ok = True
                 break
+        if cp.cisd_t is not None:
+            cp.ote, cp.ote_tocou = ote_zona(h, l, ext, cp.c2_ext, bu)
     return cp
+
+
+def ote_zona(h, l, ext: int, stop: float, bu: bool, faixa=(0.62, 0.705, 0.79)):
+    """OTE (retração 62-79%) da perna que sai do extremo do C2. O fim da perna acompanha o preço até
+    a 1ª volta à zona; depois disso fica fixo. Retorna ([62%, 70,5%, 79%], tocou)."""
+    topo = None
+    for j in range(ext, len(h)):
+        if topo is not None:
+            z62 = topo - faixa[0] * (topo - stop)
+            if (l[j] <= z62) if bu else (h[j] >= z62):
+                return [round(float(topo - f * (topo - stop)), 2) for f in faixa], True
+        v = h[j] if bu else l[j]
+        topo = v if topo is None else (max(topo, v) if bu else min(topo, v))
+    return [round(float(topo - f * (topo - stop)), 2) for f in faixa], False
 
 
 def live_capture(df: pd.DataFrame, sec: int, tf: str, n: int = 6, pair=None) -> tuple[Cap | None, list[Cap]]:

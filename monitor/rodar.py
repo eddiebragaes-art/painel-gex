@@ -131,6 +131,10 @@ def checklist_lado(lado, df, cap, alinh, zonas, nivel, toques, par_nome):
         its.append(item("zona", False, "Sem Zona Key de " + lado + " viva"))
     if ok_cap:
         its.append(item("smt", cap.smt, f"SMT com {par_nome}" if cap.smt else f"Sem SMT com {par_nome}", extra=True))
+    if ok_cap and cap.cisd_t and cap.ote:  # informativo: no backtest a OTE não melhorou o resultado (tools/comparar_ote.py)
+        lo, hi = min(cap.ote[0], cap.ote[2]), max(cap.ote[0], cap.ote[2])
+        its.append(item("ote", cap.ote_tocou, f"OTE 62-79%: {lo:.2f} a {hi:.2f} (70,5% = {cap.ote[1]:.2f})"
+                        + (" · já voltou à zona" if cap.ote_tocou else " · aguardando volta"), extra=True))
     nucleo = [i for i in its if not i["extra"]]
     pontos = sum(i["ok"] for i in nucleo)
     alvo = ok_cap and cap.alvo_ok
