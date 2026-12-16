@@ -233,10 +233,16 @@ def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
         "alvo_ok": h_eq, "dol_ok": h_dl,
         "ext_pos": ex,
         "vela_t": ny(a[0].ot, fmt),
+        # velas do mapa, da mais velha para a atual: [o, h, l, c, rótulo, papel]
+        "velas": [[x.o, x.h, x.l, x.c, rotulo(x.ot, m), "C1" if k == ix + 1 else f"C{ix + 1 - k + 1}" if k <= ix else ""]
+                  for k, x in reversed(list(enumerate(a)))],
+        "cisd_vela": None if ct is None else next((n - 1 - k for k in range(n) if a[k].ot <= ct), None),
     }
 
 
 def arred(v, casas=4):
+    if isinstance(v, list):
+        return [arred(x, casas) for x in v]
     if isinstance(v, (bool, np.bool_)):
         return bool(v)
     if isinstance(v, (float, np.floating)):
