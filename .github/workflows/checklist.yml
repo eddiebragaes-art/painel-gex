@@ -1,9 +1,7 @@
 name: Checklist GEX + CRT
 
 on:
-  schedule:
-    # A cada 5 min de domingo a sexta (futuros da CME quase 24h). O GitHub pode atrasar alguns minutos.
-    - cron: "*/5 * * * 0-5"
+  # A rodada a cada 5 minutos agora é feita pelo robo_5min.yml (o GitHub pulava o agendamento "*/5").
   workflow_dispatch:
   push:
     branches: [ "claude/**" ]
