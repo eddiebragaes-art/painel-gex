@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Jost:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#040814;--panel:#0b1330;--panel2:#0f1a3d;--ink:#eef1f8;--mut:#7d88a5;--dim:#4d5878;--rule:#1c2848;--rule2:#26355e;
-  --bu:#2196F3;--be:#F23645;--gold:#f6c445;--gold2:#ffe29a;--done:#3a4566}
+  --bu:#2196F3;--be:#F23645;--gold:#f6c445;--gold2:#ffe29a;--done:#3a4566;--alvo:#f2b544;--dol:#1fa463}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:Jost,system-ui,sans-serif;font-size:14px}
@@ -62,9 +62,11 @@ td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
 .c.be.s1{background:rgba(242,54,69,.12);color:#f7808a;border-color:rgba(242,54,69,.35)}
 .c.bu.s2{background:var(--bu);color:#fff}
 .c.be.s2{background:var(--be);color:#fff}
-.c.bu.s3{background:rgba(33,150,243,.62);color:#fff}
-.c.be.s3{background:rgba(242,54,69,.6);color:#fff}
-.c.s4{background:var(--done);color:#aab3cc}
+.c.s3{background:var(--alvo);color:#241701}
+.c.s3 .bar{background:rgba(0,0,0,.18)}.c.s3 .bar i{background:#241701}
+.c.s4{background:var(--dol);color:#fff}
+.c.bu.s3,.c.bu.s4{box-shadow:inset 4px 0 0 var(--bu)}
+.c.be.s3,.c.be.s4{box-shadow:inset 4px 0 0 var(--be)}
 .c.off{opacity:.18}
 .vb{height:100%;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;min-width:74px}
 .vb.bu{background:var(--bu)}.vb.be{background:var(--be)}.vb.nt{background:#0a1029;color:var(--mut)}
@@ -84,11 +86,14 @@ td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
 .steps div{flex:1;text-align:center;font-size:11px;padding:6px 2px;border-radius:6px;background:#0a1029;color:var(--dim);border:1px solid var(--rule)}
 .steps div.on{color:#fff;border-color:transparent}
 .steps.bu div.on{background:var(--bu)}.steps.be div.on{background:var(--be)}
+.steps div.on.a{background:var(--alvo);color:#241701}.steps div.on.d{background:var(--dol)}
+.ck{margin-top:12px;background:#070d24;border:1px solid var(--rule);border-radius:8px;padding:6px 4px 2px}
+.ck .tt{font-size:11px;color:var(--mut);padding:2px 8px 0;letter-spacing:.08em;text-transform:uppercase}
 
 .ev{max-height:360px;overflow:auto}
-.ev div{display:grid;grid-template-columns:84px 14px 1fr;gap:6px;padding:8px 16px;border-top:1px solid var(--rule);font-size:13px;align-items:baseline}
+.ev div{display:grid;grid-template-columns:86px 14px 1fr;gap:6px;padding:8px 16px;border-top:1px solid var(--rule);font-size:13px;align-items:baseline}
 .ev div:first-child{border-top:0}
-.ev time{color:var(--mut);font-size:12px}
+.ev time{color:var(--mut);font-size:12px;white-space:nowrap}
 .ev p.vazio{margin:0;padding:12px 16px;color:var(--mut);font-size:13px;line-height:1.5}
 
 .leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;font-size:12.5px;color:var(--mut);align-items:center}
@@ -104,7 +109,7 @@ td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
 <div class="w">
 <header>
   <h1>◆ CRT <em>Monitor</em></h1>
-  <div class="stat"><i id="dot"></i><span id="upd">…</span></div>
+  <div class="stat"><i id="dot"></i><span id="upd">…</span><span id="rel" style="color:var(--dim)"></span></div>
   <div class="ctl">
     <button class="f" id="fCisd" data-pt="Só com CISD" data-es="Solo con CISD">Só com CISD</button>
     <select id="lang"><option value="pt">PT</option><option value="es">ES</option></select>
@@ -146,7 +151,7 @@ const fmt = (v, ref) => {
   const d = Math.abs(ref ?? v) >= 1000 ? 2 : Math.abs(ref ?? v) >= 100 ? 2 : 3;
   return Number(v).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {minimumFractionDigits: d, maximumFractionDigits: d});
 };
-let DATA = null, SEL = null, SO_CISD = localStorage.crtSoCisd === "1";
+let DATA = null, SEL = JSON.parse(sessionStorage.crtSel || "null"), SO_CISD = localStorage.crtSoCisd === "1";
 $("#fCisd").classList.toggle("on", SO_CISD);
 $("#fCisd").onclick = () => { SO_CISD = !SO_CISD; localStorage.crtSoCisd = SO_CISD ? "1" : "0"; $("#fCisd").classList.toggle("on", SO_CISD); desenhar(); };
 
@@ -203,7 +208,7 @@ function desenhar() {
     h += `<td>${vb}</td></tr>`;
   }
   $("#tb").innerHTML = h;
-  document.querySelectorAll(".c[data-a]").forEach(el => el.onclick = () => { SEL = [el.dataset.a, el.dataset.m]; desenhar(); });
+  document.querySelectorAll(".c[data-a]").forEach(el => el.onclick = () => { SEL = [el.dataset.a, el.dataset.m]; sessionStorage.crtSel = JSON.stringify(SEL); desenhar(); });
   kpis(); detalhe(); eventos();
 }
 
@@ -223,6 +228,56 @@ function kpis() {
     k(L("CISD confirmado, rumo ao alvo","CISD confirmado, rumbo al objetivo"), cisd, L("alvo = 50% do C1","objetivo = 50% del C1"), "var(--gold)") +
     k(L("Alvo feito, rumo ao DOL","Objetivo hecho, rumbo al DOL"), alvo, L("DOL = extremo oposto do C1","DOL = extremo opuesto del C1")) +
     k(L("CISD em mapa alto (M→7H)","CISD en mapa alto (M→7H)"), rs.length, rs.slice(0, 4).join(" · ") || "—", "var(--gold2)");
+}
+
+function grafico(a, m, mp) {
+  const V = m.velas || []; if (!V.length) return escada(a, m);
+  const bu = m.cod > 0, cor = bu ? "#2196F3" : "#F23645";
+  const W = 308, H = 290, top = 22, bot = 34, lft = 6, rgt = 62;
+  const vals = V.flatMap(v => [v[1], v[2]]).concat([m.alvo, a.preco, m.cisd_nivel ?? m.alvo]);
+  const hi = Math.max(...vals), lo = Math.min(...vals), pad = (hi - lo) * .05 || 1;
+  const y = v => top + (hi + pad - v) / (hi - lo + 2 * pad) * (H - top - bot);
+  const cw = (W - lft - rgt) / V.length, x = i => lft + cw * i + cw / 2;
+  const i1 = V.findIndex(v => v[5] === "C1"), i2 = V.findIndex(v => v[5] === "C2");
+  let s = `<div class="ck"><div class="tt">${NOME[mp]} · ${L("como está agora","cómo está ahora")}</div><svg viewBox="0 0 ${W} ${H}" width="100%" class="num" font-size="10">`;
+  // faixa do C1 e destaque do C2
+  if (i1 >= 0) s += `<rect x="${x(i1) - cw / 2}" y="${top - 4}" width="${cw}" height="${H - top - bot + 8}" fill="#ffffff" fill-opacity=".04"/>`;
+  if (i2 >= 0) s += `<rect x="${x(i2) - cw / 2}" y="${top - 4}" width="${cw}" height="${H - top - bot + 8}" fill="${cor}" fill-opacity=".10"/>`;
+  // linhas de nível, do C1 até a direita
+  const xs = i1 >= 0 ? x(i1) - cw / 2 : lft, xe = W - rgt;
+  const linha = (v, c, t, dash, w) => v == null ? "" : `<line x1="${xs}" x2="${xe}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="${w || 1}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
+  const rot = [];
+  const etq = (v, c, t) => { if (v == null) return; rot.push([y(v), c, t, v]); };
+  s += linha(m.dol, "#1fa463", "", "", 1.4); etq(m.dol, "#3fde85", "DOL");
+  s += linha(m.alvo, "#f2b544", "", "4 3", 1.2); etq(m.alvo, "#f2b544", "50%");
+  s += linha(bu ? m.c1_l : m.c1_h, "#7d88a5", "", "2 3"); etq(bu ? m.c1_l : m.c1_h, "#7d88a5", bu ? "C1 low" : "C1 high");
+  if (m.cisd_nivel != null) { s += linha(m.cisd_nivel, "#ffe29a", "", "1 3"); etq(m.cisd_nivel, "#ffe29a", "CISD"); }
+  // velas
+  V.forEach((v, i) => {
+    const [o, h, l, c, lb, papel] = v, up = c >= o;
+    const fill = papel === "C2" ? cor : up ? "#dfe4f0" : "#55618a";
+    const bw = Math.max(6, cw * .52);
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(h)}" y2="${y(l)}" stroke="${papel === "C2" ? cor : "#9aa4c0"}" stroke-width="1.3"/>`;
+    s += `<rect x="${x(i) - bw / 2}" y="${y(Math.max(o, c))}" width="${bw}" height="${Math.max(1.5, Math.abs(y(o) - y(c)))}" fill="${fill}" ${i === V.length - 1 ? 'fill-opacity=".75" stroke="#fff" stroke-dasharray="2 2"' : ""}/>`;
+    if (papel) s += `<text x="${x(i)}" y="${top - 8}" text-anchor="middle" fill="${papel === "C2" ? cor : papel === "C1" ? "#eef1f8" : "#7d88a5"}" font-weight="700">${papel}</text>`;
+    s += `<text x="${x(i)}" y="${H - bot + 14}" text-anchor="middle" fill="#7d88a5">${lbl(lb, mp)}</text>`;
+  });
+  // marca do CISD
+  if (m.cisd_vela != null && m.cisd_nivel != null) {
+    const cx = x(m.cisd_vela), cy = y(m.cisd_nivel);
+    s += `<path d="M ${cx} ${cy - 5} l 5 5 l -5 5 l -5 -5 z" fill="#ffe29a" stroke="#040814"/>`;
+  }
+  // preço atual
+  const py = y(a.preco);
+  s += `<line x1="${lft}" x2="${xe}" y1="${py}" y2="${py}" stroke="#fff" stroke-opacity=".35" stroke-dasharray="1 2"/>`;
+  rot.push([py, "#ffffff", L("agora","ahora"), a.preco]);
+  // etiquetas à direita sem sobrepor
+  rot.sort((p, q) => p[0] - q[0]);
+  let ult = -99;
+  for (const r of rot) { let yy = Math.max(r[0], ult + 11); ult = yy;
+    s += `<text x="${xe + 4}" y="${yy + 3}" fill="${r[1]}">${r[2]}</text>`; }
+  s += `<text x="${lft}" y="${H - 6}" fill="#4d5878" font-size="9.5">${L("◆ = vela do CISD · tracejada = vela em curso","◆ = vela del CISD · punteada = vela en curso")}</text>`;
+  return s + "</svg></div>";
 }
 
 function escada(a, m) {
@@ -274,9 +329,9 @@ function detalhe() {
   const dist = a.preco - (bu ? m.dol : m.dol);
   $("#det").innerHTML = `
     <div class="hd"><b>${a.cod}</b><span style="color:var(--mut)">${NOME[mp]}</span><span class="tag ${dir}">${bu ? "▲" : "▼"} ${lado} · ${L("vela atual","vela actual")} = ${m.fase}</span></div>
-    <p>${vtxt(m, mp)} <span class="num" style="font-size:12px">(${L("abertura","apertura")} C2 ${m.c2_t} · C1 ${m.c1_t} NY)</span></p>
-    <div class="steps ${dir}">${[1,2,3,4].map(i => `<div class="${st >= i ? "on" : ""}">${["C2", "CISD", L("alvo","objetivo"), "DOL"][i - 1]}</div>`).join("")}</div>
-    ${escada(a, m)}
+    <p>${vtxt(m, mp)}${["M","W","D"].includes(mp) ? "" : ` <span class="num" style="font-size:12px;white-space:nowrap">(C2 ${m.c2_t} NY)</span>`}</p>
+    <div class="steps ${dir}">${[1,2,3,4].map(i => `<div class="${st >= i ? "on" : ""} ${i === 3 ? "a" : i === 4 ? "d" : ""}">${["C2", "CISD", L("alvo","objetivo"), "DOL"][i - 1]}</div>`).join("")}</div>
+    ${grafico(a, m, mp)}
     <div class="kv num">
       <span>CISD</span><b>${m.cisd_t ? m.cisd_t + " NY" : L("aguardando","esperando")}${m.cisd_nivel != null ? " · " + fmt(m.cisd_nivel, a.preco) : ""}</b>
       <span>${L("alvo (50% C1)","objetivo (50% C1)")}</span><b class="${m.alvo_ok ? "ok" : ""}">${fmt(m.alvo, a.preco)}${m.alvo_ok ? " ✓" : ""}</b>
@@ -292,7 +347,7 @@ function eventos() {
   const ev = DATA.eventos || [];
   $("#evn").textContent = ev.length ? L(`${ev.length} recentes`,`${ev.length} recientes`) : "";
   if (!ev.length) { $("#ev").innerHTML = `<p class="vazio">${L("Os eventos aparecem aqui quando um mapa muda de estado: nova captura, CISD, alvo, DOL.","Los eventos aparecen aquí cuando un mapa cambia de estado: nueva captura, CISD, objetivo, DOL.")}</p>`; return; }
-  const hr = t => new Date(t).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {timeZone: "America/New_York", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+  const hr = t => new Date(t).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {timeZone: "America/New_York", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}).replace(",", "");
   $("#ev").innerHTML = ev.map(e => `<div><time class="num">${hr(e.t)}</time><span style="color:${e.dir > 0 ? "var(--bu)" : "var(--be)"}">${e.dir > 0 ? "▲" : "▼"}</span><span><b>${e.ativo} ${NOME[e.mapa]}</b> · ${e.ev} <span class="num" style="color:var(--mut)">${fmt(e.preco)}</span></span></div>`).join("");
 }
 
@@ -300,8 +355,8 @@ function rodape() {
   const sw = (bg, t, bd) => `<span><i style="background:${bg};${bd ? "border:1px solid " + bd : ""}"></i>${t}</span>`;
   $("#leg").innerHTML =
     sw("rgba(33,150,243,.13)", L("captura C2, aguarda CISD","captura C2, espera CISD"), "rgba(33,150,243,.35)") +
-    sw("#2196F3", L("CISD feito","CISD hecho")) + sw("rgba(33,150,243,.62)", L("alvo ✓ (50% C1)","objetivo ✓ (50% C1)")) +
-    sw("#3a4566", L("DOL ✓ (concluído)","DOL ✓ (concluido)")) + sw("#F23645", L("vermelho = venda","rojo = venta")) +
+    sw("#2196F3", L("azul = compra, CISD feito","azul = compra, CISD hecho")) + sw("#F23645", L("vermelho = venda, CISD feito","rojo = venta, CISD hecho")) +
+    sw("#f2b544", L("alvo ✓ (50% C1)","objetivo ✓ (50% C1)")) + sw("#1fa463", L("DOL ✓ (objetivo completo)","DOL ✓ (objetivo completo)")) +
     `<span>${L("C2 · 09h = a vela das 9h capturou a anterior (C1) · C3 · alvo ✓ = o mapa já está na vela seguinte (C3)","C2 · 09h = la vela de las 9h capturó la anterior (C1) · C3 · objetivo ✓ = el mapa ya está en la vela siguiente (C3)")}</span><span>— ${L("sem captura viva","sin captura viva")}</span>`;
   $("#aviso").innerHTML = L(
     `<b>Estudo, não recomendação de investimento.</b> Mesma lógica do indicador TLK CRT MONITOR: captura C2 viva mais nova entre as últimas ${DATA.velas_por_mapa} velas de cada mapa, CISD medido no ${DATA.cisd_tf} (dojis ignorados), alvo = 50% do C1, DOL = extremo oposto do C1. Velas no relógio de Nova York, ciclo ${DATA.ciclo_ny}. Dados do Yahoo com uns 10–20 min de atraso.`,
@@ -322,6 +377,13 @@ async function carregar() {
 }
 carregar();
 setInterval(carregar, 60000);
+// F5 automático a cada 5 minutos (a célula escolhida continua selecionada)
+const RECARGA = Date.now() + 5 * 60000;
+setInterval(() => {
+  const r = Math.max(0, RECARGA - Date.now());
+  $("#rel").textContent = L(`atualiza em ${Math.floor(r / 60000)}:${String(Math.floor(r / 1000) % 60).padStart(2, "0")}`, `actualiza en ${Math.floor(r / 60000)}:${String(Math.floor(r / 1000) % 60).padStart(2, "0")}`);
+  if (r === 0) location.reload();
+}, 1000);
 </script>
 <script src="modo.js"></script>
 </body>
