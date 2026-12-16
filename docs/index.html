@@ -104,6 +104,7 @@ footer .mid span{color:var(--gold)}
  <div class="grp"><h6 data-pt="Painel" data-es="Panel">Painel</h6>
   <a class="it" data-p="visao"><span class="k">◉</span><span data-pt="Visão geral" data-es="Visión general">Visão geral</span></a>
   <a class="it" data-p="niveis"><span class="k">≡</span><span data-pt="Níveis do dia" data-es="Niveles del día">Níveis do dia</span></a>
+  <a class="it" data-p="crt"><span class="k">◆</span><span data-pt="CRT Monitor" data-es="CRT Monitor">CRT Monitor</span></a>
   <a class="it" data-p="checklist"><span class="k">✓</span><span data-pt="Checklist CRT" data-es="Checklist CRT">Checklist CRT</span></a>
   <a class="it" data-p="analises"><span class="k">✦</span><span data-pt="Análises" data-es="Análisis">Análises</span></a>
  </div>
@@ -152,6 +153,7 @@ $("#menuBt").onclick = () => document.body.classList.toggle("menu");
 const PAGINAS = {
   visao:       {t: L("Visão geral","Visión general"), s: L("A sequência do método em cada ativo: CRT → CISD → Zona Key → POC do dia.","La secuencia del método en cada activo: CRT → CISD → Zona Key → POC del día."), src: "circuito.html?embed=1"},
   niveis:      {t: L("Níveis do dia","Niveles del día"), s: L("Key Green, Key Flip e Key Red fixados às 08:45 de Nova York, com gráfico e botão Copiar.","Key Green, Key Flip y Key Red fijados a las 08:45 de Nueva York, con gráfico y botón Copiar."), src: "niveis.html"},
+  crt:         {t: "CRT Monitor", s: L("Captura C2, CISD, alvo e DOL em cada ativo, do Mensal ao 4H. Atualiza sozinho a cada 5 minutos.","Captura C2, CISD, objetivo y DOL en cada activo, del Mensual al 4H. Se actualiza solo cada 5 minutos."), src: "crt.html?embed=1"},
   checklist:   {t: "Checklist CRT", s: L("Todos os itens do setup, ativo por ativo, atualizado a cada 5 minutos.","Todos los ítems del setup, activo por activo, actualizado cada 5 minutos."), src: "checklist.html"},
   estrategias: {t: L("Estratégias · conta virtual","Estrategias · cuenta virtual"), s: L("Teste das regras no histórico recente. Resultado de simulação, não de conta real.","Prueba de las reglas en el histórico reciente. Resultado de simulación, no de cuenta real."), src: "backtest.html"},
   journal:     {t: L("Journal · últimas operações","Journal · últimas operaciones"), s: L("Operações reais registradas pela equipe: data, ativo, setup, sessão, risco e resultado.","Operaciones reales registradas por el equipo: fecha, activo, setup, sesión, riesgo y resultado."), render: journal},
