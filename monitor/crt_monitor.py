@@ -38,6 +38,7 @@ VELAS = 6          # velas por mapa (igual ao Pine)
 HIST_DIAS = 200    # histórico usado para montar as velas
 CICLO_H = 18       # início do ciclo NY (futuros)
 EVENTOS_MAX = 80
+REG_DIAS = 12     # dias de CISD registrados para o placar
 
 
 # ─────────────────────────── Dados ───────────────────────────
@@ -141,7 +142,35 @@ def chaves(idx: pd.DatetimeIndex) -> dict[str, np.ndarray]:
     }
 
 
-def rodar_motor(df: pd.DataFrame) -> dict[str, list[Cdl]]:
+def estado(a: list[Cdl]):
+    """Versão leve do ler_mapa para o registro: (dir, C2.ot, C1.ot, ct, estágio) ou None."""
+    n = len(a)
+    if n < 2 or a[1].part:
+        return None
+    for i in range(n - 1):
+        c2, c1 = a[i], a[i + 1]
+        if c1.part or c2.part:
+            continue
+        be = c2.h > c1.h and c2.c < c1.h
+        bu = c2.l < c1.l and c2.c > c1.l
+        for k in range(i):
+            be = be and a[k].h <= c2.h
+            bu = bu and a[k].l >= c2.l
+        if be or bu:
+            d = 1 if (bu and not be) else -1 if (be and not bu) else (1 if c2.c >= c2.o else -1)
+            ct = c2.ctBu if d > 0 else c2.ctBe
+            if ct is None:
+                return None
+            ex = c2.exBu if d > 0 else c2.exBe
+            eq, dol = (c1.h + c1.l) / 2, (c1.h if d > 0 else c1.l)
+            st = 2
+            if ex is not None:
+                st = 4 if (ex >= dol if d > 0 else ex <= dol) else 3 if (ex >= eq if d > 0 else ex <= eq) else 2
+            return d, c2.ot, c1.ot, ct, st, i
+    return None
+
+
+def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: dict | None = None) -> dict[str, list[Cdl]]:
     o, h, l, c = (df[k].to_numpy(dtype=float) for k in ("Open", "High", "Low", "Close"))
     ts = df.index
     ks = chaves(ts)
@@ -173,6 +202,26 @@ def rodar_motor(df: pd.DataFrame) -> dict[str, list[Cdl]]:
             else:
                 for j, x in enumerate(arr):
                     track(x, j == 0, hi, lo, cl, t, bear_run, bull_run)
+        # registro de cada CISD (captura viva mais nova do mapa) e de quando tocou alvo / DOL
+        if reg is not None and t >= reg_desde:
+            for m in MAPAS:
+                e = estado(maps[m])
+                if e is None:
+                    continue
+                d, c2t, c1t, ct, st, i_c2 = e
+                # uma linha por captura (mapa, lado, vela C2); se o C2 fez nova extremidade, vale o CISD novo
+                k = (m, d, c2t)
+                r = reg.get(k)
+                if r is None or r["cisd"] != ct:
+                    r = reg[k] = {"mapa": m, "dir": d, "c2": c2t, "c1": c1t, "cisd": ct, "alvo": None, "dol": None,
+                                  "fechada": False}
+                if i_c2 > 0:
+                    r["fechada"] = True  # C2 fechou e a captura continuou valendo
+                r["ultima"] = t
+                if st >= 3 and r["alvo"] is None:
+                    r["alvo"] = t
+                if st >= 4 and r["dol"] is None:
+                    r["dol"] = t
     return maps
 
 
@@ -250,6 +299,30 @@ def arred(v, casas=4):
     return v
 
 
+def dia_pregao(t: pd.Timestamp) -> str:
+    return (t.tz_convert(NY) - pd.Timedelta(hours=CICLO_H) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def placar(registros: list[dict], dias: int = 10) -> dict:
+    por_dia: dict[str, dict] = {}
+    for r in registros:
+        d = por_dia.setdefault(r["dia"], {"dia": r["dia"], "cisd": 0, "alvo": 0, "dol": 0,
+                                          "mapas": {m: [0, 0, 0] for m in MAPAS}, "ativos": {}})
+        d["cisd"] += 1
+        d["alvo"] += r["alvo_t"] is not None
+        d["dol"] += r["dol_t"] is not None
+        pm = d["mapas"][r["mapa"]]
+        pm[0] += 1
+        pm[1] += r["alvo_t"] is not None
+        pm[2] += r["dol_t"] is not None
+        pa = d["ativos"].setdefault(r["ativo"], [0, 0, 0])
+        pa[0] += 1
+        pa[1] += r["alvo_t"] is not None
+        pa[2] += r["dol_t"] is not None
+    lista = sorted(por_dia.values(), key=lambda x: x["dia"], reverse=True)[:dias]
+    return {"dias": lista}
+
+
 # ─────────────────────────── Execução ───────────────────────────
 EV_TXT = {1: "nova captura C2", 2: "CISD", 3: "alvo ✓ (50% C1)", 4: "DOL ✓"}
 
@@ -287,12 +360,23 @@ def main(offline: bool = False):
     saida = {"gerado": agora.isoformat(timespec="seconds"), "mapas": MAPAS, "nomes": NOMES,
              "velas_por_mapa": VELAS, "ciclo_ny": f"{CICLO_H}:00", "cisd_tf": "5m", "ativos": []}
     novos_ev = []
+    registros: list[dict] = []
     for cod, a in ativos.items():
         df = montar_serie(cod, a, novo5.get(a["yahoo"]), h1.get(cod))
         if df is None or len(df) < 50:
             saida["ativos"].append({"cod": cod, "nome": a["nome"], "erro": "sem dados", "mapas": {}})
             continue
-        maps = rodar_motor(df)
+        reg: dict = {}
+        maps = rodar_motor(df, df.index[-1] - pd.Timedelta(days=REG_DIAS), reg)
+        for r in reg.values():
+            # conta só captura com C2 fechada, ou a que ainda está viva agora (C2 em formação)
+            if not r["fechada"] and r["ultima"] != df.index[-1]:
+                continue
+            registros.append({"ativo": cod, "mapa": r["mapa"], "dir": r["dir"], "dia": dia_pregao(r["cisd"]),
+                              "c2_lbl": rotulo(r["c2"], r["mapa"]), "c1_lbl": rotulo(r["c1"], r["mapa"]),
+                              "cisd_t": ny(r["cisd"], "%d/%m %H:%M"), "cisd_iso": r["cisd"].isoformat(),
+                              "alvo_t": ny(r["alvo"], "%d/%m %H:%M") if r["alvo"] is not None else None,
+                              "dol_t": ny(r["dol"], "%d/%m %H:%M") if r["dol"] is not None else None})
         preco = float(df["Close"].iloc[-1])
         linha = {"cod": cod, "nome": a["nome"], "preco": round(preco, 4), "ultima_vela": ny(df.index[-1], "%d/%m %H:%M"),
                  "cisd_1h_ate": None, "mapas": {}}
@@ -314,6 +398,9 @@ def main(offline: bool = False):
         linha["vies"] = {"compra": int(nb), "venda": int(ns)}
         saida["ativos"].append(linha)
     saida["eventos"] = (novos_ev[::-1] + eventos)[:EVENTOS_MAX]
+    saida["placar"] = placar(registros)
+    hoje = saida["placar"]["dias"][0]["dia"] if saida["placar"]["dias"] else None
+    saida["placar"]["hoje"] = sorted([r for r in registros if r["dia"] == hoje], key=lambda r: r["cisd_iso"], reverse=True)
     json.dump(saida, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"crt_monitor: {len(saida['ativos'])} ativos, {len(novos_ev)} eventos novos")
 
