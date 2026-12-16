@@ -132,7 +132,7 @@ def chaves(idx: pd.DatetimeIndex) -> dict[str, np.ndarray]:
     cyc = np.asarray(cyc, dtype=np.int64)
     return {
         "M": np.asarray(dia_neg.year * 100 + dia_neg.month, dtype=np.int64),
-        "W": d0 - np.asarray(dia_neg.dayofweek, dtype=np.int64),
+        "W": d0 - np.asarray(dia_neg.day_of_week, dtype=np.int64),
         "D": d0,
         "12H": d0 * 10 + cyc // 720,
         "7H": d0 * 10 + np.minimum(3, cyc // 420),
@@ -278,7 +278,7 @@ def main(offline: bool = False):
             continue
         maps = rodar_motor(df)
         preco = float(df["Close"].iloc[-1])
-        linha = {"cod": cod, "nome": a["nome"], "preco": preco, "ultima_vela": ny(df.index[-1], "%d/%m %H:%M"),
+        linha = {"cod": cod, "nome": a["nome"], "preco": round(preco, 4), "ultima_vela": ny(df.index[-1], "%d/%m %H:%M"),
                  "cisd_1h_ate": None, "mapas": {}}
         if df.attrs.get("ultima_1h") is not None:
             linha["cisd_1h_ate"] = ny(df.attrs["ultima_1h"], "%d/%m/%Y")
