@@ -1,0 +1,35 @@
+name: Publicar site (Cloudflare)
+
+# Roda sozinho quando alguém muda a página (docs/) no main,
+# e pode ser rodado à mão: Actions → Publicar site (Cloudflare) → Run workflow.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ "docs/**", "tools/publicar_site.sh", ".github/workflows/site_cloudflare.yml" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Criar o projeto no Cloudflare (só na primeira vez)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && { echo "Cloudflare ainda não configurado."; exit 0; }
+          npx --yes wrangler@4 pages project create painel-gex --production-branch=main || echo "Projeto já existe."
+      - name: Publicar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash tools/publicar_site.sh

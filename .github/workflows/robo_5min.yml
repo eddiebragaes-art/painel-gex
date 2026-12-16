@@ -34,6 +34,8 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           git config user.name "painel-gex-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -47,6 +49,7 @@ jobs:
               git commit -q -m "Robô 5 min $(date -u +'%Y-%m-%d %H:%M') UTC"
               for i in 1 2 3; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
             fi
+            bash tools/publicar_site.sh
             # espera até a próxima marca de 5 minutos (+40 s para o Yahoo fechar a vela)
             AGORA=$(date +%s); PROX=$(( (AGORA/300 + 1)*300 + 40 ))
             sleep $(( PROX - AGORA ))
