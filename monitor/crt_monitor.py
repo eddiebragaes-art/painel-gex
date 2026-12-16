@@ -1,0 +1,316 @@
+"""CRT MONITOR do painel: mapa ativo × timeframe (Mensal · Semanal · Diário · 12H · 7H · 6H · 4H).
+
+Porta, em Python, o indicador "TLK CRT MONITOR" (Pine) do Eddie, com a mesma lógica:
+- velas de mapa montadas das velas do gráfico (relógio de NY, ciclo 18:00);
+- captura C2 viva mais nova entre as últimas N velas de cada mapa (C2 varre máx/mín do C1 e fecha de volta);
+- CISD da extremidade de C2 (abertura da sequência contrária, dojis ignorados, como FindCISDLevel);
+  feito no 1º fechamento além do nível; nova extremidade = novo nível;
+- alvo = 50% de C1 · DOL = extremo oposto de C1 (medidos depois do CISD).
+
+Estágios: 1 aguarda CISD · 2 CISD · 3 alvo ✓ · 4 DOL ✓ · 0 sem captura · 9 sem histórico (sinal = direção).
+
+Dados: 5m (arquivo monitor/dados/*_5m.csv.gz + últimos 8 dias do Yahoo). Antes do arquivo de 5m,
+e em buracos dele, entram velas de 1h do Yahoo (cache monitor/dados/*_1h.csv.gz), para o Mensal ter histórico.
+Grava docs/crt_monitor.json (página docs/crt.html). Não é recomendação de investimento.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CFG = json.load(open(os.path.join(RAIZ, "monitor", "config.json"), encoding="utf-8"))
+DADOS = os.path.join(RAIZ, "monitor", "dados")
+SAIDA = os.path.join(RAIZ, "docs", "crt_monitor.json")
+NY = "America/New_York"
+
+MAPAS = ["M", "W", "D", "12H", "7H", "6H", "4H"]
+NOMES = {"M": "Mensal", "W": "Semanal", "D": "Diário", "12H": "12H", "7H": "7H", "6H": "6H", "4H": "4H"}
+INTRA = {"M": False, "W": False, "D": False, "12H": True, "7H": True, "6H": True, "4H": True}
+VELAS = 6          # velas por mapa (igual ao Pine)
+HIST_DIAS = 200    # histórico usado para montar as velas
+CICLO_H = 18       # início do ciclo NY (futuros)
+EVENTOS_MAX = 80
+
+
+# ─────────────────────────── Dados ───────────────────────────
+def ler_csv(p: str) -> pd.DataFrame | None:
+    if not os.path.exists(p):
+        return None
+    df = pd.read_csv(p, index_col=0)
+    df.index = pd.to_datetime(df.index, utc=True)
+    return df[["Open", "High", "Low", "Close"]].dropna()
+
+
+def baixar_yahoo(tickers: list[str], period: str, interval: str) -> dict[str, pd.DataFrame]:
+    import yfinance as yf
+    out: dict[str, pd.DataFrame] = {}
+    agora = pd.Timestamp.now(tz="UTC")
+    passo = pd.Timedelta(interval.replace("m", "min").replace("h", "H").lower())
+    for tk in tickers:
+        try:
+            r = yf.download(tk, period=period, interval=interval, prepost=True, auto_adjust=False,
+                            progress=False, threads=False, multi_level_index=False)
+            df = r[["Open", "High", "Low", "Close"]].dropna()
+            if df.index.tz is None:
+                df.index = df.index.tz_localize("UTC")
+            df.index = df.index.tz_convert("UTC")
+            out[tk] = df[df.index + passo <= agora]  # só velas fechadas
+        except Exception as e:  # noqa: BLE001
+            print("yahoo falhou:", tk, interval, e)
+    return out
+
+
+def montar_serie(cod: str, cfg_at: dict, novo5: pd.DataFrame | None, h1: pd.DataFrame | None) -> pd.DataFrame | None:
+    """5m (arquivo + novo) e, onde não há 5m, velas de 1h."""
+    partes = [x for x in (ler_csv(os.path.join(DADOS, f"{cod}_5m.csv.gz")), novo5) if x is not None and len(x)]
+    m5 = pd.concat(partes) if partes else pd.DataFrame(columns=["Open", "High", "Low", "Close"])
+    m5 = m5[~m5.index.duplicated(keep="last")].sort_index()
+    if h1 is not None and len(h1):
+        cobertas = set(m5.index.floor("h")) if len(m5) else set()
+        h1 = h1[[t not in cobertas for t in h1.index]]
+        if len(m5):
+            h1 = h1[h1.index < m5.index[-1]]
+        m5 = pd.concat([h1, m5]).sort_index()
+    else:
+        h1 = None
+    if m5.empty:
+        return None
+    ini = m5.index[-1] - pd.Timedelta(days=HIST_DIAS + 30)  # +30: sequências de velas antes da janela
+    m5 = m5[m5.index >= ini]
+    m5.attrs["ultima_1h"] = h1.index[-1] if h1 is not None and len(h1) else None
+    m5.attrs["inicio"] = m5.index[0]
+    return m5
+
+
+# ─────────────────────────── Motor (porta do Pine) ───────────────────────────
+class Cdl:
+    __slots__ = ("o", "h", "l", "c", "ot", "part", "lvBu", "ctBu", "exBu", "lvBe", "ctBe", "exBe", "lvBuT", "lvBeT")
+
+    def __init__(self, o, h, l, c, ot, part, bear_run, bull_run):
+        self.o, self.h, self.l, self.c, self.ot, self.part = o, h, l, c, ot, part
+        self.lvBu, self.ctBu, self.exBu = bear_run, None, None
+        self.lvBe, self.ctBe, self.exBe = bull_run, None, None
+
+
+def track(x: Cdl, forming: bool, hi, lo, cl, t, bear_run, bull_run):
+    nl = forming and lo < x.l
+    nh = forming and hi > x.h
+    if forming:
+        x.c = cl
+    if nl:
+        x.l, x.lvBu, x.ctBu, x.exBu = lo, bear_run, None, None
+    elif x.lvBu is not None:
+        if x.ctBu is None:
+            if cl > x.lvBu:
+                x.ctBu = t
+        else:
+            x.exBu = hi if x.exBu is None else max(x.exBu, hi)
+    if nh:
+        x.h, x.lvBe, x.ctBe, x.exBe = hi, bull_run, None, None
+    elif x.lvBe is not None:
+        if x.ctBe is None:
+            if cl < x.lvBe:
+                x.ctBe = t
+        else:
+            x.exBe = lo if x.exBe is None else min(x.exBe, lo)
+
+
+def chaves(idx: pd.DatetimeIndex) -> dict[str, np.ndarray]:
+    t = idx.tz_convert(NY)
+    mins = t.hour * 60 + t.minute
+    cyc = (mins - CICLO_H * 60) % 1440
+    dia_neg = (t - pd.Timedelta(hours=CICLO_H) + pd.Timedelta(days=1)).normalize()  # data do pregão
+    d0 = np.asarray((dia_neg.tz_localize(None) - pd.Timestamp("1970-01-01")).days, dtype=np.int64)
+    cyc = np.asarray(cyc, dtype=np.int64)
+    return {
+        "M": np.asarray(dia_neg.year * 100 + dia_neg.month, dtype=np.int64),
+        "W": d0 - np.asarray(dia_neg.day_of_week, dtype=np.int64),
+        "D": d0,
+        "12H": d0 * 10 + cyc // 720,
+        "7H": d0 * 10 + np.minimum(3, cyc // 420),
+        "6H": d0 * 10 + cyc // 360,
+        "4H": d0 * 10 + cyc // 240,
+    }
+
+
+def rodar_motor(df: pd.DataFrame) -> dict[str, list[Cdl]]:
+    o, h, l, c = (df[k].to_numpy(dtype=float) for k in ("Open", "High", "Low", "Close"))
+    ts = df.index
+    ks = chaves(ts)
+    inicio = ts[-1] - pd.Timedelta(days=HIST_DIAS)
+    i0 = int(ts.searchsorted(inicio))
+    maps = {m: [] for m in MAPAS}
+    mk = {m: None for m in MAPAS}
+    bear_run = bull_run = None
+    last_att = 0
+    for i in range(len(df)):
+        att = 1 if c[i] > o[i] else -1 if c[i] < o[i] else 0
+        if att == -1 and last_att != -1:
+            bear_run = o[i]
+        if att == 1 and last_att != 1:
+            bull_run = o[i]
+        if att != 0:
+            last_att = att
+        if i < i0:
+            continue
+        hi, lo, cl, t = h[i], l[i], c[i], ts[i]
+        for m in MAPAS:
+            arr, key = maps[m], ks[m][i]
+            if key != mk[m] or not arr:
+                for x in arr:
+                    track(x, False, hi, lo, cl, t, bear_run, bull_run)
+                arr.insert(0, Cdl(o[i], hi, lo, cl, t, len(arr) == 0, bear_run, bull_run))
+                del arr[VELAS:]
+                mk[m] = key
+            else:
+                for j, x in enumerate(arr):
+                    track(x, j == 0, hi, lo, cl, t, bear_run, bull_run)
+    return maps
+
+
+def ny(t: pd.Timestamp, fmt: str) -> str:
+    return t.tz_convert(NY).strftime(fmt)
+
+
+def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
+    n = len(a)
+    if n < 2 or a[1].part:
+        return {"cod": 9}
+    r = 0
+    for i in range(n - 1):
+        c2, c1 = a[i], a[i + 1]
+        if c1.part or c2.part:
+            continue
+        be = c2.h > c1.h and c2.c < c1.h
+        bu = c2.l < c1.l and c2.c > c1.l
+        for k in range(i):
+            be = be and a[k].h <= c2.h
+            bu = bu and a[k].l >= c2.l
+        if be or bu:
+            r = (i + 1) * (1 if (bu and not be) else -1 if (be and not bu) else (1 if c2.c >= c2.o else -1))
+            break
+    if r == 0:
+        return {"cod": 0}
+    ix = abs(r) - 1
+    q2, q1 = a[ix], a[ix + 1]
+    bu = r > 0
+    eq = (q1.h + q1.l) / 2
+    dol = q1.h if bu else q1.l
+    ct = q2.ctBu if bu else q2.ctBe
+    ex = q2.exBu if bu else q2.exBe
+    lv = q2.lvBu if bu else q2.lvBe
+    h_eq = ct is not None and ex is not None and (ex >= eq if bu else ex <= eq)
+    h_dl = ct is not None and ex is not None and (ex >= dol if bu else ex <= dol)
+    st = 1 if ct is None else 4 if h_dl else 3 if h_eq else 2
+    fmt = "%d/%m %H:%M" if INTRA[m] else "%d/%m"
+    stop = q2.l if bu else q2.h
+    return {
+        "cod": (1 if bu else -1) * st,
+        "fase": f"C{ix + 2}",
+        "c2_t": ny(q2.ot, fmt), "c1_t": ny(q1.ot, fmt),
+        "c1_h": q1.h, "c1_l": q1.l,
+        "c2_ext": stop,
+        "cisd_nivel": lv, "cisd_t": ny(ct, "%d/%m %H:%M") if ct is not None else None,
+        "alvo": eq, "dol": dol,
+        "alvo_ok": h_eq, "dol_ok": h_dl,
+        "ext_pos": ex,
+        "vela_t": ny(a[0].ot, fmt),
+    }
+
+
+def arred(v, casas=4):
+    if isinstance(v, (bool, np.bool_)):
+        return bool(v)
+    if isinstance(v, (float, np.floating)):
+        return round(float(v), casas)
+    return v
+
+
+# ─────────────────────────── Execução ───────────────────────────
+EV_TXT = {1: "nova captura C2", 2: "CISD", 3: "alvo ✓ (50% C1)", 4: "DOL ✓"}
+
+
+def main(offline: bool = False):
+    ativos = CFG["ativos"]
+    novo5: dict[str, pd.DataFrame] = {}
+    h1: dict[str, pd.DataFrame] = {}
+    if not offline:
+        novo5 = baixar_yahoo([a["yahoo"] for a in ativos.values()], "8d", "5m")
+    for cod, a in ativos.items():
+        p1 = os.path.join(DADOS, f"{cod}_1h.csv.gz")
+        h = ler_csv(p1)
+        velho = h is None or (pd.Timestamp.now(tz="UTC") - h.index[-1]) > pd.Timedelta(days=2)
+        if velho and not offline:
+            got = baixar_yahoo([a["yahoo"]], "300d", "1h").get(a["yahoo"])
+            if got is not None and len(got):
+                h = pd.concat([h, got]) if h is not None else got
+                h = h[~h.index.duplicated(keep="last")].sort_index()
+                h = h[h.index >= h.index[-1] - pd.Timedelta(days=400)]
+                h.round(4).to_csv(p1, compression="gzip")
+        h1[cod] = h
+
+    anterior = {}
+    eventos = []
+    if os.path.exists(SAIDA):
+        try:
+            velho = json.load(open(SAIDA, encoding="utf-8"))
+            anterior = {(x["cod"], m): x["mapas"].get(m, {}).get("cod") for x in velho.get("ativos", []) for m in MAPAS}
+            eventos = velho.get("eventos", [])
+        except Exception:  # noqa: BLE001
+            pass
+
+    agora = datetime.now(timezone.utc)
+    saida = {"gerado": agora.isoformat(timespec="seconds"), "mapas": MAPAS, "nomes": NOMES,
+             "velas_por_mapa": VELAS, "ciclo_ny": f"{CICLO_H}:00", "cisd_tf": "5m", "ativos": []}
+    novos_ev = []
+    for cod, a in ativos.items():
+        df = montar_serie(cod, a, novo5.get(a["yahoo"]), h1.get(cod))
+        if df is None or len(df) < 50:
+            saida["ativos"].append({"cod": cod, "nome": a["nome"], "erro": "sem dados", "mapas": {}})
+            continue
+        maps = rodar_motor(df)
+        preco = float(df["Close"].iloc[-1])
+        linha = {"cod": cod, "nome": a["nome"], "preco": round(preco, 4), "ultima_vela": ny(df.index[-1], "%d/%m %H:%M"),
+                 "cisd_1h_ate": None, "mapas": {}}
+        if df.attrs.get("ultima_1h") is not None:
+            linha["cisd_1h_ate"] = ny(df.attrs["ultima_1h"], "%d/%m/%Y")
+        linha["dados_desde"] = ny(df.attrs["inicio"], "%d/%m/%Y")
+        nb = ns = 0
+        for m in MAPAS:
+            r = {k: arred(v) for k, v in ler_mapa(maps[m], m, preco).items()}
+            linha["mapas"][m] = r
+            cd = r["cod"]
+            if 1 <= abs(cd) <= 3:
+                nb += cd > 0
+                ns += cd < 0
+            pv = anterior.get((cod, m))
+            if pv is not None and cd != pv and cd not in (0, 9) and abs(cd) in EV_TXT:
+                novos_ev.append({"t": agora.isoformat(timespec="seconds"), "ativo": cod, "mapa": m,
+                                 "dir": 1 if cd > 0 else -1, "ev": EV_TXT[abs(cd)], "preco": round(preco, 4)})
+        linha["vies"] = {"compra": int(nb), "venda": int(ns)}
+        saida["ativos"].append(linha)
+    saida["eventos"] = (novos_ev[::-1] + eventos)[:EVENTOS_MAX]
+    json.dump(saida, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"crt_monitor: {len(saida['ativos'])} ativos, {len(novos_ev)} eventos novos")
+
+    if novos_ev and not offline:
+        try:
+            import rodar as R
+            txt = "\n".join(f"{'▲' if e['dir'] > 0 else '▼'} <b>{e['ativo']} {NOMES[e['mapa']]}</b> · {e['ev']} · {e['preco']}"
+                            for e in novos_ev if e["mapa"] in ("M", "W", "D", "12H", "7H"))
+            if txt:
+                R.telegram("◆ CRT MONITOR\n" + txt + "\n<i>Estudo, não recomendação.</i>")
+        except Exception as e:  # noqa: BLE001
+            print("telegram:", e)
+
+
+if __name__ == "__main__":
+    main(offline="--offline" in sys.argv)

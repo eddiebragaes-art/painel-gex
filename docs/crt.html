@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Key · CRT Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Jost:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#040814;--panel:#0b1330;--panel2:#0f1a3d;--ink:#eef1f8;--mut:#7d88a5;--dim:#4d5878;--rule:#1c2848;--rule2:#26355e;
+  --bu:#2196F3;--be:#F23645;--gold:#f6c445;--gold2:#ffe29a;--done:#3a4566}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Jost,system-ui,sans-serif;font-size:14px}
+.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.w{max-width:1320px;margin:0 auto;padding:22px 32px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+h1{font-family:Cinzel,serif;font-size:28px;font-weight:700;margin:0;letter-spacing:.3px}
+h1 em{font-style:normal;color:var(--gold)}
+.stat{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}
+.stat i{width:8px;height:8px;border-radius:50%;background:var(--mut);display:inline-block}
+.stat i.on{background:#3fde85;box-shadow:0 0 0 3px rgba(63,222,133,.18)}
+.stat i.old{background:var(--gold)}
+.ctl{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut)}
+select,button.f{font:inherit;font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--rule2);border-radius:7px;padding:4px 9px;cursor:pointer}
+button.f.on{border-color:var(--gold);color:var(--gold2)}
+body.embed h1{display:none}
+body.embed .w{padding-top:8px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.kp{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 16px}
+.kp span{font-size:12px;color:var(--mut);letter-spacing:.04em}
+.kp b{display:block;font-family:Cinzel,serif;font-size:26px;margin-top:2px}
+.kp small{color:var(--mut);font-size:12px}
+
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.box{background:var(--panel);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.box h3{margin:0;padding:12px 16px;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:10px}
+.box h3 .r{margin-left:auto;letter-spacing:0;text-transform:none;font-weight:500}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:3px;width:100%;min-width:860px;padding:6px}
+th{font-size:11.5px;font-weight:600;letter-spacing:.14em;color:var(--mut);padding:8px 4px;text-transform:uppercase}
+th.h7{color:#fff;background:#2962FF;border-radius:6px}
+th.as{text-align:left;padding-left:12px}
+td{padding:0;height:58px}
+td.as{background:#0a1029;border-radius:8px;padding:6px 12px;min-width:150px}
+td.as b{font-size:16px;letter-spacing:.02em}
+td.as small{display:block;color:var(--mut);font-size:11.5px;line-height:1.2}
+td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
+.c{height:100%;border-radius:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;
+   font-size:13px;line-height:1.25;border:1px solid transparent;transition:transform .08s, box-shadow .08s;position:relative;padding:4px}
+.c:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.c.sel{outline:2px solid var(--gold);outline-offset:1px}
+.c b{font-weight:700;font-size:14px}
+.c small{font-size:11.5px;opacity:.92}
+.c .bar{position:absolute;left:6px;right:6px;bottom:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+.c .bar i{display:block;height:100%;background:#fff}
+.c.s0{background:#0a1029;color:var(--dim)}
+.c.s9{background:#0a1029;color:var(--dim);font-size:12px}
+.c.bu.s1{background:rgba(33,150,243,.13);color:#6fbaf7;border-color:rgba(33,150,243,.35)}
+.c.be.s1{background:rgba(242,54,69,.12);color:#f7808a;border-color:rgba(242,54,69,.35)}
+.c.bu.s2{background:var(--bu);color:#fff}
+.c.be.s2{background:var(--be);color:#fff}
+.c.bu.s3{background:rgba(33,150,243,.62);color:#fff}
+.c.be.s3{background:rgba(242,54,69,.6);color:#fff}
+.c.s4{background:var(--done);color:#aab3cc}
+.c.off{opacity:.18}
+.vb{height:100%;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;min-width:74px}
+.vb.bu{background:var(--bu)}.vb.be{background:var(--be)}.vb.nt{background:#0a1029;color:var(--mut)}
+
+.det{padding:14px 16px}
+.det .hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.det .hd b{font-size:20px}
+.det .tag{font-size:12px;padding:2px 8px;border-radius:999px;font-weight:600}
+.tag.bu{background:rgba(33,150,243,.18);color:#6fbaf7}.tag.be{background:rgba(242,54,69,.16);color:#f7808a}
+.det p{margin:8px 0 0;color:var(--mut);font-size:13px;line-height:1.5}
+.lad{margin-top:10px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px;margin-top:10px}
+.kv span{color:var(--mut);font-family:Jost,sans-serif}
+.kv b{font-weight:500;text-align:right;white-space:nowrap}
+.ok{color:#3fde85}
+.steps{display:flex;gap:4px;margin-top:12px}
+.steps div{flex:1;text-align:center;font-size:11px;padding:6px 2px;border-radius:6px;background:#0a1029;color:var(--dim);border:1px solid var(--rule)}
+.steps div.on{color:#fff;border-color:transparent}
+.steps.bu div.on{background:var(--bu)}.steps.be div.on{background:var(--be)}
+
+.ev{max-height:360px;overflow:auto}
+.ev div{display:grid;grid-template-columns:62px 18px 1fr;gap:6px;padding:8px 16px;border-top:1px solid var(--rule);font-size:13px;align-items:baseline}
+.ev div:first-child{border-top:0}
+.ev time{color:var(--mut);font-size:12px}
+.ev p.vazio{margin:0;padding:12px 16px;color:var(--mut);font-size:13px;line-height:1.5}
+
+.leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;font-size:12.5px;color:var(--mut);align-items:center}
+.leg i{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.aviso{margin-top:14px;font-size:12.5px;color:#cbb77a;border:1px solid #3d3415;background:#15120a;border-radius:10px;padding:9px 14px}
+.nota{color:var(--mut);font-size:12px;margin-top:8px}
+.side{display:grid;gap:16px}
+@media (max-width:1320px){.lay{grid-template-columns:1fr}.side{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+@media (max-width:800px){.side{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.w{padding:16px}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+  <h1>◆ CRT <em>Monitor</em></h1>
+  <div class="stat"><i id="dot"></i><span id="upd">…</span></div>
+  <div class="ctl">
+    <button class="f" id="fCisd" data-pt="Só com CISD" data-es="Solo con CISD">Só com CISD</button>
+    <select id="lang"><option value="pt">PT</option><option value="es">ES</option></select>
+  </div>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="lay">
+  <div>
+    <div class="box">
+      <h3><span data-pt="Mapa ativo × timeframe" data-es="Mapa activo × timeframe">Mapa ativo × timeframe</span><span class="r num" id="meta"></span></h3>
+      <div class="scroll"><table id="tb"></table></div>
+    </div>
+    <div class="leg" id="leg"></div>
+    <div class="aviso" id="aviso"></div>
+  </div>
+  <div class="side">
+    <div class="box"><h3 data-pt="Detalhe do mapa" data-es="Detalle del mapa">Detalhe do mapa</h3><div class="det" id="det"></div></div>
+    <div class="box"><h3><span data-pt="Eventos" data-es="Eventos">Eventos</span><span class="r" id="evn"></span></h3><div class="ev" id="ev"></div></div>
+  </div>
+</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const LANG = (localStorage.lang || ((navigator.language||"pt").toLowerCase().startsWith("es") ? "es" : "pt")) === "es" ? "es" : "pt";
+const L = (pt, es) => LANG === "es" ? es : pt;
+if (new URLSearchParams(location.search).get("embed")) document.body.classList.add("embed");
+$("#lang").value = LANG;
+$("#lang").onchange = e => { localStorage.lang = e.target.value; location.reload(); };
+document.querySelectorAll("[data-pt]").forEach(el => el.textContent = L(el.dataset.pt, el.dataset.es));
+
+const NOME = {M: L("Mensal","Mensual"), W: "Semanal", D: L("Diário","Diario"), "12H": "12H", "7H": "7H", "6H": "6H", "4H": "4H"};
+const NOME_L = {M: L("MENSAL","MENSUAL"), W: "SEMANAL", D: L("DIÁRIO","DIARIO"), "12H": "12H", "7H": "✦ 7H", "6H": "6H", "4H": "4H"};
+const EST = s => [null, L("aguarda CISD","espera CISD"), "CISD", L("alvo ✓","objetivo ✓"), "DOL ✓"][s];
+const fmt = (v, ref) => {
+  if (v == null || isNaN(v)) return "—";
+  const d = Math.abs(ref ?? v) >= 1000 ? 2 : Math.abs(ref ?? v) >= 100 ? 2 : 3;
+  return Number(v).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {minimumFractionDigits: d, maximumFractionDigits: d});
+};
+let DATA = null, SEL = null, SO_CISD = localStorage.crtSoCisd === "1";
+$("#fCisd").classList.toggle("on", SO_CISD);
+$("#fCisd").onclick = () => { SO_CISD = !SO_CISD; localStorage.crtSoCisd = SO_CISD ? "1" : "0"; $("#fCisd").classList.toggle("on", SO_CISD); desenhar(); };
+
+// progresso da perna: do nível do CISD (0) ao DOL (1)
+function prog(m) {
+  if (m.cisd_t == null || m.ext_pos == null) return 0;
+  const a = m.cisd_nivel, b = m.dol;
+  return Math.max(0, Math.min(1, (m.ext_pos - a) / (b - a)));
+}
+
+function celula(cod, mp, m) {
+  const st = Math.abs(m.cod), dir = m.cod > 0 ? "bu" : "be";
+  if (m.cod === 9) return `<div class="c s9" title="${L("histórico insuficiente","histórico insuficiente")}">···</div>`;
+  if (m.cod === 0) return `<div class="c s0" title="${L("sem captura C2 viva","sin captura C2 viva")}">—</div>`;
+  const off = SO_CISD && st === 1 ? " off" : "";
+  const sel = SEL && SEL[0] === cod && SEL[1] === mp ? " sel" : "";
+  const l2 = st === 2 ? `CISD ${m.cisd_t.split(" ")[["M","W","D"].includes(mp) ? 0 : 1]}` : EST(st);
+  const bar = st >= 2 && st < 4 ? `<span class="bar"><i style="width:${Math.round(prog(m) * 100)}%"></i></span>` : "";
+  return `<div class="c ${dir} s${st}${off}${sel}" data-a="${cod}" data-m="${mp}"><b>${m.cod > 0 ? "▲" : "▼"} ${m.fase}</b><small>${l2}</small>${bar}</div>`;
+}
+
+function desenhar() {
+  const D = DATA; if (!D) return;
+  const mapas = D.mapas;
+  let h = `<tr><th class="as">${L("Ativo","Activo")}</th>${mapas.map(m => `<th class="${m === "7H" ? "h7" : ""}">${NOME_L[m]}</th>`).join("")}<th>${L("VIÉS","SESGO")}</th></tr>`;
+  for (const a of D.ativos) {
+    h += `<tr><td class="as"><span class="px num">${a.preco != null ? fmt(a.preco) : ""}</span><b>${a.cod}</b><small>${a.nome.split("·")[0].trim()}</small></td>`;
+    if (a.erro) { h += `<td colspan="${mapas.length + 1}"><div class="c s9">${L("sem dados","sin datos")}</div></td></tr>`; continue; }
+    h += mapas.map(m => `<td>${celula(a.cod, m, a.mapas[m])}</td>`).join("");
+    const b = a.vies.compra, s = a.vies.venda, t = b + s;
+    const vb = b > s ? `<div class="vb bu" title="${L("mapas ativos (sem DOL)","mapas activos (sin DOL)")}">▲ ${b}/${t}</div>` : s > b ? `<div class="vb be">▼ ${s}/${t}</div>` : t ? `<div class="vb nt">= ${b}/${s}</div>` : `<div class="vb nt">—</div>`;
+    h += `<td>${vb}</td></tr>`;
+  }
+  $("#tb").innerHTML = h;
+  document.querySelectorAll(".c[data-a]").forEach(el => el.onclick = () => { SEL = [el.dataset.a, el.dataset.m]; desenhar(); });
+  kpis(); detalhe(); eventos();
+}
+
+function kpis() {
+  let cap = 0, cisd = 0, alvo = 0, bu = 0, be = 0, rs = [];
+  for (const a of DATA.ativos) for (const m of DATA.mapas) {
+    const c = a.mapas?.[m]?.cod; if (!c || c === 9) continue;
+    const s = Math.abs(c);
+    if (s <= 3) { cap++; c > 0 ? bu++ : be++; }
+    if (s === 2) cisd++;
+    if (s === 3) alvo++;
+    if (s === 2 && ["M","W","D","12H","7H"].includes(m)) rs.push(`${a.cod} ${m}`);
+  }
+  const k = (t, v, sub, cor) => `<div class="kp"><span>${t}</span><b style="${cor ? "color:" + cor : ""}">${v}</b><small>${sub}</small></div>`;
+  $("#kpis").innerHTML =
+    k(L("Mapas com captura ativa","Mapas con captura activa"), cap, `<span style="color:#6fbaf7">▲ ${bu}</span> · <span style="color:#f7808a">▼ ${be}</span>`) +
+    k(L("CISD confirmado, rumo ao alvo","CISD confirmado, rumbo al objetivo"), cisd, L("alvo = 50% do C1","objetivo = 50% del C1"), "var(--gold)") +
+    k(L("Alvo feito, rumo ao DOL","Objetivo hecho, rumbo al DOL"), alvo, L("DOL = extremo oposto do C1","DOL = extremo opuesto del C1")) +
+    k(L("CISD em mapa alto (M→7H)","CISD en mapa alto (M→7H)"), rs.length, rs.slice(0, 4).join(" · ") || "—", "var(--gold2)");
+}
+
+function escada(a, m) {
+  // régua vertical: C1 high, 50%, C1 low, extremo C2, CISD, preço
+  const bu = m.cod > 0;
+  const pts = [
+    [m.c1_h, bu ? "DOL · C1 high" : "C1 high", bu ? "#eef1f8" : "#7d88a5", bu],
+    [m.alvo, L("alvo 50% C1","objetivo 50% C1"), "#f6c445", true],
+    [m.c1_l, bu ? "C1 low" : "DOL · C1 low", !bu ? "#eef1f8" : "#7d88a5", !bu],
+    [m.c2_ext, L("extremo C2","extremo C2"), bu ? "#2196F3" : "#F23645", false],
+  ];
+  if (m.cisd_nivel != null) pts.push([m.cisd_nivel, "CISD", "#ffe29a", false]);
+  const vals = pts.map(p => p[0]).concat([a.preco]);
+  const hi = Math.max(...vals), lo = Math.min(...vals), pad = (hi - lo) * .08 || 1;
+  const H = 230, W = 300, y = v => 10 + (hi + pad - v) / (hi - lo + 2 * pad) * (H - 20);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="lad num" font-size="11">`;
+  // corpo do C1
+  s += `<rect x="70" y="${y(m.c1_h)}" width="16" height="${Math.max(2, y(m.c1_l) - y(m.c1_h))}" fill="#1c2848" stroke="#26355e"/>`;
+  s += `<text x="78" y="${H - 2}" fill="#7d88a5" text-anchor="middle">C1</text>`;
+  const c2y1 = y(bu ? m.c1_l : m.c2_ext), c2y2 = y(bu ? m.c2_ext : m.c1_h);
+  s += `<line x1="112" x2="112" y1="${y(bu ? m.c1_h : m.c2_ext)}" y2="${y(bu ? m.c2_ext : m.c1_l)}" stroke="${bu ? "#2196F3" : "#F23645"}" stroke-width="2" stroke-dasharray="3 3"/>`;
+  s += `<text x="112" y="${H - 2}" fill="#7d88a5" text-anchor="middle">C2</text>`;
+  const usados = [];
+  for (const [v, t, cor, forte] of pts) {
+    let yy = y(v); while (usados.some(u => Math.abs(u - yy) < 13)) yy += 13; usados.push(yy);
+    s += `<line x1="62" x2="128" y1="${y(v)}" y2="${y(v)}" stroke="${cor}" stroke-width="${forte ? 1.6 : 1}" ${t === "CISD" ? 'stroke-dasharray="4 3"' : ""}/>`;
+    s += `<text x="136" y="${yy + 4}" fill="${cor}">${t}</text><text x="${W - 4}" y="${yy + 4}" fill="${cor}" text-anchor="end">${fmt(v, a.preco)}</text>`;
+  }
+  const py = y(a.preco);
+  s += `<path d="M 40 ${py} l -10 -6 v 12 z" fill="#fff"/><text x="4" y="${py - 9}" fill="#fff" font-size="10">${L("preço","precio")}</text>`;
+  s += `<line x1="40" x2="128" y1="${py}" y2="${py}" stroke="#fff" stroke-opacity=".5"/>`;
+  return s + "</svg>";
+}
+
+function detalhe() {
+  let a, m, mp;
+  if (SEL) { a = DATA.ativos.find(x => x.cod === SEL[0]); mp = SEL[1]; m = a?.mapas?.[mp]; }
+  if (!m || Math.abs(m.cod) < 1 || m.cod === 9) {
+    // sugestão: primeiro CISD em mapa alto
+    for (const x of DATA.ativos) for (const k of ["M","W","D","12H","7H","6H","4H"]) {
+      const c = x.mapas?.[k]?.cod;
+      if (!m && c && Math.abs(c) === 2) { a = x; m = x.mapas[k]; mp = k; }
+    }
+    if (m) SEL = [a.cod, mp];
+  }
+  if (!m) { $("#det").innerHTML = `<p>${L("Clique numa célula colorida do mapa para ver os preços.","Haz clic en una celda de color del mapa para ver los precios.")}</p>`; return; }
+  const bu = m.cod > 0, st = Math.abs(m.cod), dir = bu ? "bu" : "be";
+  const lado = bu ? L("compra","compra") : L("venda","venta");
+  const dist = a.preco - (bu ? m.dol : m.dol);
+  $("#det").innerHTML = `
+    <div class="hd"><b>${a.cod}</b><span style="color:var(--mut)">${NOME[mp]}</span><span class="tag ${dir}">${bu ? "▲" : "▼"} ${lado} · ${L("vela atual","vela actual")} = ${m.fase}</span></div>
+    <p>${L(`C2 de <b>${m.c2_t}</b> capturou o ${bu ? "low" : "high"} do C1 (${m.c1_t}) e fechou de volta dentro.`,
+           `C2 de <b>${m.c2_t}</b> capturó el ${bu ? "low" : "high"} del C1 (${m.c1_t}) y cerró de vuelta adentro.`)}</p>
+    <div class="steps ${dir}">${[1,2,3,4].map(i => `<div class="${st >= i ? "on" : ""}">${["C2", "CISD", L("alvo","objetivo"), "DOL"][i - 1]}</div>`).join("")}</div>
+    ${escada(a, m)}
+    <div class="kv num">
+      <span>CISD</span><b>${m.cisd_t ? m.cisd_t + " NY" : L("aguardando","esperando")}${m.cisd_nivel != null ? " · " + fmt(m.cisd_nivel, a.preco) : ""}</b>
+      <span>${L("alvo (50% C1)","objetivo (50% C1)")}</span><b class="${m.alvo_ok ? "ok" : ""}">${fmt(m.alvo, a.preco)}${m.alvo_ok ? " ✓" : ""}</b>
+      <span>DOL (C1 ${bu ? "high" : "low"})</span><b class="${m.dol_ok ? "ok" : ""}">${fmt(m.dol, a.preco)}${m.dol_ok ? " ✓" : ""}</b>
+      <span>${L("extremo do C2","extremo del C2")}</span><b>${fmt(m.c2_ext, a.preco)}</b>
+      <span>${L("preço agora","precio ahora")}</span><b>${fmt(a.preco)}</b>
+      <span>${L("falta até o DOL","falta hasta el DOL")}</span><b>${m.dol_ok ? "✓" : fmt(Math.abs(dist), a.preco)}</b>
+    </div>`;
+  document.querySelectorAll(`.c[data-a="${a.cod}"][data-m="${mp}"]`).forEach(el => el.classList.add("sel"));
+}
+
+function eventos() {
+  const ev = DATA.eventos || [];
+  $("#evn").textContent = ev.length ? L(`${ev.length} recentes`,`${ev.length} recientes`) : "";
+  if (!ev.length) { $("#ev").innerHTML = `<p class="vazio">${L("Os eventos aparecem aqui quando um mapa muda de estado: nova captura, CISD, alvo, DOL.","Los eventos aparecen aquí cuando un mapa cambia de estado: nueva captura, CISD, objetivo, DOL.")}</p>`; return; }
+  const hr = t => new Date(t).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {timeZone: "America/New_York", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+  $("#ev").innerHTML = ev.map(e => `<div><time class="num">${hr(e.t)}</time><span style="color:${e.dir > 0 ? "var(--bu)" : "var(--be)"}">${e.dir > 0 ? "▲" : "▼"}</span><span><b>${e.ativo} ${NOME[e.mapa]}</b> · ${e.ev} <span class="num" style="color:var(--mut)">${fmt(e.preco)}</span></span></div>`).join("");
+}
+
+function rodape() {
+  const sw = (bg, t, bd) => `<span><i style="background:${bg};${bd ? "border:1px solid " + bd : ""}"></i>${t}</span>`;
+  $("#leg").innerHTML =
+    sw("rgba(33,150,243,.13)", L("captura C2, aguarda CISD","captura C2, espera CISD"), "rgba(33,150,243,.35)") +
+    sw("#2196F3", L("CISD feito","CISD hecho")) + sw("rgba(33,150,243,.62)", L("alvo ✓ (50% C1)","objetivo ✓ (50% C1)")) +
+    sw("#3a4566", L("DOL ✓ (concluído)","DOL ✓ (concluido)")) + sw("#F23645", L("vermelho = venda","rojo = venta")) +
+    `<span>C<i style="display:none"></i>n = ${L("vela atual do mapa (C2, C3…)","vela actual del mapa (C2, C3…)")}</span><span>— ${L("sem captura viva","sin captura viva")}</span>`;
+  $("#aviso").innerHTML = L(
+    `<b>Estudo, não recomendação de investimento.</b> Mesma lógica do indicador TLK CRT MONITOR: captura C2 viva mais nova entre as últimas ${DATA.velas_por_mapa} velas de cada mapa, CISD medido no ${DATA.cisd_tf} (dojis ignorados), alvo = 50% do C1, DOL = extremo oposto do C1. Velas no relógio de Nova York, ciclo ${DATA.ciclo_ny}. Dados do Yahoo com uns 10–20 min de atraso.`,
+    `<b>Estudio, no recomendación de inversión.</b> Misma lógica del indicador TLK CRT MONITOR: captura C2 viva más nueva entre las últimas ${DATA.velas_por_mapa} velas de cada mapa, CISD medido en ${DATA.cisd_tf} (dojis ignorados), objetivo = 50% del C1, DOL = extremo opuesto del C1. Velas en horario de Nueva York, ciclo ${DATA.ciclo_ny}. Datos de Yahoo con unos 10–20 min de atraso.`);
+}
+
+async function carregar() {
+  try {
+    const r = await fetch("crt_monitor.json?t=" + Date.now(), {cache: "no-store"});
+    DATA = await r.json();
+  } catch (e) { $("#upd").textContent = L("sem dados ainda","sin datos aún"); return; }
+  const min = Math.round((Date.now() - new Date(DATA.gerado)) / 60000);
+  const hora = new Date(DATA.gerado).toLocaleTimeString(LANG === "es" ? "es-ES" : "pt-BR", {hour: "2-digit", minute: "2-digit"});
+  $("#dot").className = min < 20 ? "on" : "old";
+  $("#upd").textContent = min < 20 ? L(`ao vivo · leitura às ${hora}`,`en vivo · lectura a las ${hora}`) : L(`última leitura às ${hora} (mercado parado?)`,`última lectura a las ${hora} (¿mercado parado?)`);
+  $("#meta").textContent = `CISD ${DATA.cisd_tf} · ${L("ciclo","ciclo")} ${DATA.ciclo_ny} NY · ${DATA.velas_por_mapa} ${L("velas por mapa","velas por mapa")}`;
+  rodape(); desenhar();
+}
+carregar();
+setInterval(carregar, 60000);
+</script>
+<script src="modo.js"></script>
+</body>
+</html>
