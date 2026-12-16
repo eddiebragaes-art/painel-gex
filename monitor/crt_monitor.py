@@ -180,6 +180,15 @@ def ny(t: pd.Timestamp, fmt: str) -> str:
     return t.tz_convert(NY).strftime(fmt)
 
 
+def rotulo(t: pd.Timestamp, m: str) -> str:
+    """Nome curto da vela: intradiário = hora de abertura (09h), D/W = data (15/12), M = mês (11/2026)."""
+    if INTRA[m]:
+        return t.tz_convert(NY).floor("h").strftime("%Hh")
+    if m == "M":
+        return (t.tz_convert(NY) + pd.Timedelta(hours=24 - CICLO_H)).strftime("%m/%Y")
+    return (t.tz_convert(NY) + pd.Timedelta(hours=24 - CICLO_H)).strftime("%d/%m")
+
+
 def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
     n = len(a)
     if n < 2 or a[1].part:
@@ -216,6 +225,7 @@ def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
         "cod": (1 if bu else -1) * st,
         "fase": f"C{ix + 2}",
         "c2_t": ny(q2.ot, fmt), "c1_t": ny(q1.ot, fmt),
+        "c2_lbl": rotulo(q2.ot, m), "c1_lbl": rotulo(q1.ot, m),
         "c1_h": q1.h, "c1_l": q1.l,
         "c2_ext": stop,
         "cisd_nivel": lv, "cisd_t": ny(ct, "%d/%m %H:%M") if ct is not None else None,

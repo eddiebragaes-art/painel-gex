@@ -51,8 +51,9 @@ td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
    font-size:13px;line-height:1.25;border:1px solid transparent;transition:transform .08s, box-shadow .08s;position:relative;padding:4px}
 .c:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .c.sel{outline:2px solid var(--gold);outline-offset:1px}
-.c b{font-weight:700;font-size:14px}
-.c small{font-size:11.5px;opacity:.92}
+.c b{font-weight:700;font-size:13px;white-space:nowrap}
+.c small{font-size:11px;opacity:.92;white-space:nowrap}
+.c small em{font-style:normal;opacity:.8}
 .c .bar{position:absolute;left:6px;right:6px;bottom:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
 .c .bar i{display:block;height:100%;background:#fff}
 .c.s0{background:#0a1029;color:var(--dim)}
@@ -85,7 +86,7 @@ td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
 .steps.bu div.on{background:var(--bu)}.steps.be div.on{background:var(--be)}
 
 .ev{max-height:360px;overflow:auto}
-.ev div{display:grid;grid-template-columns:62px 18px 1fr;gap:6px;padding:8px 16px;border-top:1px solid var(--rule);font-size:13px;align-items:baseline}
+.ev div{display:grid;grid-template-columns:84px 14px 1fr;gap:6px;padding:8px 16px;border-top:1px solid var(--rule);font-size:13px;align-items:baseline}
 .ev div:first-child{border-top:0}
 .ev time{color:var(--mut);font-size:12px}
 .ev p.vazio{margin:0;padding:12px 16px;color:var(--mut);font-size:13px;line-height:1.5}
@@ -156,15 +157,37 @@ function prog(m) {
   return Math.max(0, Math.min(1, (m.ext_pos - a) / (b - a)));
 }
 
+const MESES = L("jan fev mar abr mai jun jul ago set out nov dez","ene feb mar abr may jun jul ago sep oct nov dic").split(" ");
+// nome curto da vela: 09h (intradiário), 16/12 (D/W), nov (M)
+function lbl(v, mp) {
+  if (!v) return "";
+  if (mp === "M") { const [mm] = v.split("/"); return MESES[+mm - 1]; }
+  return v;
+}
+function vela(v, mp) {
+  if (mp === "M") return L(`vela de ${lbl(v, mp)}`, `vela de ${lbl(v, mp)}`);
+  if (mp === "W") return L(`semana de ${v}`, `semana del ${v}`);
+  if (mp === "D") return L(`vela de ${v}`, `vela del ${v}`);
+  return L(`vela das ${v}`, `vela de las ${v}`);
+}
+function vtxt(m, mp) {
+  const bu = m.cod > 0, ext = bu ? "low" : "high";
+  return L(`C2 = <b>${vela(m.c2_lbl, mp)}</b>: capturou o ${ext} do C1 = <b>${vela(m.c1_lbl, mp)}</b> e fechou de volta dentro.`,
+           `C2 = <b>${vela(m.c2_lbl, mp)}</b>: capturó el ${ext} del C1 = <b>${vela(m.c1_lbl, mp)}</b> y cerró de vuelta adentro.`)
+    + (m.fase !== "C2" ? L(` Vela atual: ${m.fase}.`, ` Vela actual: ${m.fase}.`) : L(" A C2 é a vela atual.", " La C2 es la vela actual."));
+}
+
 function celula(cod, mp, m) {
   const st = Math.abs(m.cod), dir = m.cod > 0 ? "bu" : "be";
   if (m.cod === 9) return `<div class="c s9" title="${L("histórico insuficiente","histórico insuficiente")}">···</div>`;
   if (m.cod === 0) return `<div class="c s0" title="${L("sem captura C2 viva","sin captura C2 viva")}">—</div>`;
   const off = SO_CISD && st === 1 ? " off" : "";
   const sel = SEL && SEL[0] === cod && SEL[1] === mp ? " sel" : "";
-  const l2 = st === 2 ? `CISD ${m.cisd_t.split(" ")[["M","W","D"].includes(mp) ? 0 : 1]}` : EST(st);
+  const l2 = st === 2 ? `CISD ${m.cisd_t.split(" ")[["M","W","D"].includes(mp) ? 0 : 1]}` : st === 1 ? (m.fase !== "C2" ? L("aguarda","espera") : EST(st)) : EST(st);
   const bar = st >= 2 && st < 4 ? `<span class="bar"><i style="width:${Math.round(prog(m) * 100)}%"></i></span>` : "";
-  return `<div class="c ${dir} s${st}${off}${sel}" data-a="${cod}" data-m="${mp}"><b>${m.cod > 0 ? "▲" : "▼"} ${m.fase}</b><small>${l2}</small>${bar}</div>`;
+  const agora = m.fase !== "C2" ? `<em title="${L("vela atual","vela actual")}">${m.fase}</em> · ` : "";
+  const tip = vtxt(m, mp);
+  return `<div class="c ${dir} s${st}${off}${sel}" data-a="${cod}" data-m="${mp}" title="${tip.replace(/<[^>]+>/g, "")}"><b>${m.cod > 0 ? "▲" : "▼"} C2 · ${lbl(m.c2_lbl, mp)}</b><small>${agora}${l2}</small>${bar}</div>`;
 }
 
 function desenhar() {
@@ -251,8 +274,7 @@ function detalhe() {
   const dist = a.preco - (bu ? m.dol : m.dol);
   $("#det").innerHTML = `
     <div class="hd"><b>${a.cod}</b><span style="color:var(--mut)">${NOME[mp]}</span><span class="tag ${dir}">${bu ? "▲" : "▼"} ${lado} · ${L("vela atual","vela actual")} = ${m.fase}</span></div>
-    <p>${L(`C2 de <b>${m.c2_t}</b> capturou o ${bu ? "low" : "high"} do C1 (${m.c1_t}) e fechou de volta dentro.`,
-           `C2 de <b>${m.c2_t}</b> capturó el ${bu ? "low" : "high"} del C1 (${m.c1_t}) y cerró de vuelta adentro.`)}</p>
+    <p>${vtxt(m, mp)} <span class="num" style="font-size:12px">(${L("abertura","apertura")} C2 ${m.c2_t} · C1 ${m.c1_t} NY)</span></p>
     <div class="steps ${dir}">${[1,2,3,4].map(i => `<div class="${st >= i ? "on" : ""}">${["C2", "CISD", L("alvo","objetivo"), "DOL"][i - 1]}</div>`).join("")}</div>
     ${escada(a, m)}
     <div class="kv num">
@@ -280,7 +302,7 @@ function rodape() {
     sw("rgba(33,150,243,.13)", L("captura C2, aguarda CISD","captura C2, espera CISD"), "rgba(33,150,243,.35)") +
     sw("#2196F3", L("CISD feito","CISD hecho")) + sw("rgba(33,150,243,.62)", L("alvo ✓ (50% C1)","objetivo ✓ (50% C1)")) +
     sw("#3a4566", L("DOL ✓ (concluído)","DOL ✓ (concluido)")) + sw("#F23645", L("vermelho = venda","rojo = venta")) +
-    `<span>C<i style="display:none"></i>n = ${L("vela atual do mapa (C2, C3…)","vela actual del mapa (C2, C3…)")}</span><span>— ${L("sem captura viva","sin captura viva")}</span>`;
+    `<span>${L("C2 · 09h = a vela das 9h capturou a anterior (C1) · C3 · alvo ✓ = o mapa já está na vela seguinte (C3)","C2 · 09h = la vela de las 9h capturó la anterior (C1) · C3 · objetivo ✓ = el mapa ya está en la vela siguiente (C3)")}</span><span>— ${L("sem captura viva","sin captura viva")}</span>`;
   $("#aviso").innerHTML = L(
     `<b>Estudo, não recomendação de investimento.</b> Mesma lógica do indicador TLK CRT MONITOR: captura C2 viva mais nova entre as últimas ${DATA.velas_por_mapa} velas de cada mapa, CISD medido no ${DATA.cisd_tf} (dojis ignorados), alvo = 50% do C1, DOL = extremo oposto do C1. Velas no relógio de Nova York, ciclo ${DATA.ciclo_ny}. Dados do Yahoo com uns 10–20 min de atraso.`,
     `<b>Estudio, no recomendación de inversión.</b> Misma lógica del indicador TLK CRT MONITOR: captura C2 viva más nueva entre las últimas ${DATA.velas_por_mapa} velas de cada mapa, CISD medido en ${DATA.cisd_tf} (dojis ignorados), objetivo = 50% del C1, DOL = extremo opuesto del C1. Velas en horario de Nueva York, ciclo ${DATA.ciclo_ny}. Datos de Yahoo con unos 10–20 min de atraso.`);
