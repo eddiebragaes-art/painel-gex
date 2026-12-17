@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-17T07:10:42+00:00",
+ "gerado": "2026-12-17T07:15:42+00:00",
  "fonte": "Yahoo Finance (atraso ~10 min)",
  "tf": "5m",
  "mapa_principal": "4H",
@@ -8,8 +8,8 @@
   {
    "cod": "ES",
    "nome": "S&P 500 · ES / MES",
-   "preco": 7076.5,
-   "ultima_vela": "2026-12-17 02:00",
+   "preco": 7076.75,
+   "ultima_vela": "2026-12-17 02:05",
    "gex": {
     "cw": 7065.06,
     "gf": 6814.78,
@@ -116,12 +116,16 @@
       "alvo": 7029.25,
       "c2_ext": 7089.75,
       "cisd_nivel": 7075.75,
-      "cisd_t": null,
+      "cisd_t": "2026-12-17 02:00",
       "alvo_ok": false,
       "smt": false,
       "viva": true,
-      "ote": null,
-      "ote_tocou": false
+      "ote": [
+       7084.43,
+       7085.62,
+       7086.81
+      ],
+      "ote_tocou": true
      }
     },
     {
@@ -284,12 +288,16 @@
      "alvo": 7029.25,
      "c2_ext": 7089.75,
      "cisd_nivel": 7075.75,
-     "cisd_t": null,
+     "cisd_t": "2026-12-17 02:00",
      "alvo_ok": false,
      "smt": false,
      "viva": true,
-     "ote": null,
-     "ote_tocou": false
+     "ote": [
+      7084.43,
+      7085.62,
+      7086.81
+     ],
+     "ote_tocou": true
     },
     {
      "tf": "1H",
@@ -388,19 +396,23 @@
     }
    ],
    "narrativa": {
-    "vies": null,
+    "vies": "venda",
     "pontos": {
-     "venda": 1.5,
+     "venda": 3.0,
      "compra": 0.0
     },
     "pt": [
-     "**Viés:** sem direção clara. As capturas dos tempos maiores estão divididas ou sem CISD.",
-     "**Plano:** esperar uma vela de 4H capturar a anterior (Londres, London Laos ou Nova York) e confirmar com CISD de 5m.",
+     "**Viés de venda:** 7H C2 de venda + CISD · preço acima da Call Wall (7065.06): venda só se perder a Call Wall (venda CRT).",
+     "**Atrapalha:** nada relevante contra nos tempos menores.",
+     "**Plano:** esperar o preço voltar até o nível do CISD 7H (7075.75), falhar e dar **CISD de 5m de venda**. Stop acima do extremo do C2 7H (7089.75). Alvo 1: mínima do C1 (7029.25), depois Put Wall (6964.95).",
+     "**Invalida:** passar do extremo do C2 7H (7089.75).",
      "Sem CISD de 5m na zona, fico de fora."
     ],
     "es": [
-     "**Sesgo:** sin dirección clara. Las capturas de los tiempos mayores están divididas o sin CISD.",
-     "**Plan:** esperar que una vela de 4H capture la anterior (Londres, London Laos o Nueva York) y confirme con CISD de 5m.",
+     "**Sesgo de venta:** 7H C2 de venta + CISD · precio arriba de la Call Wall (7065.06): venta solo si pierde la Call Wall (venta CRT).",
+     "**Molesta:** nada relevante en contra en los tiempos menores.",
+     "**Plan:** esperar que el precio vuelva hasta el nivel del CISD 7H (7075.75), falle y dé **CISD de 5m de venta**. Stop arriba del extremo del C2 7H (7089.75). Objetivo 1: mínimo del C1 (7029.25), después Put Wall (6964.95).",
+     "**Invalida:** superar el extremo del C2 7H (7089.75).",
      "Sin CISD de 5m en la zona, me quedo fuera."
     ]
    }
@@ -408,8 +420,8 @@
   {
    "cod": "NQ",
    "nome": "Nasdaq · NQ / MNQ",
-   "preco": 26830.75,
-   "ultima_vela": "2026-12-17 02:00",
+   "preco": 26829.25,
+   "ultima_vela": "2026-12-17 02:05",
    "gex": {
     "cw": 26932.85,
     "gf": 25880.79,
@@ -425,7 +437,7 @@
    },
    "poc": {
     "poc": 26595.02,
-    "vah": 26766.45,
+    "vah": 26769.65,
     "val": 26519.72,
     "desde": "2026-12-16 18:00",
     "abertura": 26564.0,
@@ -435,7 +447,21 @@
    "mapas": [
     {
      "tf": "1H",
-     "cap": null
+     "cap": {
+      "tf": "1H",
+      "lado": "compra",
+      "c2_t": "2026-12-17 02:00",
+      "varrido": 26825.25,
+      "alvo": 26885.0,
+      "c2_ext": 26821.0,
+      "cisd_nivel": 26870.75,
+      "cisd_t": null,
+      "alvo_ok": false,
+      "smt": true,
+      "viva": true,
+      "ote": null,
+      "ote_tocou": false
+     }
     },
     {
      "tf": "90m",
@@ -636,6 +662,21 @@
    ],
    "eventos": [
     {
+     "tf": "1H",
+     "lado": "compra",
+     "c2_t": "2026-12-17 02:00",
+     "varrido": 26825.25,
+     "alvo": 26885.0,
+     "c2_ext": 26821.0,
+     "cisd_nivel": 26870.75,
+     "cisd_t": null,
+     "alvo_ok": false,
+     "smt": true,
+     "viva": true,
+     "ote": null,
+     "ote_tocou": false
+    },
+    {
      "tf": "7H",
      "lado": "venda",
      "c2_t": "2026-12-17 01:00",
@@ -735,7 +776,7 @@
     "vies": "venda",
     "pontos": {
      "venda": 3.0,
-     "compra": 0.0
+     "compra": 0.5
     },
     "pt": [
      "**Viés de venda:** 7H C2 de venda + CISD · preço acima da Gamma Flip (25880.79): regime calmo, faixa entre as walls.",
@@ -756,8 +797,8 @@
   {
    "cod": "YM",
    "nome": "Dow Jones · YM / MYM",
-   "preco": 48434.0,
-   "ultima_vela": "2026-12-17 02:00",
+   "preco": 48417.0,
+   "ultima_vela": "2026-12-17 02:05",
    "gex": {
     "cw": 47843.32,
     "gf": 47343.76,
@@ -781,8 +822,8 @@
    },
    "poc": {
     "poc": 48388.08,
-    "vah": 48467.17,
-    "val": 48369.67,
+    "vah": 48469.33,
+    "val": 48371.83,
     "desde": "2026-12-16 18:00",
     "abertura": 48347.0,
     "volume": true
@@ -1160,8 +1201,8 @@
   {
    "cod": "RTY",
    "nome": "Russell 2000 · RTY / M2K",
-   "preco": 2632.9,
-   "ultima_vela": "2026-12-17 02:00",
+   "preco": 2632.2,
+   "ultima_vela": "2026-12-17 02:05",
    "gex": {
     "cw": 2628.67,
     "gf": 2548.05,
@@ -1185,7 +1226,7 @@
    "poc": {
     "poc": 2631.59,
     "vah": 2634.37,
-    "val": 2627.97,
+    "val": 2628.07,
     "desde": "2026-12-16 18:00",
     "abertura": 2626.8,
     "volume": true
@@ -1224,12 +1265,16 @@
       "alvo": 2628.60009765625,
       "c2_ext": 2635.5,
       "cisd_nivel": 2632.699951171875,
-      "cisd_t": null,
+      "cisd_t": "2026-12-17 02:00",
       "alvo_ok": false,
       "smt": true,
       "viva": true,
-      "ote": null,
-      "ote_tocou": false
+      "ote": [
+       2635.23,
+       2635.29,
+       2635.35
+      ],
+      "ote_tocou": true
      }
     },
     {
@@ -1416,12 +1461,16 @@
      "alvo": 2628.60009765625,
      "c2_ext": 2635.5,
      "cisd_nivel": 2632.699951171875,
-     "cisd_t": null,
+     "cisd_t": "2026-12-17 02:00",
      "alvo_ok": false,
      "smt": true,
      "viva": true,
-     "ote": null,
-     "ote_tocou": false
+     "ote": [
+      2635.23,
+      2635.29,
+      2635.35
+     ],
+     "ote_tocou": true
     },
     {
      "tf": "1H",
@@ -1560,18 +1609,18 @@
    "narrativa": {
     "vies": "venda",
     "pontos": {
-     "venda": 5.5,
+     "venda": 6.0,
      "compra": 0.0
     },
     "pt": [
-     "**Viés de venda:** 7H C2 de venda + CISD · 4H C2 de venda + CISD · 90m C2 de venda (sem CISD) · preço acima da Call Wall (2628.67): venda só se perder a Call Wall (venda CRT).",
+     "**Viés de venda:** 7H C2 de venda + CISD · 4H C2 de venda + CISD · 90m C2 de venda + CISD · preço acima da Call Wall (2628.67): venda só se perder a Call Wall (venda CRT).",
      "**Atrapalha:** nada relevante contra nos tempos menores.",
      "**Plano:** esperar o preço voltar até o nível do CISD 7H (2631.00), falhar e dar **CISD de 5m de venda**. Stop acima do extremo do C2 7H (2637.00). Alvo 1: mínima do C1 (2621.00), depois Put Wall (2598.44).",
      "**Invalida:** passar do extremo do C2 7H (2637.00).",
      "Sem CISD de 5m na zona, fico de fora."
     ],
     "es": [
-     "**Sesgo de venta:** 7H C2 de venta + CISD · 4H C2 de venta + CISD · 90m C2 de venta (sin CISD) · precio arriba de la Call Wall (2628.67): venta solo si pierde la Call Wall (venta CRT).",
+     "**Sesgo de venta:** 7H C2 de venta + CISD · 4H C2 de venta + CISD · 90m C2 de venta + CISD · precio arriba de la Call Wall (2628.67): venta solo si pierde la Call Wall (venta CRT).",
      "**Molesta:** nada relevante en contra en los tiempos menores.",
      "**Plan:** esperar que el precio vuelva hasta el nivel del CISD 7H (2631.00), falle y dé **CISD de 5m de venta**. Stop arriba del extremo del C2 7H (2637.00). Objetivo 1: mínimo del C1 (2621.00), después Put Wall (2598.44).",
      "**Invalida:** superar el extremo del C2 7H (2637.00).",
@@ -1582,8 +1631,8 @@
   {
    "cod": "GC",
    "nome": "Ouro · GC / MGC",
-   "preco": 3699.0,
-   "ultima_vela": "2026-12-17 02:00",
+   "preco": 3701.3,
+   "ultima_vela": "2026-12-17 02:05",
    "gex": {
     "cw": 3660.37,
     "gf": 3563.47,
@@ -2025,8 +2074,8 @@
   {
    "cod": "SI",
    "nome": "Prata · SI / SIL",
-   "preco": 43.31,
-   "ultima_vela": "2026-12-17 02:00",
+   "preco": 43.38,
+   "ultima_vela": "2026-12-17 02:05",
    "gex": {
     "cw": 41.47,
     "gf": 40.38,
@@ -2451,8 +2500,8 @@
   {
    "cod": "CL",
    "nome": "Petróleo · CL / MCL",
-   "preco": 79.89,
-   "ultima_vela": "2026-12-17 02:00",
+   "preco": 79.79,
+   "ultima_vela": "2026-12-17 02:05",
    "gex": {
     "cw": 76.46,
     "gf": 74.62,
@@ -2505,18 +2554,22 @@
      "tf": "90m",
      "cap": {
       "tf": "90m",
-      "lado": "compra",
-      "c2_t": "2026-12-17 01:30",
-      "varrido": 79.8499984741211,
-      "alvo": 80.05999755859375,
-      "c2_ext": 79.5999984741211,
-      "cisd_nivel": 80.0199966430664,
-      "cisd_t": null,
-      "alvo_ok": false,
+      "lado": "venda",
+      "c2_t": "2026-12-17 00:00",
+      "varrido": 79.9800033569336,
+      "alvo": 79.7699966430664,
+      "c2_ext": 80.05999755859375,
+      "cisd_nivel": 79.94000244140625,
+      "cisd_t": "2026-12-17 01:30",
+      "alvo_ok": true,
       "smt": false,
       "viva": true,
-      "ote": null,
-      "ote_tocou": false
+      "ote": [
+       80.01,
+       80.02,
+       80.03
+      ],
+      "ote_tocou": true
      }
     },
     {
@@ -2696,21 +2749,6 @@
    ],
    "eventos": [
     {
-     "tf": "90m",
-     "lado": "compra",
-     "c2_t": "2026-12-17 01:30",
-     "varrido": 79.8499984741211,
-     "alvo": 80.05999755859375,
-     "c2_ext": 79.5999984741211,
-     "cisd_nivel": 80.0199966430664,
-     "cisd_t": null,
-     "alvo_ok": false,
-     "smt": false,
-     "viva": true,
-     "ote": null,
-     "ote_tocou": false
-    },
-    {
      "tf": "1H",
      "lado": "venda",
      "c2_t": "2026-12-17 01:00",
@@ -2810,7 +2848,7 @@
     "vies": "venda",
     "pontos": {
      "venda": 3.0,
-     "compra": 0.5
+     "compra": 0.0
     },
     "pt": [
      "**Viés de venda:** 7H C2 de venda + CISD · preço acima da Call Wall (76.46): venda só se perder a Call Wall (venda CRT).",
@@ -2831,8 +2869,8 @@
   {
    "cod": "BTC",
    "nome": "Bitcoin · BTC",
-   "preco": 45077.63,
-   "ultima_vela": "2026-12-17 02:05",
+   "preco": 45066.71,
+   "ultima_vela": "2026-12-17 02:10",
    "gex": {
     "cw": 43544.54,
     "gf": 41836.91,
@@ -3252,8 +3290,8 @@
   {
    "cod": "ETH",
    "nome": "Ethereum · ETH",
-   "preco": 1404.76,
-   "ultima_vela": "2026-12-17 02:05",
+   "preco": 1404.72,
+   "ultima_vela": "2026-12-17 02:10",
    "gex": {
     "cw": 1338.46,
     "gf": 1316.87,
@@ -3272,7 +3310,7 @@
     ]
    },
    "poc": {
-    "poc": 1392.32,
+    "poc": 1404.13,
     "vah": 1406.25,
     "val": 1377.44,
     "desde": "2026-12-16 18:00",
@@ -3436,7 +3474,7 @@
      {
       "chave": "zona",
       "ok": false,
-      "txt": "Zona Key 🔑 1346.44–1350.48 viva, preço fora",
+      "txt": "Sem Zona Key de compra viva",
       "extra": false
      },
      {
@@ -3501,7 +3539,7 @@
      "lado": "compra",
      "de": 1346.44,
      "ate": 1350.48,
-     "viva": true,
+     "viva": false,
      "dentro": false,
      "toques": 1,
      "nasceu": "2026-12-16 16:50",
