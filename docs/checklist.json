@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-19T13:35:41+00:00",
+ "gerado": "2026-12-19T13:40:41+00:00",
  "fonte": "Yahoo Finance (atraso ~10 min)",
  "tf": "5m",
  "mapa_principal": "4H",
@@ -2516,8 +2516,8 @@
   {
    "cod": "BTC",
    "nome": "Bitcoin · BTC",
-   "preco": 47154.09,
-   "ultima_vela": "2026-12-19 08:30",
+   "preco": 47195.61,
+   "ultima_vela": "2026-12-19 08:35",
    "gex": {
     "cw": 43949.46,
     "gf": 42259.1,
@@ -2960,8 +2960,8 @@
   {
    "cod": "ETH",
    "nome": "Ethereum · ETH",
-   "preco": 1558.14,
-   "ultima_vela": "2026-12-19 08:30",
+   "preco": 1558.72,
+   "ultima_vela": "2026-12-19 08:35",
    "gex": {
     "cw": 1418.61,
     "gf": 1376.27,
@@ -2977,7 +2977,7 @@
    "poc": {
     "poc": 1561.29,
     "vah": 1571.66,
-    "val": 1552.18,
+    "val": 1552.8,
     "desde": "2026-12-18 18:00",
     "abertura": 1519.16,
     "volume": true
@@ -3010,22 +3010,18 @@
      "tf": "90m",
      "cap": {
       "tf": "90m",
-      "lado": "venda",
-      "c2_t": "2026-12-19 06:00",
-      "varrido": 1568.699951171875,
-      "alvo": 1559.3599853515625,
-      "c2_ext": 1571.8900146484375,
-      "cisd_nivel": 1563.6500244140625,
-      "cisd_t": "2026-12-19 06:55",
-      "alvo_ok": true,
+      "lado": "compra",
+      "c2_t": "2026-12-19 07:30",
+      "varrido": 1558.1700439453125,
+      "alvo": 1571.8900146484375,
+      "c2_ext": 1552.4100341796875,
+      "cisd_nivel": 1562.8900146484375,
+      "cisd_t": null,
+      "alvo_ok": false,
       "smt": false,
       "viva": true,
-      "ote": [
-       1569.16,
-       1569.77,
-       1570.38
-      ],
-      "ote_tocou": true
+      "ote": null,
+      "ote_tocou": false
      }
     },
     {
@@ -3079,9 +3075,9 @@
    ],
    "venda": {
     "lado": "venda",
-    "pontos": 5,
+    "pontos": 4,
     "total": 5,
-    "estado": "pronto",
+    "estado": "armando",
     "itens": [
      {
       "chave": "captura",
@@ -3109,8 +3105,8 @@
      },
      {
       "chave": "zona",
-      "ok": true,
-      "txt": "Preço na Zona Key 🔑 1559.36–1565.96",
+      "ok": false,
+      "txt": "Zona Key 🔑 1559.36–1565.96 viva, preço fora",
       "extra": false
      },
      {
@@ -3217,7 +3213,7 @@
      "de": 1559.36,
      "ate": 1565.96,
      "viva": true,
-     "dentro": true,
+     "dentro": false,
      "toques": 1,
      "nasceu": "2026-12-19 06:00",
      "entrada": "2026-12-19 07:45"
@@ -3241,6 +3237,21 @@
       1562.46,
       1563.27
      ],
+     "ote_tocou": false
+    },
+    {
+     "tf": "90m",
+     "lado": "compra",
+     "c2_t": "2026-12-19 07:30",
+     "varrido": 1558.1700439453125,
+     "alvo": 1571.8900146484375,
+     "c2_ext": 1552.4100341796875,
+     "cisd_nivel": 1562.8900146484375,
+     "cisd_t": null,
+     "alvo_ok": false,
+     "smt": false,
+     "viva": true,
+     "ote": null,
      "ote_tocou": false
     },
     {
@@ -3274,25 +3285,6 @@
       1569.16,
       1569.77,
       1570.38
-     ],
-     "ote_tocou": true
-    },
-    {
-     "tf": "90m",
-     "lado": "compra",
-     "c2_t": "2026-12-19 04:30",
-     "varrido": 1559.5400390625,
-     "alvo": 1588.0,
-     "c2_ext": 1559.3599853515625,
-     "cisd_nivel": 1565.9000244140625,
-     "cisd_t": "2026-12-19 05:55",
-     "alvo_ok": false,
-     "smt": false,
-     "viva": false,
-     "ote": [
-      1564.12,
-      1563.06,
-      1561.99
      ],
      "ote_tocou": true
     },
@@ -3373,7 +3365,7 @@
     "vies": "venda",
     "pontos": {
      "venda": 6.0,
-     "compra": 0.0
+     "compra": 0.5
     },
     "pt": [
      "**Viés de venda:** 7H C2 de venda + CISD · 4H C2 de venda + CISD · 1H C2 de venda + CISD · preço acima da Call Wall (1418.61): venda só se perder a Call Wall (venda CRT).",
