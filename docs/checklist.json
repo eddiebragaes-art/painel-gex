@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-20T08:15:41+00:00",
+ "gerado": "2026-12-20T08:20:41+00:00",
  "fonte": "Yahoo Finance (atraso ~10 min)",
  "tf": "5m",
  "mapa_principal": "4H",
@@ -2564,8 +2564,8 @@
   {
    "cod": "BTC",
    "nome": "Bitcoin · BTC",
-   "preco": 46631.68,
-   "ultima_vela": "2026-12-20 03:10",
+   "preco": 46531.88,
+   "ultima_vela": "2026-12-20 03:15",
    "gex": {
     "cw": 43949.46,
     "gf": 42259.1,
@@ -2588,22 +2588,18 @@
      "tf": "1H",
      "cap": {
       "tf": "1H",
-      "lado": "compra",
-      "c2_t": "2026-12-20 02:00",
-      "varrido": 46439.73046875,
-      "alvo": 46664.26953125,
-      "c2_ext": 46381.140625,
-      "cisd_nivel": 46617.76953125,
-      "cisd_t": "2026-12-20 03:10",
+      "lado": "venda",
+      "c2_t": "2026-12-20 03:00",
+      "varrido": 46580.19921875,
+      "alvo": 46381.140625,
+      "c2_ext": 46631.6796875,
+      "cisd_nivel": 46494.48828125,
+      "cisd_t": null,
       "alvo_ok": false,
       "smt": false,
       "viva": true,
-      "ote": [
-       46426.65,
-       46416.47,
-       46406.29
-      ],
-      "ote_tocou": true
+      "ote": null,
+      "ote_tocou": false
      }
     },
     {
@@ -2836,6 +2832,21 @@
    "eventos": [
     {
      "tf": "1H",
+     "lado": "venda",
+     "c2_t": "2026-12-20 03:00",
+     "varrido": 46580.19921875,
+     "alvo": 46381.140625,
+     "c2_ext": 46631.6796875,
+     "cisd_nivel": 46494.48828125,
+     "cisd_t": null,
+     "alvo_ok": false,
+     "smt": false,
+     "viva": true,
+     "ote": null,
+     "ote_tocou": false
+    },
+    {
+     "tf": "1H",
      "lado": "compra",
      "c2_t": "2026-12-20 02:00",
      "varrido": 46439.73046875,
@@ -2850,25 +2861,6 @@
       46426.65,
       46416.47,
       46406.29
-     ],
-     "ote_tocou": true
-    },
-    {
-     "tf": "1H",
-     "lado": "compra",
-     "c2_t": "2026-12-20 00:00",
-     "varrido": 46341.140625,
-     "alvo": 46489.03125,
-     "c2_ext": 46260.1484375,
-     "cisd_nivel": 46390.26953125,
-     "cisd_t": "2026-12-20 00:50",
-     "alvo_ok": true,
-     "smt": false,
-     "viva": true,
-     "ote": [
-      46302.11,
-      46292.72,
-      46283.34
      ],
      "ote_tocou": true
     },
@@ -2948,19 +2940,19 @@
    "narrativa": {
     "vies": "venda",
     "pontos": {
-     "venda": 3.0,
-     "compra": 1.0
+     "venda": 3.5,
+     "compra": 0.0
     },
     "pt": [
-     "**Viés de venda:** 7H C2 de venda + CISD · preço acima da Call Wall (43949.46): venda só se perder a Call Wall (venda CRT).",
-     "**Atrapalha:** CISD contra no 1H. Pode ser só uma correção antes de seguir o viés.",
+     "**Viés de venda:** 7H C2 de venda + CISD · 1H C2 de venda (sem CISD) · preço acima da Call Wall (43949.46): venda só se perder a Call Wall (venda CRT).",
+     "**Atrapalha:** nada relevante contra nos tempos menores.",
      "**Plano:** esperar o preço voltar até o nível do CISD 7H (47286.00), falhar e dar **CISD de 5m de venda**. Stop acima do extremo do C2 7H (47419.08). Alvo 1: mínima do C1 (45563.78), depois Call Wall (43949.46).",
      "**Invalida:** passar do extremo do C2 7H (47419.08).",
      "Sem CISD de 5m na zona, fico de fora."
     ],
     "es": [
-     "**Sesgo de venta:** 7H C2 de venta + CISD · precio arriba de la Call Wall (43949.46): venta solo si pierde la Call Wall (venta CRT).",
-     "**Molesta:** CISD en contra en 1H. Puede ser solo una corrección antes de seguir el sesgo.",
+     "**Sesgo de venta:** 7H C2 de venta + CISD · 1H C2 de venta (sin CISD) · precio arriba de la Call Wall (43949.46): venta solo si pierde la Call Wall (venta CRT).",
+     "**Molesta:** nada relevante en contra en los tiempos menores.",
      "**Plan:** esperar que el precio vuelva hasta el nivel del CISD 7H (47286.00), falle y dé **CISD de 5m de venta**. Stop arriba del extremo del C2 7H (47419.08). Objetivo 1: mínimo del C1 (45563.78), después Call Wall (43949.46).",
      "**Invalida:** superar el extremo del C2 7H (47419.08).",
      "Sin CISD de 5m en la zona, me quedo fuera."
@@ -2970,8 +2962,8 @@
   {
    "cod": "ETH",
    "nome": "Ethereum · ETH",
-   "preco": 1552.59,
-   "ultima_vela": "2026-12-20 03:10",
+   "preco": 1548.69,
+   "ultima_vela": "2026-12-20 03:15",
    "gex": {
     "cw": 1418.61,
     "gf": 1376.27,
@@ -2994,22 +2986,18 @@
      "tf": "1H",
      "cap": {
       "tf": "1H",
-      "lado": "compra",
-      "c2_t": "2026-12-20 02:00",
-      "varrido": 1544.7900390625,
-      "alvo": 1553.97998046875,
-      "c2_ext": 1541.489990234375,
-      "cisd_nivel": 1552.260009765625,
-      "cisd_t": "2026-12-20 03:10",
+      "lado": "venda",
+      "c2_t": "2026-12-20 03:00",
+      "varrido": 1551.8299560546875,
+      "alvo": 1541.489990234375,
+      "c2_ext": 1552.6099853515625,
+      "cisd_nivel": 1549.8699951171875,
+      "cisd_t": null,
       "alvo_ok": false,
       "smt": false,
       "viva": true,
-      "ote": [
-       1543.4,
-       1542.97,
-       1542.54
-      ],
-      "ote_tocou": true
+      "ote": null,
+      "ote_tocou": false
      }
     },
     {
@@ -3242,6 +3230,21 @@
    "eventos": [
     {
      "tf": "1H",
+     "lado": "venda",
+     "c2_t": "2026-12-20 03:00",
+     "varrido": 1551.8299560546875,
+     "alvo": 1541.489990234375,
+     "c2_ext": 1552.6099853515625,
+     "cisd_nivel": 1549.8699951171875,
+     "cisd_t": null,
+     "alvo_ok": false,
+     "smt": false,
+     "viva": true,
+     "ote": null,
+     "ote_tocou": false
+    },
+    {
+     "tf": "1H",
      "lado": "compra",
      "c2_t": "2026-12-20 02:00",
      "varrido": 1544.7900390625,
@@ -3256,25 +3259,6 @@
       1543.4,
       1542.97,
       1542.54
-     ],
-     "ote_tocou": true
-    },
-    {
-     "tf": "1H",
-     "lado": "venda",
-     "c2_t": "2026-12-20 01:00",
-     "varrido": 1546.7099609375,
-     "alvo": 1537.9599609375,
-     "c2_ext": 1553.97998046875,
-     "cisd_nivel": 1549.4000244140625,
-     "cisd_t": "2026-12-20 01:50",
-     "alvo_ok": false,
-     "smt": false,
-     "viva": true,
-     "ote": [
-      1552.24,
-      1552.63,
-      1553.02
      ],
      "ote_tocou": true
     },
@@ -3358,8 +3342,8 @@
    "narrativa": {
     "vies": null,
     "pontos": {
-     "venda": 0.0,
-     "compra": 1.0
+     "venda": 0.5,
+     "compra": 0.0
     },
     "pt": [
      "**Viés:** sem direção clara. As capturas dos tempos maiores estão divididas ou sem CISD.",
