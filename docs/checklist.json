@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-20T14:05:42+00:00",
+ "gerado": "2026-12-20T14:10:41+00:00",
  "fonte": "Yahoo Finance (atraso ~10 min)",
  "tf": "5m",
  "mapa_principal": "4H",
@@ -2526,8 +2526,8 @@
   {
    "cod": "BTC",
    "nome": "Bitcoin · BTC",
-   "preco": 46535.21,
-   "ultima_vela": "2026-12-20 09:00",
+   "preco": 46486.3,
+   "ultima_vela": "2026-12-20 09:05",
    "gex": {
     "cw": 43949.46,
     "gf": 42259.1,
@@ -2538,7 +2538,7 @@
    },
    "poc": {
     "poc": 46354.41,
-    "vah": 46834.96,
+    "vah": 46813.37,
     "val": 46197.83,
     "desde": "2026-12-19 18:00",
     "abertura": 47140.07,
@@ -2903,8 +2903,8 @@
   {
    "cod": "ETH",
    "nome": "Ethereum · ETH",
-   "preco": 1539.36,
-   "ultima_vela": "2026-12-20 09:00",
+   "preco": 1539.25,
+   "ultima_vela": "2026-12-20 09:05",
    "gex": {
     "cw": 1418.61,
     "gf": 1376.27,
@@ -2915,8 +2915,8 @@
    },
    "poc": {
     "poc": 1550.81,
-    "vah": 1562.82,
-    "val": 1540.68,
+    "vah": 1561.88,
+    "val": 1534.09,
     "desde": "2026-12-19 18:00",
     "abertura": 1561.74,
     "volume": true
@@ -2942,7 +2942,7 @@
       "c2_ext": 1578.8399658203125,
       "cisd_nivel": 1553.699951171875,
       "cisd_t": "2026-12-20 09:00",
-      "alvo_ok": false,
+      "alvo_ok": true,
       "smt": false,
       "viva": true,
       "ote": [
@@ -2964,7 +2964,7 @@
       "c2_ext": 1578.8399658203125,
       "cisd_nivel": 1553.699951171875,
       "cisd_t": "2026-12-20 09:00",
-      "alvo_ok": false,
+      "alvo_ok": true,
       "smt": false,
       "viva": true,
       "ote": [
@@ -2982,9 +2982,9 @@
    ],
    "venda": {
     "lado": "venda",
-    "pontos": 3,
+    "pontos": 2,
     "total": 5,
-    "estado": "armando",
+    "estado": "alvo",
     "itens": [
      {
       "chave": "captura",
@@ -3000,8 +3000,8 @@
      },
      {
       "chave": "alinhamento",
-      "ok": true,
-      "txt": "Alinhado com 7H",
+      "ok": false,
+      "txt": "Sem captura de venda no 7H / D",
       "extra": false
      },
      {
@@ -3030,7 +3030,7 @@
      }
     ],
     "alvo": 1541.49,
-    "alvo_ok": false,
+    "alvo_ok": true,
     "c2": "2026-12-20 06:00"
    },
    "compra": {
@@ -3146,7 +3146,7 @@
      "c2_ext": 1578.8399658203125,
      "cisd_nivel": 1553.699951171875,
      "cisd_t": "2026-12-20 09:00",
-     "alvo_ok": false,
+     "alvo_ok": true,
      "smt": false,
      "viva": true,
      "ote": [
@@ -3203,7 +3203,7 @@
      "c2_ext": 1578.8399658203125,
      "cisd_nivel": 1553.699951171875,
      "cisd_t": "2026-12-20 09:00",
-     "alvo_ok": false,
+     "alvo_ok": true,
      "smt": false,
      "viva": true,
      "ote": [
@@ -3272,23 +3272,19 @@
     }
    ],
    "narrativa": {
-    "vies": "venda",
+    "vies": null,
     "pontos": {
-     "venda": 5.0,
+     "venda": 0.0,
      "compra": 0.0
     },
     "pt": [
-     "**Viés de venda:** 7H C2 de venda + CISD · 4H C2 de venda + CISD · preço acima da Call Wall (1418.61): venda só se perder a Call Wall (venda CRT).",
-     "**Atrapalha:** nada relevante contra nos tempos menores.",
-     "**Plano:** esperar o preço voltar até a Zona Key 1562.87–1573.39, falhar e dar **CISD de 5m de venda**. Stop acima do extremo do C2 7H (1578.84). Alvo 1: mínima do C1 (1541.49), depois Put Wall (1439.79).",
-     "**Invalida:** passar do extremo do C2 7H (1578.84).",
+     "**Viés:** sem direção clara. As capturas dos tempos maiores estão divididas ou sem CISD.",
+     "**Plano:** esperar uma vela de 4H capturar a anterior (Londres, London Laos ou Nova York) e confirmar com CISD de 5m.",
      "Sem CISD de 5m na zona, fico de fora."
     ],
     "es": [
-     "**Sesgo de venta:** 7H C2 de venta + CISD · 4H C2 de venta + CISD · precio arriba de la Call Wall (1418.61): venta solo si pierde la Call Wall (venta CRT).",
-     "**Molesta:** nada relevante en contra en los tiempos menores.",
-     "**Plan:** esperar que el precio vuelva hasta la Zona Key 1562.87–1573.39, falle y dé **CISD de 5m de venta**. Stop arriba del extremo del C2 7H (1578.84). Objetivo 1: mínimo del C1 (1541.49), después Put Wall (1439.79).",
-     "**Invalida:** superar el extremo del C2 7H (1578.84).",
+     "**Sesgo:** sin dirección clara. Las capturas de los tiempos mayores están divididas o sin CISD.",
+     "**Plan:** esperar que una vela de 4H capture la anterior (Londres, London Laos o Nueva York) y confirme con CISD de 5m.",
      "Sin CISD de 5m en la zona, me quedo fuera."
     ]
    }
