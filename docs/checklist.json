@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-20T04:50:41+00:00",
+ "gerado": "2026-12-20T04:55:41+00:00",
  "fonte": "Yahoo Finance (atraso ~10 min)",
  "tf": "5m",
  "mapa_principal": "4H",
@@ -2554,8 +2554,8 @@
   {
    "cod": "BTC",
    "nome": "Bitcoin · BTC",
-   "preco": 46443.1,
-   "ultima_vela": "2026-12-19 23:45",
+   "preco": 46369.48,
+   "ultima_vela": "2026-12-19 23:50",
    "gex": {
     "cw": 43949.46,
     "gf": 42259.1,
@@ -2904,8 +2904,8 @@
   {
    "cod": "ETH",
    "nome": "Ethereum · ETH",
-   "preco": 1547.9,
-   "ultima_vela": "2026-12-19 23:45",
+   "preco": 1541.31,
+   "ultima_vela": "2026-12-19 23:50",
    "gex": {
     "cw": 1418.61,
     "gf": 1376.27,
@@ -2968,17 +2968,21 @@
      "tf": "4H",
      "cap": {
       "tf": "4H",
-      "lado": "compra",
-      "c2_t": "2026-12-19 22:00",
-      "varrido": 1546.4599609375,
-      "alvo": 1568.4000244140625,
-      "c2_ext": 1534.77001953125,
-      "cisd_nivel": 1549.1800537109375,
-      "cisd_t": null,
-      "alvo_ok": false,
-      "smt": false,
+      "lado": "venda",
+      "c2_t": "2026-12-19 18:00",
+      "varrido": 1565.06005859375,
+      "alvo": 1539.719970703125,
+      "c2_ext": 1568.4000244140625,
+      "cisd_nivel": 1562.0699462890625,
+      "cisd_t": "2026-12-19 21:00",
+      "alvo_ok": true,
+      "smt": true,
       "viva": true,
-      "ote": null,
+      "ote": [
+       1555.62,
+       1558.48,
+       1561.34
+      ],
       "ote_tocou": false
      }
     },
@@ -3011,20 +3015,20 @@
    ],
    "venda": {
     "lado": "venda",
-    "pontos": 0,
+    "pontos": 2,
     "total": 5,
-    "estado": "aguardando",
+    "estado": "alvo",
     "itens": [
      {
       "chave": "captura",
-      "ok": false,
-      "txt": "4H: nenhuma vela capturou a máxima da anterior",
+      "ok": true,
+      "txt": "4H Abertura (18:00) capturou a máxima da vela Nova York tarde (14:00): 1565.06",
       "extra": false
      },
      {
       "chave": "cisd",
-      "ok": false,
-      "txt": "CISD 5m: aguarda captura",
+      "ok": true,
+      "txt": "CISD 5m às 21:00 (nível 1562.07)",
       "extra": false
      },
      {
@@ -3044,28 +3048,40 @@
       "ok": false,
       "txt": "Zona Key 🔑 1561.54–1564.92 viva, preço fora",
       "extra": false
+     },
+     {
+      "chave": "smt",
+      "ok": true,
+      "txt": "SMT com BTC",
+      "extra": true
+     },
+     {
+      "chave": "ote",
+      "ok": false,
+      "txt": "OTE 62-79%: 1555.62 a 1561.34 (70,5% = 1558.48) · aguardando volta",
+      "extra": true
      }
     ],
-    "alvo": null,
-    "alvo_ok": false,
-    "c2": null
+    "alvo": 1539.72,
+    "alvo_ok": true,
+    "c2": "2026-12-19 18:00"
    },
    "compra": {
     "lado": "compra",
-    "pontos": 1,
+    "pontos": 0,
     "total": 5,
     "estado": "aguardando",
     "itens": [
      {
       "chave": "captura",
-      "ok": true,
-      "txt": "4H Ásia (22:00) ★ capturou a mínima da vela Abertura (18:00): 1546.46",
+      "ok": false,
+      "txt": "4H: nenhuma vela capturou a mínima da anterior",
       "extra": false
      },
      {
       "chave": "cisd",
       "ok": false,
-      "txt": "Aguarda CISD 5m: fechar acima de 1549.18",
+      "txt": "CISD 5m: aguarda captura",
       "extra": false
      },
      {
@@ -3085,17 +3101,11 @@
       "ok": false,
       "txt": "Sem Zona Key de compra viva",
       "extra": false
-     },
-     {
-      "chave": "smt",
-      "ok": false,
-      "txt": "Sem SMT com BTC",
-      "extra": true
      }
     ],
-    "alvo": 1568.4,
+    "alvo": null,
     "alvo_ok": false,
-    "c2": "2026-12-19 22:00"
+    "c2": null
    },
    "zonas": [
     {
@@ -3166,21 +3176,6 @@
      "c2_t": "2026-12-19 22:00",
      "varrido": 1546.4599609375,
      "alvo": 1562.0,
-     "c2_ext": 1534.77001953125,
-     "cisd_nivel": 1549.1800537109375,
-     "cisd_t": null,
-     "alvo_ok": false,
-     "smt": false,
-     "viva": true,
-     "ote": null,
-     "ote_tocou": false
-    },
-    {
-     "tf": "4H",
-     "lado": "compra",
-     "c2_t": "2026-12-19 22:00",
-     "varrido": 1546.4599609375,
-     "alvo": 1568.4000244140625,
      "c2_ext": 1534.77001953125,
      "cisd_nivel": 1549.1800537109375,
      "cisd_t": null,
@@ -3309,7 +3304,7 @@
     "vies": null,
     "pontos": {
      "venda": 0.0,
-     "compra": 1.5
+     "compra": 0.5
     },
     "pt": [
      "**Viés:** sem direção clara. As capturas dos tempos maiores estão divididas ou sem CISD.",
