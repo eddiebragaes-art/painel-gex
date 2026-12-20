@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-20T06:50:41+00:00",
+ "gerado": "2026-12-20T06:56:27+00:00",
  "fonte": "Yahoo Finance (atraso ~10 min)",
  "tf": "5m",
  "mapa_principal": "4H",
@@ -2564,8 +2564,8 @@
   {
    "cod": "BTC",
    "nome": "Bitcoin · BTC",
-   "preco": 46573.82,
-   "ultima_vela": "2026-12-20 01:45",
+   "preco": 46521.28,
+   "ultima_vela": "2026-12-20 01:50",
    "gex": {
     "cw": 43949.46,
     "gf": 42259.1,
@@ -2632,18 +2632,22 @@
      "tf": "4H",
      "cap": {
       "tf": "4H",
-      "lado": "compra",
-      "c2_t": "2026-12-19 22:00",
-      "varrido": 46565.8984375,
-      "alvo": 47172.98046875,
-      "c2_ext": 46175.87109375,
-      "cisd_nivel": 46630.30859375,
-      "cisd_t": null,
-      "alvo_ok": false,
-      "smt": false,
+      "lado": "venda",
+      "c2_t": "2026-12-19 10:00",
+      "varrido": 47367.76171875,
+      "alvo": 47006.16015625,
+      "c2_ext": 47417.23046875,
+      "cisd_nivel": 47267.7109375,
+      "cisd_t": "2026-12-19 10:55",
+      "alvo_ok": true,
+      "smt": true,
       "viva": true,
-      "ote": null,
-      "ote_tocou": false
+      "ote": [
+       47385.24,
+       47392.39,
+       47399.55
+      ],
+      "ote_tocou": true
      }
     },
     {
@@ -2675,20 +2679,20 @@
    ],
    "venda": {
     "lado": "venda",
-    "pontos": 1,
+    "pontos": 3,
     "total": 5,
-    "estado": "aguardando",
+    "estado": "alvo",
     "itens": [
      {
       "chave": "captura",
-      "ok": false,
-      "txt": "4H: nenhuma vela capturou a máxima da anterior",
+      "ok": true,
+      "txt": "4H Nova York (10:00) ★ capturou a máxima da vela London Laos (06:00): 47367.76",
       "extra": false
      },
      {
       "chave": "cisd",
-      "ok": false,
-      "txt": "CISD 5m: aguarda captura",
+      "ok": true,
+      "txt": "CISD 5m às 10:55 (nível 47267.71)",
       "extra": false
      },
      {
@@ -2708,28 +2712,40 @@
       "ok": false,
       "txt": "Sem Zona Key de venda viva",
       "extra": false
+     },
+     {
+      "chave": "smt",
+      "ok": true,
+      "txt": "SMT com ETH",
+      "extra": true
+     },
+     {
+      "chave": "ote",
+      "ok": true,
+      "txt": "OTE 62-79%: 47385.24 a 47399.55 (70,5% = 47392.39) · já voltou à zona",
+      "extra": true
      }
     ],
-    "alvo": null,
-    "alvo_ok": false,
-    "c2": null
+    "alvo": 47006.16,
+    "alvo_ok": true,
+    "c2": "2026-12-19 10:00"
    },
    "compra": {
     "lado": "compra",
-    "pontos": 1,
+    "pontos": 0,
     "total": 5,
     "estado": "aguardando",
     "itens": [
      {
       "chave": "captura",
-      "ok": true,
-      "txt": "4H Ásia (22:00) ★ capturou a mínima da vela Abertura (18:00): 46565.90",
+      "ok": false,
+      "txt": "4H: nenhuma vela capturou a mínima da anterior",
       "extra": false
      },
      {
       "chave": "cisd",
       "ok": false,
-      "txt": "Aguarda CISD 5m: fechar acima de 46630.31",
+      "txt": "CISD 5m: aguarda captura",
       "extra": false
      },
      {
@@ -2749,17 +2765,11 @@
       "ok": false,
       "txt": "Sem Zona Key de compra viva",
       "extra": false
-     },
-     {
-      "chave": "smt",
-      "ok": false,
-      "txt": "Sem SMT com ETH",
-      "extra": true
      }
     ],
-    "alvo": 47172.98,
+    "alvo": null,
     "alvo_ok": false,
-    "c2": "2026-12-19 22:00"
+    "c2": null
    },
    "zonas": [
     {
@@ -2864,21 +2874,6 @@
     },
     {
      "tf": "4H",
-     "lado": "compra",
-     "c2_t": "2026-12-19 22:00",
-     "varrido": 46565.8984375,
-     "alvo": 47172.98046875,
-     "c2_ext": 46175.87109375,
-     "cisd_nivel": 46630.30859375,
-     "cisd_t": null,
-     "alvo_ok": false,
-     "smt": false,
-     "viva": true,
-     "ote": null,
-     "ote_tocou": false
-    },
-    {
-     "tf": "4H",
      "lado": "venda",
      "c2_t": "2026-12-19 10:00",
      "varrido": 47367.76171875,
@@ -2935,7 +2930,7 @@
     "vies": "venda",
     "pontos": {
      "venda": 3.0,
-     "compra": 1.0
+     "compra": 0.0
     },
     "pt": [
      "**Viés de venda:** 7H C2 de venda + CISD · preço acima da Call Wall (43949.46): venda só se perder a Call Wall (venda CRT).",
@@ -2956,8 +2951,8 @@
   {
    "cod": "ETH",
    "nome": "Ethereum · ETH",
-   "preco": 1549.64,
-   "ultima_vela": "2026-12-20 01:45",
+   "preco": 1547.15,
+   "ultima_vela": "2026-12-20 01:50",
    "gex": {
     "cw": 1418.61,
     "gf": 1376.27,
