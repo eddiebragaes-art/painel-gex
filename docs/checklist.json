@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-21T02:35:42+00:00",
+ "gerado": "2026-12-21T02:40:41+00:00",
  "fonte": "Yahoo Finance (atraso ~10 min)",
  "tf": "5m",
  "mapa_principal": "4H",
@@ -8,8 +8,8 @@
   {
    "cod": "ES",
    "nome": "S&P 500 · ES / MES",
-   "preco": 7375.0,
-   "ultima_vela": "2026-12-20 21:25",
+   "preco": 7375.25,
+   "ultima_vela": "2026-12-20 21:30",
    "gex": {
     "cw": 7276.88,
     "gf": 7096.75,
@@ -379,8 +379,8 @@
   {
    "cod": "NQ",
    "nome": "Nasdaq · NQ / MNQ",
-   "preco": 28170.25,
-   "ultima_vela": "2026-12-20 21:25",
+   "preco": 28152.25,
+   "ultima_vela": "2026-12-20 21:30",
    "gex": {
     "cw": 27599.26,
     "gf": 27393.3,
@@ -425,44 +425,44 @@
      "tf": "4H",
      "cap": {
       "tf": "4H",
-      "lado": "compra",
+      "lado": "venda",
       "c2_t": "2026-12-20 18:10",
-      "varrido": 28024.0,
-      "alvo": 28153.25,
-      "c2_ext": 27988.75,
-      "cisd_nivel": 28077.0,
-      "cisd_t": "2026-12-20 21:00",
+      "varrido": 28153.25,
+      "alvo": 28024.0,
+      "c2_ext": 28204.5,
+      "cisd_nivel": 28111.25,
+      "cisd_t": "2026-12-20 19:50",
       "alvo_ok": true,
       "smt": false,
       "viva": true,
       "ote": [
-       28065.6,
-       28048.41,
-       28031.22
+       28186.54,
+       28190.56,
+       28194.58
       ],
-      "ote_tocou": false
+      "ote_tocou": true
      }
     },
     {
      "tf": "7H",
      "cap": {
       "tf": "7H",
-      "lado": "compra",
+      "lado": "venda",
       "c2_t": "2026-12-20 18:10",
-      "varrido": 28024.0,
-      "alvo": 28153.25,
-      "c2_ext": 27988.75,
-      "cisd_nivel": 28077.0,
-      "cisd_t": "2026-12-20 21:00",
+      "varrido": 28153.25,
+      "alvo": 28024.0,
+      "c2_ext": 28204.5,
+      "cisd_nivel": 28111.25,
+      "cisd_t": "2026-12-20 19:50",
       "alvo_ok": true,
       "smt": false,
       "viva": true,
       "ote": [
-       28065.6,
-       28048.41,
-       28031.22
+       28186.54,
+       28190.56,
+       28194.58
       ],
-      "ote_tocou": false
+      "ote_tocou": true
      }
     },
     {
@@ -472,20 +472,20 @@
    ],
    "venda": {
     "lado": "venda",
-    "pontos": 0,
+    "pontos": 2,
     "total": 5,
-    "estado": "aguardando",
+    "estado": "alvo",
     "itens": [
      {
       "chave": "captura",
-      "ok": false,
-      "txt": "4H: nenhuma vela capturou a máxima da anterior",
+      "ok": true,
+      "txt": "4H 18:10 (18:10) capturou a máxima da vela 14:10 (14:10): 28153.25",
       "extra": false
      },
      {
       "chave": "cisd",
-      "ok": false,
-      "txt": "CISD 5m: aguarda captura",
+      "ok": true,
+      "txt": "CISD 5m às 19:50 (nível 28111.25)",
       "extra": false
      },
      {
@@ -505,28 +505,40 @@
       "ok": false,
       "txt": "Sem Zona Key de venda viva",
       "extra": false
+     },
+     {
+      "chave": "smt",
+      "ok": false,
+      "txt": "Sem SMT com ES",
+      "extra": true
+     },
+     {
+      "chave": "ote",
+      "ok": true,
+      "txt": "OTE 62-79%: 28186.54 a 28194.58 (70,5% = 28190.56) · já voltou à zona",
+      "extra": true
      }
     ],
-    "alvo": null,
-    "alvo_ok": false,
-    "c2": null
+    "alvo": 28024.0,
+    "alvo_ok": true,
+    "c2": "2026-12-20 18:10"
    },
    "compra": {
     "lado": "compra",
-    "pontos": 2,
+    "pontos": 0,
     "total": 5,
-    "estado": "alvo",
+    "estado": "aguardando",
     "itens": [
      {
       "chave": "captura",
-      "ok": true,
-      "txt": "4H 18:10 (18:10) capturou a mínima da vela 14:10 (14:10): 28024.00",
+      "ok": false,
+      "txt": "4H: nenhuma vela capturou a mínima da anterior",
       "extra": false
      },
      {
       "chave": "cisd",
-      "ok": true,
-      "txt": "CISD 5m às 21:00 (nível 28077.00)",
+      "ok": false,
+      "txt": "CISD 5m: aguarda captura",
       "extra": false
      },
      {
@@ -546,23 +558,11 @@
       "ok": false,
       "txt": "Sem Zona Key de compra viva",
       "extra": false
-     },
-     {
-      "chave": "smt",
-      "ok": false,
-      "txt": "Sem SMT com ES",
-      "extra": true
-     },
-     {
-      "chave": "ote",
-      "ok": false,
-      "txt": "OTE 62-79%: 28031.22 a 28065.60 (70,5% = 28048.41) · aguardando volta",
-      "extra": true
      }
     ],
-    "alvo": 28153.25,
-    "alvo_ok": true,
-    "c2": "2026-12-20 18:10"
+    "alvo": null,
+    "alvo_ok": false,
+    "c2": null
    },
    "zonas": [
     {
@@ -614,41 +614,41 @@
     },
     {
      "tf": "4H",
-     "lado": "compra",
+     "lado": "venda",
      "c2_t": "2026-12-20 18:10",
-     "varrido": 28024.0,
-     "alvo": 28153.25,
-     "c2_ext": 27988.75,
-     "cisd_nivel": 28077.0,
-     "cisd_t": "2026-12-20 21:00",
+     "varrido": 28153.25,
+     "alvo": 28024.0,
+     "c2_ext": 28204.5,
+     "cisd_nivel": 28111.25,
+     "cisd_t": "2026-12-20 19:50",
      "alvo_ok": true,
      "smt": false,
      "viva": true,
      "ote": [
-      28065.6,
-      28048.41,
-      28031.22
+      28186.54,
+      28190.56,
+      28194.58
      ],
-     "ote_tocou": false
+     "ote_tocou": true
     },
     {
      "tf": "7H",
-     "lado": "compra",
+     "lado": "venda",
      "c2_t": "2026-12-20 18:10",
-     "varrido": 28024.0,
-     "alvo": 28153.25,
-     "c2_ext": 27988.75,
-     "cisd_nivel": 28077.0,
-     "cisd_t": "2026-12-20 21:00",
+     "varrido": 28153.25,
+     "alvo": 28024.0,
+     "c2_ext": 28204.5,
+     "cisd_nivel": 28111.25,
+     "cisd_t": "2026-12-20 19:50",
      "alvo_ok": true,
      "smt": false,
      "viva": true,
      "ote": [
-      28065.6,
-      28048.41,
-      28031.22
+      28186.54,
+      28190.56,
+      28194.58
      ],
-     "ote_tocou": false
+     "ote_tocou": true
     },
     {
      "tf": "1H",
@@ -691,8 +691,8 @@
   {
    "cod": "YM",
    "nome": "Dow Jones · YM / MYM",
-   "preco": 49962.0,
-   "ultima_vela": "2026-12-20 21:25",
+   "preco": 49976.0,
+   "ultima_vela": "2026-12-20 21:30",
    "gex": {
     "cw": 49295.28,
     "gf": 48196.39,
@@ -706,7 +706,7 @@
    },
    "poc": {
     "poc": 49960.55,
-    "vah": 50047.81,
+    "vah": 50046.32,
     "val": 49924.0,
     "desde": "2026-12-20 18:10",
     "abertura": 50003.0,
@@ -1061,8 +1061,8 @@
   {
    "cod": "RTY",
    "nome": "Russell 2000 · RTY / M2K",
-   "preco": 2706.0,
-   "ultima_vela": "2026-12-20 21:25",
+   "preco": 2706.3,
+   "ultima_vela": "2026-12-20 21:30",
    "gex": {
     "cw": 2689.8,
     "gf": 2629.37,
@@ -1476,8 +1476,8 @@
   {
    "cod": "GC",
    "nome": "Ouro · GC / MGC",
-   "preco": 3676.5,
-   "ultima_vela": "2026-12-20 21:25",
+   "preco": 3672.9,
+   "ultima_vela": "2026-12-20 21:30",
    "gex": {
     "cw": 3665.13,
     "gf": 3568.11,
@@ -1487,9 +1487,9 @@
     "toques_pw": []
    },
    "poc": {
-    "poc": 3689.68,
-    "vah": 3702.38,
-    "val": 3683.92,
+    "poc": 3689.65,
+    "vah": 3703.07,
+    "val": 3683.95,
     "desde": "2026-12-20 18:10",
     "abertura": 3677.9,
     "volume": true
@@ -1511,9 +1511,9 @@
       "smt": false,
       "viva": true,
       "ote": [
-       3695.8,
-       3698.53,
-       3701.26
+       3693.94,
+       3697.09,
+       3700.23
       ],
       "ote_tocou": false
      }
@@ -1533,9 +1533,9 @@
       "smt": false,
       "viva": true,
       "ote": [
-       3695.8,
-       3698.53,
-       3701.26
+       3693.94,
+       3697.09,
+       3700.23
       ],
       "ote_tocou": false
      }
@@ -1555,9 +1555,9 @@
       "smt": false,
       "viva": true,
       "ote": [
-       3695.8,
-       3698.53,
-       3701.26
+       3693.94,
+       3697.09,
+       3700.23
       ],
       "ote_tocou": false
      }
@@ -1577,9 +1577,9 @@
       "smt": false,
       "viva": true,
       "ote": [
-       3695.8,
-       3698.53,
-       3701.26
+       3693.94,
+       3697.09,
+       3700.23
       ],
       "ote_tocou": false
      }
@@ -1634,7 +1634,7 @@
      {
       "chave": "ote",
       "ok": false,
-      "txt": "OTE 62-79%: 3695.80 a 3701.26 (70,5% = 3698.53) · aguardando volta",
+      "txt": "OTE 62-79%: 3693.94 a 3700.23 (70,5% = 3697.09) · aguardando volta",
       "extra": true
      }
     ],
@@ -1759,9 +1759,9 @@
      "smt": false,
      "viva": true,
      "ote": [
-      3695.8,
-      3698.53,
-      3701.26
+      3693.94,
+      3697.09,
+      3700.23
      ],
      "ote_tocou": false
     },
@@ -1778,9 +1778,9 @@
      "smt": false,
      "viva": true,
      "ote": [
-      3695.8,
-      3698.53,
-      3701.26
+      3693.94,
+      3697.09,
+      3700.23
      ],
      "ote_tocou": false
     },
@@ -1797,9 +1797,9 @@
      "smt": false,
      "viva": true,
      "ote": [
-      3695.8,
-      3698.53,
-      3701.26
+      3693.94,
+      3697.09,
+      3700.23
      ],
      "ote_tocou": false
     },
@@ -1816,9 +1816,9 @@
      "smt": false,
      "viva": true,
      "ote": [
-      3695.8,
-      3698.53,
-      3701.26
+      3693.94,
+      3697.09,
+      3700.23
      ],
      "ote_tocou": false
     },
@@ -1905,8 +1905,8 @@
   {
    "cod": "SI",
    "nome": "Prata · SI / SIL",
-   "preco": 43.34,
-   "ultima_vela": "2026-12-20 21:25",
+   "preco": 43.19,
+   "ultima_vela": "2026-12-20 21:30",
    "gex": {
     "cw": 42.15,
     "gf": 40.53,
@@ -1918,7 +1918,7 @@
    "poc": {
     "poc": 43.65,
     "vah": 43.83,
-    "val": 43.5,
+    "val": 43.49,
     "desde": "2026-12-20 18:10",
     "abertura": 43.14,
     "volume": true
@@ -2262,8 +2262,8 @@
   {
    "cod": "CL",
    "nome": "Petróleo · CL / MCL",
-   "preco": 81.4,
-   "ultima_vela": "2026-12-20 21:25",
+   "preco": 81.38,
+   "ultima_vela": "2026-12-20 21:30",
    "gex": {
     "cw": 80.17,
     "gf": 77.2,
@@ -2277,7 +2277,7 @@
    },
    "poc": {
     "poc": 81.12,
-    "vah": 81.35,
+    "vah": 81.37,
     "val": 80.98,
     "desde": "2026-12-20 18:10",
     "abertura": 80.69,
@@ -2289,44 +2289,36 @@
      "tf": "1H",
      "cap": {
       "tf": "1H",
-      "lado": "compra",
-      "c2_t": "2026-12-20 20:00",
-      "varrido": 80.83000183105469,
-      "alvo": 81.30999755859375,
-      "c2_ext": 80.7699966430664,
-      "cisd_nivel": 80.93000030517578,
-      "cisd_t": "2026-12-20 20:05",
-      "alvo_ok": true,
+      "lado": "venda",
+      "c2_t": "2026-12-20 21:00",
+      "varrido": 81.38999938964844,
+      "alvo": 80.7699966430664,
+      "c2_ext": 81.47000122070312,
+      "cisd_nivel": 81.12999725341797,
+      "cisd_t": null,
+      "alvo_ok": false,
       "smt": false,
       "viva": true,
-      "ote": [
-       80.84,
-       80.83,
-       80.81
-      ],
-      "ote_tocou": true
+      "ote": null,
+      "ote_tocou": false
      }
     },
     {
      "tf": "90m",
      "cap": {
       "tf": "90m",
-      "lado": "compra",
-      "c2_t": "2026-12-20 19:30",
-      "varrido": 80.94000244140625,
-      "alvo": 81.30999755859375,
-      "c2_ext": 80.7699966430664,
-      "cisd_nivel": 80.93000030517578,
-      "cisd_t": "2026-12-20 20:05",
-      "alvo_ok": true,
+      "lado": "venda",
+      "c2_t": "2026-12-20 21:00",
+      "varrido": 81.38999938964844,
+      "alvo": 80.7699966430664,
+      "c2_ext": 81.47000122070312,
+      "cisd_nivel": 81.12999725341797,
+      "cisd_t": null,
+      "alvo_ok": false,
       "smt": false,
       "viva": true,
-      "ote": [
-       80.84,
-       80.83,
-       80.81
-      ],
-      "ote_tocou": true
+      "ote": null,
+      "ote_tocou": false
      }
     },
     {
@@ -2527,6 +2519,36 @@
    "eventos": [
     {
      "tf": "1H",
+     "lado": "venda",
+     "c2_t": "2026-12-20 21:00",
+     "varrido": 81.38999938964844,
+     "alvo": 80.7699966430664,
+     "c2_ext": 81.47000122070312,
+     "cisd_nivel": 81.12999725341797,
+     "cisd_t": null,
+     "alvo_ok": false,
+     "smt": false,
+     "viva": true,
+     "ote": null,
+     "ote_tocou": false
+    },
+    {
+     "tf": "90m",
+     "lado": "venda",
+     "c2_t": "2026-12-20 21:00",
+     "varrido": 81.38999938964844,
+     "alvo": 80.7699966430664,
+     "c2_ext": 81.47000122070312,
+     "cisd_nivel": 81.12999725341797,
+     "cisd_t": null,
+     "alvo_ok": false,
+     "smt": false,
+     "viva": true,
+     "ote": null,
+     "ote_tocou": false
+    },
+    {
+     "tf": "1H",
      "lado": "compra",
      "c2_t": "2026-12-20 20:00",
      "varrido": 80.83000183105469,
@@ -2546,60 +2568,18 @@
     },
     {
      "tf": "90m",
-     "lado": "compra",
+     "lado": "venda",
      "c2_t": "2026-12-20 19:30",
-     "varrido": 80.94000244140625,
-     "alvo": 81.30999755859375,
-     "c2_ext": 80.7699966430664,
-     "cisd_nivel": 80.93000030517578,
-     "cisd_t": "2026-12-20 20:05",
-     "alvo_ok": true,
-     "smt": false,
-     "viva": true,
-     "ote": [
-      80.84,
-      80.83,
-      80.81
-     ],
-     "ote_tocou": true
-    },
-    {
-     "tf": "1H",
-     "lado": "venda",
-     "c2_t": "2026-12-20 19:00",
-     "varrido": 81.16000366210938,
+     "varrido": 81.30999755859375,
      "alvo": 80.94000244140625,
-     "c2_ext": 81.30999755859375,
-     "cisd_nivel": 81.11000061035156,
-     "cisd_t": "2026-12-20 19:35",
-     "alvo_ok": true,
-     "smt": false,
-     "viva": false,
-     "ote": [
-      81.1,
-      81.15,
-      81.2
-     ],
-     "ote_tocou": true
-    },
-    {
-     "tf": "90m",
-     "lado": "venda",
-     "c2_t": "2026-12-18 16:30",
-     "varrido": 81.02999877929688,
-     "alvo": 80.69000244140625,
-     "c2_ext": 81.12000274658203,
-     "cisd_nivel": 80.91000366210938,
-     "cisd_t": "2026-12-18 16:55",
+     "c2_ext": 81.38999938964844,
+     "cisd_nivel": 81.0199966430664,
+     "cisd_t": null,
      "alvo_ok": false,
-     "smt": false,
-     "viva": false,
-     "ote": [
-      81.04,
-      81.06,
-      81.08
-     ],
-     "ote_tocou": true
+     "smt": true,
+     "viva": true,
+     "ote": null,
+     "ote_tocou": false
     },
     {
      "tf": "4H",
@@ -2660,23 +2640,19 @@
     }
    ],
    "narrativa": {
-    "vies": "compra",
+    "vies": null,
     "pontos": {
-     "venda": 0.0,
+     "venda": 1.0,
      "compra": 2.0
     },
     "pt": [
-     "**Viés de compra:** 4H C2 de compra + CISD · preço acima da Call Wall (80.17) = compra de rompimento.",
-     "**Atrapalha:** nada relevante contra nos tempos menores.",
-     "**Plano:** esperar o preço voltar até a Call Wall (80.17), segurar e dar **CISD de 5m de compra**. Stop abaixo do extremo do C2 4H (80.57). Alvo 1: máxima do C1 (81.53).",
-     "**Invalida:** fechar abaixo da Call Wall (80.17) vira leitura de venda CRT.",
+     "**Viés:** sem direção clara. As capturas dos tempos maiores estão divididas ou sem CISD.",
+     "**Plano:** esperar uma vela de 4H capturar a anterior (Londres, London Laos ou Nova York) e confirmar com CISD de 5m.",
      "Sem CISD de 5m na zona, fico de fora."
     ],
     "es": [
-     "**Sesgo de compra:** 4H C2 de compra + CISD · precio arriba de la Call Wall (80.17) = compra de ruptura.",
-     "**Molesta:** nada relevante en contra en los tiempos menores.",
-     "**Plan:** esperar que el precio vuelva hasta la Call Wall (80.17), sostenga y dé **CISD de 5m de compra**. Stop debajo del extremo del C2 4H (80.57). Objetivo 1: máximo del C1 (81.53).",
-     "**Invalida:** cerrar debajo de la Call Wall (80.17) cambia a lectura de venta CRT.",
+     "**Sesgo:** sin dirección clara. Las capturas de los tiempos mayores están divididas o sin CISD.",
+     "**Plan:** esperar que una vela de 4H capture la anterior (Londres, London Laos o Nueva York) y confirme con CISD de 5m.",
      "Sin CISD de 5m en la zona, me quedo fuera."
     ]
    }
@@ -2684,8 +2660,8 @@
   {
    "cod": "BTC",
    "nome": "Bitcoin · BTC",
-   "preco": 45891.0,
-   "ultima_vela": "2026-12-20 21:30",
+   "preco": 45892.86,
+   "ultima_vela": "2026-12-20 21:35",
    "gex": {
     "cw": 43949.46,
     "gf": 42259.1,
@@ -2719,9 +2695,9 @@
       "smt": true,
       "viva": true,
       "ote": [
-       46069.1,
-       46093.52,
-       46117.94
+       46040.83,
+       46071.57,
+       46102.31
       ],
       "ote_tocou": false
      }
@@ -2929,9 +2905,9 @@
      "smt": true,
      "viva": true,
      "ote": [
-      46069.1,
-      46093.52,
-      46117.94
+      46040.83,
+      46071.57,
+      46102.31
      ],
      "ote_tocou": false
     },
@@ -3033,8 +3009,8 @@
   {
    "cod": "ETH",
    "nome": "Ethereum · ETH",
-   "preco": 1508.3,
-   "ultima_vela": "2026-12-20 21:30",
+   "preco": 1509.08,
+   "ultima_vela": "2026-12-20 21:35",
    "gex": {
     "cw": 1418.61,
     "gf": 1376.27,
@@ -3044,9 +3020,9 @@
     "toques_pw": []
    },
    "poc": {
-    "poc": 1516.77,
-    "vah": 1519.97,
-    "val": 1509.97,
+    "poc": 1516.87,
+    "vah": 1519.99,
+    "val": 1509.9,
     "desde": "2026-12-20 18:00",
     "abertura": 1523.99,
     "volume": true
