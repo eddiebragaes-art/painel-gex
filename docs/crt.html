@@ -65,7 +65,7 @@ details.lh summary{cursor:pointer;padding:10px 16px;color:var(--gold2);font-size
 .box h3{margin:0;padding:12px 16px;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:10px}
 .box h3 .r{margin-left:auto;letter-spacing:0;text-transform:none;font-weight:500}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{border-collapse:separate;border-spacing:3px;width:100%;min-width:860px;padding:6px}
+table{border-collapse:separate;border-spacing:3px;width:100%;min-width:1020px;padding:6px}
 th{font-size:11.5px;font-weight:600;letter-spacing:.14em;color:var(--mut);padding:8px 4px;text-transform:uppercase}
 th.h7{color:#fff;background:#2962FF;border-radius:6px}
 th.as{text-align:left;padding-left:12px}
@@ -129,6 +129,23 @@ td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
 .nota{color:var(--mut);font-size:12px;margin-top:8px}
 .side{display:grid;gap:16px}
 @media (max-width:1320px){.lay{grid-template-columns:1fr}.side{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+
+.agora{margin:16px 0 0;padding:14px 16px}
+.agora h2{font-family:Cinzel,serif;font-size:20px;margin:0 0 6px}.agora h2 em{font-style:normal;color:var(--gold)}
+.agora .frase{font-size:15px;line-height:1.55;color:var(--ink)}
+.agora .frase b{color:var(--gold2)}
+.kz{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:11px;padding-top:11px;border-top:1px solid var(--rule);font-size:13px;color:var(--mut)}
+.kz b{color:var(--ink)} .kz .fase{color:var(--gold2);font-weight:600}
+.prio{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#241701;background:var(--gold);border-radius:999px;padding:2px 7px;margin-left:7px;vertical-align:2px;white-space:nowrap}
+td.as{position:sticky;left:0;z-index:2;box-shadow:6px 0 10px rgba(0,0,0,.25)}
+th.as{position:sticky;left:0;z-index:3;background:var(--panel)}
+.c{min-height:64px}.c b{font-size:12.5px}.c small{white-space:normal;line-height:1.2}
+.leg2{margin-top:10px;font-size:13px;line-height:1.55;color:var(--mut);background:#0a1029;border:1px solid var(--rule);border-radius:10px;padding:10px 14px}
+.leg2 b{color:var(--ink)}
+.veredito{margin-top:12px;background:#070d24;border:1px solid var(--rule2);border-left:4px solid var(--gold);border-radius:10px;padding:11px 13px;font-size:13.5px;line-height:1.6;color:var(--ink)}
+.veredito b{color:var(--gold2)} .veredito .rot{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);display:block;margin-bottom:3px}
+.evctl{display:flex;gap:8px;align-items:center}
+.plnota{padding:0 16px 12px;color:var(--mut);font-size:12.5px;line-height:1.5}
 @media (max-width:800px){.side{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.w{padding:14px 12px 32px}.kp b{font-size:21px}.big b{font-size:24px;min-width:36px}.box h3{flex-wrap:wrap}.ctl{margin-left:0}}
 </style>
 </head>
@@ -143,6 +160,7 @@ td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
   </div>
 </header>
 
+<div class="box agora" id="agora"></div>
 <div class="kpis" id="kpis"></div>
 <div class="box pl" id="placar"></div>
 
@@ -157,7 +175,7 @@ td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
   </div>
   <div class="side">
     <div class="box"><h3 data-pt="Detalhe do mapa" data-es="Detalle del mapa">Detalhe do mapa</h3><div class="det" id="det"></div></div>
-    <div class="box"><h3><span data-pt="Eventos" data-es="Eventos">Eventos</span><span class="r" id="evn"></span></h3><div class="ev" id="ev"></div></div>
+    <div class="box"><h3><span data-pt="Eventos" data-es="Eventos">Eventos</span><span class="r evctl"><button class="f" id="fEvPrio" data-pt="Só principais" data-es="Solo principales">Só principais</button><span id="evn"></span></span></h3><div class="ev" id="ev"></div></div>
   </div>
 </div>
 </div>
@@ -175,6 +193,70 @@ const NOME = {M: L("Mensal","Mensual"), W: "Semanal", D: L("Diário","Diario"), 
 const NOME_L = {M: L("MENSAL","MENSUAL"), W: "SEMANAL", D: L("DIÁRIO","DIARIO"), "12H": "12H", "7H": "✦ 7H", "6H": "6H", "4H": "4H"};
 const EST = s => [null, L("aguarda CISD","espera CISD"), "CISD", L("alvo ✓","objetivo ✓"), "DOL ✓"][s];
 const CFD = {ES: "US500", NQ: "NAS100", YM: "US30", RTY: "US2000", GC: "XAUUSD", SI: "XAGUSD", CL: "WTI", BTC: "BTCUSDT", ETH: "ETHUSDT"};
+const PRIO = ["GC", "NQ", "YM"];
+const MICRO = {GC: "MGC", NQ: "MNQ", YM: "MYM"};
+const prioIdx = cod => { const i = PRIO.indexOf(cod); return i < 0 ? 99 : i; };
+const ordenados = ativos => [...(ativos || [])].sort((a, b) => prioIdx(a.cod) - prioIdx(b.cod));
+const estadoTxt = st => [null,
+  L("aguarda CISD", "espera CISD"),
+  L("CISD ✓ → alvo", "CISD ✓ → objetivo"),
+  L("alvo ✓ → DOL", "objetivo ✓ → DOL"),
+  L("DOL ✓ entregue", "DOL ✓ entregado")][st] || "—";
+// Killzone dos futuros: ciclo 4H ancorado às 18h NY (18 Abertura, 22 Ásia,
+// 2 Londres, 6 London Lunch, 10 Nova York, 14 Nova York tarde).
+function killzone(agora = new Date()) {
+  const partes = new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"}).formatToParts(agora);
+  const get = t => +partes.find(x => x.type === t).value;
+  const h = get("hour") % 24, min = get("minute"), seg = get("second");
+  const nomes = {18: L("Abertura", "Apertura"), 22: L("Ásia", "Asia"), 2: "Londres", 6: "London Lunch", 10: L("Nova York", "Nueva York"), 14: L("Nova York tarde", "Nueva York tarde")};
+  const inicio = [18, 22, 2, 6, 10, 14].filter(x => ((h - x + 24) % 24) < 4)
+    .sort((a, b) => ((h - a + 24) % 24) - ((h - b + 24) % 24))[0];
+  const decorrido = ((h - inicio + 24) % 24) * 60 + min;
+  const falta = 240 - decorrido;
+  const fase = decorrido < 60 ? "inicio" : decorrido >= 180 ? "final" : "meio";
+  const hh = n => String(n).padStart(2, "0");
+  return {horaNY: `${hh(h)}:${hh(min)}:${hh(seg)}`, nome: nomes[inicio], inicio, fim: (inicio + 4) % 24,
+          decorrido, falta, fase,
+          aviso: fase === "inicio" ? L("início da vela: janela de expansão — é aqui que o método opera", "inicio de la vela: ventana de expansión — aquí opera el método")
+               : fase === "final" ? L("final da vela: não é hora de caçar entrada — espere a próxima vela", "final de la vela: no es hora de cazar entrada — espera la próxima vela")
+               : L("meio da vela: só com CISD de 5m na zona; a melhor entrada é a C3", "mitad de la vela: solo con CISD de 5m en la zona; la mejor entrada es la C3")};
+}
+function resumoAgora(D) {
+  let rumo = 0, alvo = 0, dol = 0;
+  for (const a of D.ativos || []) for (const mp of D.mapas || []) {
+    const st = Math.abs(a.mapas?.[mp]?.cod || 0);
+    if (st === 2) rumo++; else if (st === 3) alvo++; else if (st === 4) dol++;
+  }
+  const destaque = PRIO.map(cod => {
+    const a = (D.ativos || []).find(x => x.cod === cod);
+    if (!a || a.erro) return `${cod}: ${L("sem dados", "sin datos")}`;
+    for (const mp of D.mapas || []) { const m = a.mapas?.[mp]; const st = Math.abs(m?.cod || 0);
+      if (st === 2 || st === 3) return `${cod} ${mp} ${m.cod > 0 ? L("compra", "compra") : L("venda", "venta")} · ${estadoTxt(st)}`; }
+    for (const mp of D.mapas || []) { const m = a.mapas?.[mp]; const st = Math.abs(m?.cod || 0);
+      if (st === 4) return `${cod} ${mp} ${L("DOL já entregue", "DOL ya entregado")}`; }
+    return `${cod}: ${L("sem CISD ativo", "sin CISD activo")}`;
+  }).join(" · ");
+  return L(`<b>${rumo}</b> mapas com CISD confirmado rumo ao alvo, <b>${alvo}</b> já bateram o alvo (50% do C1) e seguem rumo ao DOL, <b>${dol}</b> já entregaram o DOL. Principais: <b>${destaque}</b>. Sem CISD de 5m na zona, fora.`,
+           `<b>${rumo}</b> mapas con CISD confirmado rumbo al objetivo, <b>${alvo}</b> ya tocaron el objetivo (50% del C1) y siguen rumbo al DOL, <b>${dol}</b> ya entregaron el DOL. Principales: <b>${destaque}</b>. Sin CISD de 5m en la zona, fuera.`);
+}
+function agora() {
+  if (!DATA) return;
+  const k = killzone();
+  const faltaTxt = k.falta >= 60 ? `${Math.floor(k.falta / 60)}h${String(k.falta % 60).padStart(2, "0")}` : `${k.falta} min`;
+  $("#agora").innerHTML = `<h2>${L("Agora no <em>CRT</em>", "Ahora en el <em>CRT</em>")}</h2>
+    <div class="frase">${resumoAgora(DATA)}</div>
+    <div class="kz"><span>🕐 <b id="kzHora">${k.horaNY}</b> NY</span>
+    <span>${L("vela 4H vigente", "vela 4H vigente")}: <b>${k.nome} ${String(k.inicio).padStart(2, "0")}h–${String(k.fim).padStart(2, "0")}h</b></span>
+    <span>${L("próxima vela em", "próxima vela en")} <b id="kzFalta">${faltaTxt}</b></span>
+    <span class="fase" id="kzAviso">${k.aviso}</span></div>`;
+}
+function relogioKz() {
+  const el = $("#kzHora"); if (!el || !DATA) return;
+  const k = killzone();
+  el.textContent = k.horaNY;
+  const f = $("#kzFalta"); if (f) f.textContent = k.falta >= 60 ? `${Math.floor(k.falta / 60)}h${String(k.falta % 60).padStart(2, "0")}` : `${k.falta} min`;
+  const av = $("#kzAviso"); if (av) av.textContent = k.aviso;
+}
 const fmt = (v, ref) => {
   if (v == null || isNaN(v)) return "—";
   const d = Math.abs(ref ?? v) >= 1000 ? 2 : Math.abs(ref ?? v) >= 100 ? 2 : 3;
@@ -217,19 +299,19 @@ function celula(cod, mp, m) {
   if (m.cod === 0) return `<div class="c s0" title="${L("sem captura C2 viva","sin captura C2 viva")}">—</div>`;
   const off = SO_CISD && st === 1 ? " off" : "";
   const sel = SEL && SEL[0] === cod && SEL[1] === mp ? " sel" : "";
-  const l2 = st === 2 ? `CISD ${m.cisd_t.split(" ")[["M","W","D"].includes(mp) ? 0 : 1]}` : st === 1 ? (m.fase !== "C2" ? L("aguarda","espera") : EST(st)) : EST(st);
+  const l2 = estadoTxt(st) + (st === 2 && m.cisd_t ? ` · ${m.cisd_t.split(" ")[["M","W","D"].includes(mp) ? 0 : 1]}` : "");
   const bar = st >= 2 && st < 4 ? `<span class="bar"><i style="width:${Math.round(prog(m) * 100)}%"></i></span>` : "";
   const agora = m.fase !== "C2" ? `<em title="${L("vela atual","vela actual")}">${m.fase}</em> · ` : "";
   const tip = vtxt(m, mp);
-  return `<div class="c ${dir} s${st}${off}${sel}" data-a="${cod}" data-m="${mp}" title="${tip.replace(/<[^>]+>/g, "")}"><b>${m.cod > 0 ? "▲" : "▼"} C2 · ${lbl(m.c2_lbl, mp)}</b><small>${agora}${l2}</small>${bar}</div>`;
+  return `<div class="c ${dir} s${st}${off}${sel}" data-a="${cod}" data-m="${mp}" title="${tip.replace(/<[^>]+>/g, "")}"><b>${m.cod > 0 ? "▲ " + L("COMPRA","COMPRA") : "▼ " + L("VENDA","VENTA")} · C2 ${lbl(m.c2_lbl, mp)}</b><small>${agora}${l2}</small>${bar}</div>`;
 }
 
 function desenhar() {
   const D = DATA; if (!D) return;
   const mapas = D.mapas;
   let h = `<tr><th class="as">${L("Ativo","Activo")}</th>${mapas.map(m => `<th class="${m === "7H" ? "h7" : ""}">${NOME_L[m]}</th>`).join("")}<th>${L("VIÉS","SESGO")}</th></tr>`;
-  for (const a of D.ativos) {
-    h += `<tr><td class="as"><span class="px num">${a.preco != null ? fmt(a.preco) : ""}</span><b>${a.cod}</b><small>${a.nome.split("·")[0].trim()}${CFD[a.cod] ? " · " + CFD[a.cod] + " (CFD)" : ""}</small></td>`;
+  for (const a of ordenados(D.ativos)) {
+    h += `<tr><td class="as"><span class="px num">${a.preco != null ? fmt(a.preco) : ""}</span><b>${a.cod}${MICRO[a.cod] ? " / " + MICRO[a.cod] : ""}</b>${prioIdx(a.cod) < 99 ? `<span class="prio">★ ${L("Principal","Principal")} ${prioIdx(a.cod) + 1}</span>` : ""}<small>${a.nome.split("·")[0].trim()}${CFD[a.cod] ? " · " + CFD[a.cod] + " (CFD)" : ""}</small></td>`;
     if (a.erro) { h += `<td colspan="${mapas.length + 1}"><div class="c s9">${L("sem dados","sin datos")}</div></td></tr>`; continue; }
     h += mapas.map(m => `<td>${celula(a.cod, m, a.mapas[m])}</td>`).join("");
     const b = a.vies.compra, s = a.vies.venda, t = b + s;
@@ -238,7 +320,7 @@ function desenhar() {
   }
   $("#tb").innerHTML = h;
   document.querySelectorAll(".c[data-a]").forEach(el => el.onclick = () => { SEL = [el.dataset.a, el.dataset.m]; sessionStorage.crtSel = JSON.stringify(SEL); desenhar(); });
-  kpis(); placar(); detalhe(); eventos();
+  agora(); kpis(); placar(); detalhe(); eventos();
 }
 
 function placar() {
@@ -255,7 +337,7 @@ function placar() {
       return `<td class="${cls}"><b>${v[0] ? n : "·"}</b>${k && v[0] ? `<small>${pc(n, v[0])}</small>` : ""}</td>`; }).join("")}</tr>`;
   const tab = `<div class="ptwrap"><table class="pt"><tr><th></th>${ms.map(m => `<th>${NOME_L[m].replace("✦ ", "")}</th>`).join("")}</tr>
       ${lin("CISD", 0, "")}${lin(L("alvo ✓","objetivo ✓"), 1, "a")}${lin("DOL ✓", 2, "d")}</table></div>
-      <div class="chips">${Object.entries(H.ativos || {}).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => `<span><b>${k}</b>${v[0]} CISD · <i style="font-style:normal;color:var(--alvo)">${v[1]}</i> · <i style="font-style:normal;color:#3fde85">${v[2]}</i></span>`).join("")}</div>`;
+      <div class="chips">${Object.entries(H.ativos || {}).sort((a, b) => prioIdx(a[0]) - prioIdx(b[0]) || b[1][0] - a[1][0]).map(([k, v]) => `<span><b>${k}</b>${v[0]} CISD · <i style="font-style:normal;color:var(--alvo)">${v[1]}</i> · <i style="font-style:normal;color:#3fde85">${v[2]}</i></span>`).join("")}</div>`;
   const dias = `<table class="pt"><tr><th>${L("dia","día")}</th><th>CISD</th><th>${L("alvo","obj.")}</th><th>DOL</th></tr>
       ${P.dias.slice(0, 7).map(d => `<tr><td>${dt(d.dia)}</td><td>${d.cisd}</td><td class="a">${pc(d.alvo, d.cisd)}</td><td class="d">${pc(d.dol, d.cisd)}</td></tr>`).join("")}</table>`;
   const lista = (P.hoje || []).map(r => `<tr><td><b>${r.ativo}</b></td><td>${NOME[r.mapa]}</td>
@@ -266,6 +348,7 @@ function placar() {
   const aberto = $("#placar details")?.open ? " open" : "";
   $("#placar").innerHTML = `<h3><span>${L("Placar do dia","Marcador del día")} · ${dt(H.dia)}</span><span class="r">${L("dia de pregão desde 18:00 NY · conta cada CISD uma vez por captura","día de sesión desde 18:00 NY · cuenta cada CISD una vez por captura")}</span></h3>
     <div class="plg"><div>${big}</div><div>${tab}</div><div>${dias}</div></div>
+    <div class="plnota">${L("Este placar conta capturas em vários timeframes e ativos ao mesmo tempo — <b>não é taxa de acerto de entradas</b>. Uma mesma ideia pode contar em vários mapas.","Este marcador cuenta capturas en varios timeframes y activos a la vez — <b>no es tasa de acierto de entradas</b>. Una misma idea puede contar en varios mapas.")}</div>
     <details class="lh"${aberto}><summary>${L(`Ver os ${H.cisd} CISD de hoje (horário NY)`,`Ver los ${H.cisd} CISD de hoy (hora NY)`)}</summary><div class="rows"><table>
       <tr><th>${L("Ativo","Activo")}</th><th>${L("Mapa","Mapa")}</th><th>${L("Captura","Captura")}</th><th>CISD</th><th>${L("Alvo","Objetivo")}</th><th>DOL</th></tr>${lista}</table></div></details>`;
 }
@@ -370,15 +453,46 @@ function escada(a, m) {
   return s + "</svg>";
 }
 
+function veredito(a, m, mp) {
+  const bu = m.cod > 0, st = Math.abs(m.cod);
+  const lado = bu ? L("compra", "compra") : L("venda", "venta");
+  const dist = v => v == null || a.preco == null ? "—" : fmt(Math.abs(v - a.preco), a.preco);
+  const falta = st === 1 ? L(`falta o CISD de 5m confirmar. Sem CISD de 5m na zona, fora — captura de acumulação não se opera.`,
+                              `falta que el CISD de 5m confirme. Sin CISD de 5m en la zona, fuera — la captura de acumulación no se opera.`)
+    : st === 2 ? L(`CISD feito: falta o preço andar até o alvo de 50% do C1 (${fmt(m.alvo, a.preco)}), a ${dist(m.alvo)} do preço atual.`,
+                   `CISD hecho: falta que el precio llegue al objetivo del 50% del C1 (${fmt(m.alvo, a.preco)}), a ${dist(m.alvo)} del precio actual.`)
+    : st === 3 ? L(`alvo de 50% já batido (parcial/fecha aqui); falta o DOL (${fmt(m.dol, a.preco)}), a ${dist(m.dol)} do preço atual.`,
+                   `objetivo del 50% ya tocado (parcial/cierra aquí); falta el DOL (${fmt(m.dol, a.preco)}), a ${dist(m.dol)} del precio actual.`)
+    : L(`DOL já entregue: essa captura já fez o trabalho dela. Espere a próxima captura.`,
+        `DOL ya entregado: esta captura ya hizo su trabajo. Espera la próxima captura.`);
+  return `<div class="veredito"><span class="rot">${L("Veredito mecânico", "Veredicto mecánico")} · ${a.cod} ${NOME[mp]}</span>
+    ${L("Estado", "Estado")}: <b>${lado} · ${estadoTxt(st)}</b>${m.fase ? ` · ${L("vela atual", "vela actual")} ${m.fase}${m.fase === "C3" ? L(" (a melhor entrada do método)", " (la mejor entrada del método)") : ""}` : ""}. ${falta}<br>
+    ${L("Invalidação", "Invalidación")}: ${L("extremo do C2 em", "extremo del C2 en")} <b>${fmt(m.c2_ext, a.preco)}</b> (${dist(m.c2_ext)} ${L("do preço atual", "del precio actual")}).</div>`;
+}
+
 function detalhe() {
   let a, m, mp;
   if (SEL) { a = DATA.ativos.find(x => x.cod === SEL[0]); mp = SEL[1]; m = a?.mapas?.[mp]; }
   if (!m || Math.abs(m.cod) < 1 || m.cod === 9) {
-    // sugestão: primeiro CISD em mapa alto
-    for (const x of DATA.ativos) for (const k of ["M","W","D","12H","7H","6H","4H"]) {
+    // padrão: principal (GC → NQ → YM), mapa mais alto com CISD ativo;
+    // senão o 4H do principal; senão o primeiro CISD de qualquer ativo
+    m = null;
+    // GC primeiro: mapa mais alto com CISD ativo; se não houver, o 4H do GC
+    const gc = DATA.ativos.find(y => y.cod === "GC");
+    if (gc && !gc.erro) for (const k of DATA.mapas) { const c = gc.mapas?.[k]?.cod;
+      if (c && Math.abs(c) === 2) { a = gc; m = gc.mapas[k]; mp = k; break; } }
+    if (!m && gc && !gc.erro) { const c = gc.mapas?.["4H"]?.cod;
+      if (c && Math.abs(c) >= 1 && c !== 9) { a = gc; m = gc.mapas["4H"]; mp = "4H"; } }
+    if (!m) for (const cod of PRIO.slice(1)) { const x = DATA.ativos.find(y => y.cod === cod); if (!x || x.erro) continue;
+      for (const k of DATA.mapas) { const c = x.mapas?.[k]?.cod;
+        if (c && Math.abs(c) === 2) { a = x; m = x.mapas[k]; mp = k; break; } }
+      if (m) break; }
+    if (!m) for (const cod of PRIO) { const x = DATA.ativos.find(y => y.cod === cod);
+      const c = x?.mapas?.["4H"]?.cod;
+      if (c && Math.abs(c) >= 1 && c !== 9) { a = x; m = x.mapas["4H"]; mp = "4H"; break; } }
+    if (!m) for (const x of DATA.ativos) for (const k of DATA.mapas) {
       const c = x.mapas?.[k]?.cod;
-      if (!m && c && Math.abs(c) === 2) { a = x; m = x.mapas[k]; mp = k; }
-    }
+      if (c && Math.abs(c) === 2) { a = x; m = x.mapas[k]; mp = k; break; } }
     if (m) SEL = [a.cod, mp];
   }
   if (!m) { $("#det").innerHTML = `<p>${L("Clique numa célula colorida do mapa para ver os preços.","Haz clic en una celda de color del mapa para ver los precios.")}</p>`; return; }
@@ -389,6 +503,7 @@ function detalhe() {
     <div class="hd"><b>${a.cod}</b>${CFD[a.cod] ? `<span style="color:var(--mut)">${CFD[a.cod]} (CFD)</span>` : ""}<span style="color:var(--mut)">${NOME[mp]}</span><span class="tag ${dir}">${bu ? "▲" : "▼"} ${lado} · ${L("vela atual","vela actual")} = ${m.fase}</span></div>
     <p>${vtxt(m, mp)}${["M","W","D"].includes(mp) ? "" : ` <span class="num" style="font-size:12px;white-space:nowrap">(C2 ${m.c2_t} NY)</span>`}</p>
     <div class="steps ${dir}">${[1,2,3,4].map(i => `<div class="${st >= i ? "on" : ""} ${i === 3 ? "a" : i === 4 ? "d" : ""}">${["C2", "CISD", L("alvo","objetivo"), "DOL"][i - 1]}</div>`).join("")}</div>
+    ${veredito(a, m, mp)}
     ${grafico(a, m, mp)}
     <div class="kv num">
       <span>CISD</span><b>${m.cisd_t ? m.cisd_t + " NY" : L("aguardando","esperando")}${m.cisd_nivel != null ? " · " + fmt(m.cisd_nivel, a.preco) : ""}</b>
@@ -401,12 +516,20 @@ function detalhe() {
   document.querySelectorAll(`.c[data-a="${a.cod}"][data-m="${mp}"]`).forEach(el => el.classList.add("sel"));
 }
 
+let EV_PRIO = localStorage.crtEvPrio === "1";
+$("#fEvPrio").classList.toggle("on", EV_PRIO);
+$("#fEvPrio").onclick = () => { EV_PRIO = !EV_PRIO; localStorage.crtEvPrio = EV_PRIO ? "1" : "0"; $("#fEvPrio").classList.toggle("on", EV_PRIO); eventos(); };
 function eventos() {
-  const ev = DATA.eventos || [];
-  $("#evn").textContent = ev.length ? L(`${ev.length} recentes`,`${ev.length} recientes`) : "";
+  const vistos = new Map();
+  for (const e of DATA.eventos || []) {
+    const k = [e.t, e.ativo, e.mapa, e.ev, e.dir].join("|");
+    if (vistos.has(k)) vistos.get(k).n++; else vistos.set(k, {...e, n: 1});
+  }
+  const ev = [...vistos.values()].filter(e => !EV_PRIO || PRIO.includes(e.ativo));
+  $("#evn").textContent = ev.length ? L(`${ev.length} recentes · NY`,`${ev.length} recientes · NY`) : "";
   if (!ev.length) { $("#ev").innerHTML = `<p class="vazio">${L("Os eventos aparecem aqui quando um mapa muda de estado: nova captura, CISD, alvo, DOL.","Los eventos aparecen aquí cuando un mapa cambia de estado: nueva captura, CISD, objetivo, DOL.")}</p>`; return; }
   const hr = t => new Date(t).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {timeZone: "America/New_York", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}).replace(",", "");
-  $("#ev").innerHTML = ev.map(e => `<div><time class="num">${hr(e.t)}</time><span style="color:${e.dir > 0 ? "var(--bu)" : "var(--be)"}">${e.dir > 0 ? "▲" : "▼"}</span><span><b>${e.ativo} ${NOME[e.mapa]}</b> · ${e.ev} <span class="num" style="color:var(--mut)">${fmt(e.preco)}</span></span></div>`).join("");
+  $("#ev").innerHTML = ev.map(e => `<div><time class="num">${hr(e.t)}</time><span style="color:${e.dir > 0 ? "var(--bu)" : "var(--be)"}">${e.dir > 0 ? "▲" : "▼"}</span><span><b>${e.ativo} ${NOME[e.mapa]}</b> · ${e.ev}${e.n > 1 ? ` ×${e.n}` : ""} <span class="num" style="color:var(--mut)">${fmt(e.preco)}</span></span></div>`).join("");
 }
 
 function rodape() {
@@ -415,7 +538,9 @@ function rodape() {
     sw("rgba(33,150,243,.13)", L("captura C2, aguarda CISD","captura C2, espera CISD"), "rgba(33,150,243,.35)") +
     sw("#2196F3", L("azul = compra, CISD feito","azul = compra, CISD hecho")) + sw("#F23645", L("vermelho = venda, CISD feito","rojo = venta, CISD hecho")) +
     sw("#f2b544", L("alvo ✓ (50% C1)","objetivo ✓ (50% C1)")) + sw("#1fa463", L("DOL ✓ (objetivo completo)","DOL ✓ (objetivo completo)")) +
-    `<span>${L("C2 · 09h = a vela das 9h capturou a anterior (C1) · C3 · alvo ✓ = o mapa já está na vela seguinte (C3)","C2 · 09h = la vela de las 9h capturó la anterior (C1) · C3 · objetivo ✓ = el mapa ya está en la vela siguiente (C3)")}</span><span>— ${L("sem captura viva","sin captura viva")}</span>`;
+    `<span>${L("C2 · 09h = a vela das 9h capturou a anterior (C1) · C3 · alvo ✓ = o mapa já está na vela seguinte (C3)","C2 · 09h = la vela de las 9h capturó la anterior (C1) · C3 · objetivo ✓ = el mapa ya está en la vela siguiente (C3)")}</span><span>— ${L("sem captura viva","sin captura viva")}</span>` +
+    `<div class="leg2" style="flex-basis:100%">${L("<b>Como ler:</b> C1 é a vela de referência; C2 captura o extremo dela e fecha de volta dentro (a armadilha); C3 é a vela seguinte, a melhor entrada do método.<br><b>Alvo = 50% do C1</b> (parcial/fecha) e <b>DOL = extremo oposto do C1</b> (objetivo completo). Sem CISD de 5m na zona, fora.",
+      "<b>Cómo leer:</b> C1 es la vela de referencia; C2 captura su extremo y cierra de vuelta adentro (la trampa); C3 es la vela siguiente, la mejor entrada del método.<br><b>Objetivo = 50% del C1</b> (parcial/cierra) y <b>DOL = extremo opuesto del C1</b> (objetivo completo). Sin CISD de 5m en la zona, fuera.")}</div>`;
   $("#aviso").innerHTML = L(
     `<b>Estudo, não recomendação de investimento.</b> Mesma lógica do indicador TLK CRT MONITOR: captura C2 viva mais nova entre as últimas ${DATA.velas_por_mapa} velas de cada mapa, CISD medido no ${DATA.cisd_tf} (dojis ignorados), alvo = 50% do C1, DOL = extremo oposto do C1. Velas no relógio de Nova York, ciclo ${DATA.ciclo_ny}. Dados do Yahoo com uns 10–20 min de atraso.`,
     `<b>Estudio, no recomendación de inversión.</b> Misma lógica del indicador TLK CRT MONITOR: captura C2 viva más nueva entre las últimas ${DATA.velas_por_mapa} velas de cada mapa, CISD medido en ${DATA.cisd_tf} (dojis ignorados), objetivo = 50% del C1, DOL = extremo opuesto del C1. Velas en horario de Nueva York, ciclo ${DATA.ciclo_ny}. Datos de Yahoo con unos 10–20 min de atraso.`);
@@ -442,6 +567,7 @@ const RECARGA = Date.now() + 5 * 60000;
 setInterval(() => {
   const r = Math.max(0, RECARGA - Date.now());
   $("#rel").textContent = L(`atualiza em ${Math.floor(r / 60000)}:${String(Math.floor(r / 1000) % 60).padStart(2, "0")}`, `actualiza en ${Math.floor(r / 60000)}:${String(Math.floor(r / 1000) % 60).padStart(2, "0")}`);
+  relogioKz();
   if (r === 0) location.reload();
 }, 1000);
 </script>
