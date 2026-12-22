@@ -34,6 +34,15 @@ h2.agora{font-family:Cinzel,serif;font-size:26px;font-weight:700;margin:18px 0 8
 .preco small{display:block;color:var(--mut);font-size:12px;font-weight:500;margin-top:2px}
 .selo{display:inline-block;margin-top:10px;font-size:13px;font-weight:800;letter-spacing:.04em;padding:5px 12px;border-radius:999px;color:#040814;background:var(--c)}
 .selo.wait{background:#2a2a1c;color:var(--wait);border:1px solid #5c4d1f}
+.pri{display:inline-block;margin:10px 0 0 8px;font-size:12px;font-weight:700;color:var(--gold);border:1px solid #5c4d1f;border-radius:999px;padding:4px 10px;vertical-align:top}
+.card.principal{border-color:#5c4d1f}
+.espera{background:#081026;border:1px solid var(--rule);border-left:3px solid var(--gold);border-radius:10px;padding:11px 13px;margin-top:13px}
+.espera-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.espera-topo>b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--gold)}
+.espera p{margin:0 0 6px;font-size:14.5px;line-height:1.55}
+.espera p:last-child{margin-bottom:0}
+.copiar{font:inherit;font-size:12.5px;font-weight:600;min-height:36px;padding:6px 13px;border-radius:999px;background:var(--panel);color:var(--gold);border:1px solid #5c4d1f;cursor:pointer}
+.copiar:active{background:var(--gold);color:#14100a}
 .bar{height:8px;background:#16224a;border-radius:99px;margin:14px 0 10px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .8s ease}
 .passos{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
@@ -101,6 +110,8 @@ const L = (pt, es) => LANG === "es" ? es : pt;
 const AL = window.MODO_ALUNO !== false;
 const NM = AL ? {cw:"Key Green", gf:"Key Flip", pw:"Key Red"} : {cw:"Call Wall", gf:"Gamma Flip", pw:"Put Wall"};
 const CFD = {ES: "US500", NQ: "NAS100", YM: "US30", RTY: "US2000", GC: "XAUUSD", SI: "XAGUSD", CL: "WTI", BTC: "BTCUSDT", ETH: "ETHUSDT"};
+// ativos que a equipe opera principal, nesta ordem fixa no topo da Visão geral
+const PRIORIDADE = {GC: 1, NQ: 2, YM: 3};
 const ZONA_PCT = 0.10;   // % em volta do nível que conta como "na zona" (mesmo critério de antes)
 const POC_PCT  = 0.10;   // % em volta da POC que conta como "na POC" (mesmo critério de antes)
 const $ = s => document.querySelector(s);
@@ -165,16 +176,23 @@ function etapas(a) {
 }
 
 // prontidão: passos da sequência, desempate score do checklist, depois bônus, depois ordem original
-function ordenar(lista) {
+function ordenarProntidao(lista) {
   return lista.slice().sort((x, y) =>
     y.e.feitas - x.e.feitas || y.e.score - x.e.score || y.e.bonus - x.e.bonus || x.i - y.i);
+}
+// exibição: principais (GC, NQ, YM) sempre no topo, nessa ordem; o resto por prontidão
+function ordenar(lista) {
+  const principais = lista.filter(x => PRIORIDADE[x.a.cod])
+    .sort((x, y) => PRIORIDADE[x.a.cod] - PRIORIDADE[y.a.cod]);
+  const resto = ordenarProntidao(lista.filter(x => !PRIORIDADE[x.a.cod]));
+  return principais.concat(resto);
 }
 
 function fraseResumo(ok) {
   const completos = ok.filter(x => x.e.feitas === 4).map(x => x.a.cod);
   const naZona = ok.filter(x => x.e.naZona && x.e.feitas < 4).map(x => x.a.cod);
   const nCisd = ok.filter(x => x.e.s[1].on).length;
-  const adiantados = ordenar(ok).filter(x => x.e.feitas > 0).slice(0, 3).map(x => x.a.cod);
+  const adiantados = ordenarProntidao(ok).filter(x => x.e.feitas > 0).slice(0, 3).map(x => x.a.cod);
   const junta = l => l.length > 1 ? l.slice(0, -1).join(", ") + L(" e ", " y ") + l[l.length - 1] : (l[0] || "");
   let f = "";
   if (completos.length) f += L(`<b>${junta(completos)}</b> completou a sequência (4 de 4 passos). `,
@@ -223,9 +241,116 @@ function proximoPasso(a, e) {
            `precio en la zona — seguir la POC del día${poc != null ? ` (<b>${fm(poc)}</b>)` : ""} y la lectura del día.`);
 }
 
+// "O que esperar agora": resposta mecânica, regras fixas sobre os campos que já
+// existem (itens do checklist, mapas/capturas, narrativa, zonas). Sem campo, sem linha.
+const respostas = {};
+function capturasTxt(a) {
+  const ordem = ["D", "7H", "4H", "90m", "1H"];
+  const caps = (a.mapas || []).filter(m => m && m.cap)
+    .sort((x, y) => ordem.indexOf(x.tf) - ordem.indexOf(y.tf));
+  if (!caps.length) return L("nenhuma captura viva nos mapas", "ninguna captura activa en los mapas");
+  return caps.map(m => {
+    const c = m.cap, lado = L(c.lado, c.lado === "venda" ? "venta" : "compra");
+    return `${m.tf} ${lado} ${c.cisd_t ? "+ CISD (" + hm(c.cisd_t) + ")" : L("sem CISD", "sin CISD")}`
+      + (c.alvo_ok ? L(", alvo já batido", ", objetivo ya alcanzado") : "");
+  }).join(" · ");
+}
+function esperarAgora(a, e) {
+  const lado = e.lado, vies = a.narrativa?.vies || null;
+  const ladoTxt = lado ? L(lado, lado === "venda" ? "venta" : "compra") : "";
+  const itens = lado ? (a[lado]?.itens || []) : [];
+  const item = k => itens.find(i => i.chave === k);
+  const rotFalta = {captura: L("captura 4H", "captura 4H"), cisd: L("CISD 5m", "CISD 5m"),
+    alinhamento: L("alinhamento 7H/D", "alineación 7H/D"),
+    gex: L("toque na wall do lado", "toque en la wall del lado"), zona: L("Zona Key viva", "Zona Key activa")};
+  const faltas = itens.filter(i => !i.extra && !i.ok).map(i => rotFalta[i.chave]).filter(Boolean);
+  const nar = a.narrativa?.[LANG] || a.narrativa?.pt || [];
+  const plano = vies && vies === lado ? nar.find(t => /^\*\*(Plano|Plan):\*\*/.test(t)) : null;
+  const invalidaNar = vies && vies === lado ? nar.find(t => /^\*\*(Invalida):\*\*/.test(t)) : null;
+  const zonaViva = lado ? (a.zonas || []).find(z => z.lado === lado && z.viva) : null;
+  const cap4 = (a.mapas || []).find(m => m.tf === (a.mapa || "4H"))?.cap;
+  const mCisd = (item("cisd")?.txt || "").match(/fechar (acima|abaixo) de ([\d.]+)/);
+  const nivelCisd = mCisd ? parseFloat(mCisd[2]) : (cap4 && cap4.lado === lado ? cap4.cisd_nivel : null);
+  const dirCisd = mCisd ? mCisd[1] : (lado === "compra" ? "acima" : "abaixo");
+
+  let expectativa;
+  if (e.feitas === 4)
+    expectativa = L(`Espero acompanhar ${ladoTxt}: a sequência está completa (4 de 4 passos).`,
+                    `Espero seguir ${ladoTxt}: la secuencia está completa (4 de 4 pasos).`);
+  else if (!lado)
+    expectativa = L("Não espero nada agora: sem captura válida de 4H, o método não tem direção.",
+                    "No espero nada ahora: sin captura válida de 4H, el método no tiene dirección.");
+  else if (!item("cisd")?.ok)
+    expectativa = nivelCisd != null
+      ? L(`Espero ${ladoTxt} somente se fechar 5m ${dirCisd} de ${fm(nivelCisd)} (CISD). Antes disso, nada.`,
+          `Espero ${ladoTxt} solo si cierra 5m ${dirCisd === "acima" ? "arriba" : "debajo"} de ${fm(nivelCisd)} (CISD). Antes de eso, nada.`)
+      : L(`Espero ${ladoTxt} somente com CISD de 5m confirmado. Antes disso, nada.`,
+          `Espero ${ladoTxt} solo con CISD de 5m confirmado. Antes de eso, nada.`);
+  else if (vies === lado)
+    expectativa = L(`Espero ${ladoTxt} somente na volta à zona, com CISD de 5m nela. Fora da zona, não persigo preço.`,
+                    `Espero ${ladoTxt} solo en la vuelta a la zona, con CISD de 5m en ella. Fuera de la zona, no persigo precio.`);
+  else
+    expectativa = L(`Não espero ${ladoTxt} confirmada agora, mesmo com captura e CISD no 4H: falta ${faltas.join(", ") || "o conjunto do método"}. Captura isolada não é entrada.`,
+                    `No espero ${ladoTxt} confirmada ahora, aun con captura y CISD en 4H: falta ${faltas.join(", ") || "el conjunto del método"}. Captura aislada no es entrada.`);
+
+  let porque = L(`Capturas nos mapas: ${capturasTxt(a)}.`, `Capturas en los mapas: ${capturasTxt(a)}.`);
+  if (lado && faltas.length)
+    porque += L(` No checklist falta: ${faltas.join(", ")}.`, ` En el checklist falta: ${faltas.join(", ")}.`);
+  if (lado && !vies && faltas.length)
+    porque += L(" É por isso que a leitura automática marca “sem direção clara”: existe captura, mas sem o conjunto (alinhamento + zona) o método não confirma.",
+                " Por eso la lectura automática marca “sin dirección clara”: hay captura, pero sin el conjunto (alineación + zona) el método no confirma.");
+
+  let gatilho;
+  if (e.feitas === 4) gatilho = L("sequência completa — acompanhar a leitura do dia e gerenciar pelo plano, sem perseguir preço.",
+                                  "secuencia completa — seguir la lectura del día y gestionar por el plan, sin perseguir precio.");
+  else if (!lado) gatilho = L("nova captura de 4H (Londres, London Laos ou Nova York) com CISD de 5m.",
+                               "nueva captura de 4H (Londres, London Laos o Nueva York) con CISD de 5m.");
+  else if (!item("cisd")?.ok)
+    gatilho = nivelCisd != null
+      ? L(`fechar 5m ${dirCisd} de ${fm(nivelCisd)}.`, `cerrar 5m ${dirCisd === "acima" ? "arriba" : "debajo"} de ${fm(nivelCisd)}.`)
+      : L("CISD de 5m confirmado.", "CISD de 5m confirmado.");
+  else if (plano) gatilho = plano.replace(/^\*\*(Plano|Plan):\*\*\s*/, "").replace(/\*\*/g, "");
+  else if (zonaViva)
+    gatilho = L(`preço voltar à Zona Key viva (${fm(zonaViva.de)}–${fm(zonaViva.ate)}), ${lado === "compra" ? "segurar" : "falhar"} e dar CISD de 5m na zona.`,
+                `que el precio vuelva a la Zona Key activa (${fm(zonaViva.de)}–${fm(zonaViva.ate)}), ${lado === "compra" ? "sostenga" : "falle"} y dé CISD de 5m en la zona.`);
+  else if (vies !== lado)
+    gatilho = L(`para mudar a leitura: captura de ${ladoTxt} em 7H/D com CISD, ou Zona Key viva com CISD de 5m nela.`,
+                `para cambiar la lectura: captura de ${ladoTxt} en 7H/D con CISD, o Zona Key activa con CISD de 5m en ella.`);
+  else gatilho = L("volta à zona com CISD de 5m nela.", "vuelta a la zona con CISD de 5m en ella.");
+
+  const linhas = [
+    [L("Expectativa", "Expectativa"), expectativa],
+    [L("Por quê", "Por qué"), porque],
+    [L("Gatilho", "Gatillo"), gatilho],
+  ];
+  if (invalidaNar)
+    linhas.push([L("Invalidação", "Invalidación"),
+      invalidaNar.replace(/^\*\*Invalida:\*\*\s*/, "").replace(/\*\*/g, "")]);
+  else if (cap4 && cap4.lado === lado && cap4.c2_ext != null)
+    linhas.push([L("Invalidação", "Invalidación"),
+      L(`extremo do C2 ${a.mapa || "4H"} em ${fm(cap4.c2_ext)}.`, `extremo del C2 ${a.mapa || "4H"} en ${fm(cap4.c2_ext)}.`)]);
+  if (!plano && cap4 && cap4.lado === lado && cap4.alvo != null)
+    linhas.push([L("Alvo da captura", "Objetivo de la captura"),
+      fm(cap4.alvo) + (cap4.alvo_ok ? L(" — já batido, essa captura já entregou.", " — ya alcanzado, esa captura ya entregó.") : ".")]);
+  linhas.push([L("Regra", "Regla"),
+    L("Sem CISD de 5m na zona, fico de fora.", "Sin CISD de 5m en la zona, me quedo fuera.")]);
+
+  const titulo = `${a.cod}${CFD[a.cod] ? " · " + CFD[a.cod] : ""} — ${L("o que esperar agora", "qué esperar ahora")}`;
+  return {linhas, texto: titulo + "\n" + linhas.map(([r, t]) => `${r}: ${t}`).join("\n")};
+}
+function blocoEspera(a, e) {
+  const r = esperarAgora(a, e);
+  respostas[a.cod] = r.texto;
+  return `<div class="espera"><div class="espera-topo"><b>${L("O que esperar agora", "Qué esperar ahora")}</b>`
+    + `<button type="button" class="copiar" data-copiar="${esc(a.cod)}">${L("Copiar resposta", "Copiar respuesta")}</button></div>`
+    + r.linhas.map(([rot, txt]) => `<p><b>${esc(rot)}:</b> ${esc(txt)}</p>`).join("") + `</div>`;
+}
+
 function cartao(x) {
   const {a, e} = x;
-  if (a.erro) return `<div class="card" style="--c:var(--wait)"><div class="sym">${esc(a.cod)}<small>${esc(a.nome || "")}</small></div><div class="prox">${L("Sem dados agora.","Sin datos ahora.")}</div></div>`;
+  const pri = PRIORIDADE[a.cod];
+  const seloPri = pri ? `<span class="pri">★ ${L("Principal", "Principal")} ${pri}</span>` : "";
+  if (a.erro) return `<div class="card ${pri ? "principal" : ""}" style="--c:var(--wait)"><div class="sym">${esc(a.cod)}<small>${esc(a.nome || "")}</small></div>${seloPri}<div class="prox">${L("Sem dados agora.","Sin datos ahora.")}</div></div>`;
   const c = e.lado === "compra" ? "var(--buy)" : e.lado === "venda" ? "var(--sell)" : "var(--wait)";
   const nome = String(a.nome || a.cod).split(" · ");
   const selo = e.lado
@@ -241,15 +366,18 @@ function cartao(x) {
   const g = a.gex || {}, P = a.poc || {};
   const distFlip = (a.preco > 0 && g.gf != null) ? (a.preco - g.gf) / a.preco * 100 : null;
   const niveis = `<span class="niveis">${NM.cw} <b>${fm(g.cw)}</b> · ${NM.gf} <b>${fm(g.gf)}</b>${distFlip != null ? ` (${L("preço","precio")} ${Math.abs(distFlip).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2})}% ${distFlip >= 0 ? L("acima","arriba") : L("abaixo","debajo")})` : ""} · ${NM.pw} <b>${fm(g.pw)}</b><br>POC <b>${fm(P.poc)}</b> · VAH ${fm(P.vah)} · VAL ${fm(P.val)}${P.desde ? ` <span>(${L("desde","desde")} ${hm(P.desde)} NY${P.volume ? "" : L(", sem volume: por tempo",", sin volumen: por tiempo")})</span>` : ""}</span>`;
-  return `<div class="card ${abertos.has(a.cod) ? "open" : ""}" data-cod="${esc(a.cod)}" data-lado="${e.lado || "sem"}" data-pronto="${e.feitas >= 2 ? 1 : 0}" style="--c:${c}">
+  const espera = blocoEspera(a, e);
+  return `<div class="card ${pri ? "principal" : ""} ${abertos.has(a.cod) ? "open" : ""}" data-cod="${esc(a.cod)}" data-lado="${e.lado || "sem"}" data-pronto="${e.feitas >= 2 ? 1 : 0}" style="--c:${c}">
    <div class="topo"><div class="sym">${esc(nome[1] || a.cod)}<small>${esc(nome[0])}${CFD[a.cod] ? " · " + CFD[a.cod] + " (CFD)" : ""}</small></div>
    <div class="preco">${fm(a.preco)}<small>${L("vela","vela")} ${hm(a.ultima_vela)} NY</small></div></div>
-   ${selo}
+   ${selo}${seloPri}
    <div class="bar"><i style="width:${Math.max(e.feitas * 25, 3)}%"></i></div>
    <div class="passos">${passos}</div>
    <div class="prox"><b>${L("Próximo passo:","Próximo paso:")}</b> ${proximoPasso(a, e)}</div>
+   ${pri ? espera : ""}
    <div class="meta">${e.lado ? `Checklist ${e.score}/${e.total}${e.bonus ? ` +${e.bonus} ${L("bônus","bonus")}` : ""} · ` : ""}${L("toque para abrir a leitura do dia","toca para abrir la lectura del día")}</div>
    <div class="det">
+    ${pri ? "" : espera}
     <h4>${L("Leitura do dia","Lectura del día")} <span style="text-transform:none;letter-spacing:0">(${L("é estudo, não recomendação","es estudio, no recomendación")})</span></h4>
     ${nar || `<p>${L("Sem leitura do dia para este ativo agora.","Sin lectura del día para este activo ahora.")}</p>`}
     <h4>Checklist ${e.lado ? (e.lado === "compra" ? L("de compra","de compra") : L("de venda","de venta")) : ""}</h4>
@@ -300,6 +428,20 @@ async function carregar() {
       el.classList.contains("open") ? abertos.add(el.dataset.cod) : abertos.delete(el.dataset.cod);
       sessionStorage.abertos = JSON.stringify([...abertos]);
       avisarAltura();
+    });
+    document.querySelectorAll("[data-copiar]").forEach(b => b.onclick = async ev => {
+      ev.stopPropagation();
+      const txt = respostas[b.dataset.copiar] || "";
+      try { await navigator.clipboard.writeText(txt); }
+      catch (err) {
+        const ta = document.createElement("textarea");
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e2) {}
+        ta.remove();
+      }
+      const antes = b.textContent;
+      b.textContent = L("Copiado ✓", "Copiado ✓");
+      setTimeout(() => b.textContent = antes, 1600);
     });
     aplicarFiltro();
   } catch (err) { $("#sub").textContent = L("não consegui carregar os dados, tentando de novo…","no pude cargar los datos, intentando de nuevo…"); }
