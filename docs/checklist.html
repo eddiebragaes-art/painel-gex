@@ -68,7 +68,16 @@ th{color:var(--ink3);font-weight:600}
 .narr h4{margin:0 0 6px;font-size:13px;color:var(--ink);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .narr h4 small{color:#f6e7b0;font-weight:500;font-size:11.5px;background:#2a2412;border:1px solid #5c4d1f;border-radius:999px;padding:0 8px}
 .narr p{margin:3px 0}.narr b{color:var(--ink)}.narr p:last-child{color:var(--ink3);font-style:italic}
-@media (max-width:520px){.grid{grid-template-columns:1fr}.lados{grid-template-columns:1fr}.lado{border-right:0;border-bottom:1px solid var(--line)}}
+@media (max-width:520px){.grid{grid-template-columns:1fr}.lados{grid-template-columns:1fr}.lado{border-right:0;border-bottom:1px solid var(--line)}main{padding:12px 12px 32px}}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
+.det{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.det table{min-width:460px}
+.bonus{font-size:11px;font-weight:700;color:#f2c94c;border:1px solid #5c4d1f;border-radius:999px;padding:0 7px;white-space:nowrap}
+.pill.velho{border-color:#a8892c;color:#f6e7b0;font-weight:600}
+/* embutido na casca do painel: sem título, links ou idioma duplicados */
+body.embed header{position:static}
+body.embed h1,body.embed header a,body.embed #lang{display:none}
+body.embed main{padding-top:10px}
 </style>
 </head>
 <body>
@@ -90,27 +99,33 @@ const T={
  pt:{titulo:"Checklist GEX + CRT",voltar:"← Painel GEX",lkBt:"📈 Estratégias",aviso:"Leitura automática das regras do método: vela 4H capturando a anterior + CISD de 5m, com 7H/diário, GEX e Zona Key como confluência. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). ⚠️ Não é recomendação de investimento. O protótipo usa dados do Yahoo com cerca de 10 minutos de atraso.",
    venda:"VENDA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"AGUARDANDO",alvo:"ALVO ✓",ultima:"última vela",vela4h:"vela 4H atual:",leitura:"Leitura do dia",estudo:"é estudo, não recomendação",
    escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recentes",alvoTxt:"Alvo (extremo do C1)",atual:"Atualizado",
-   semcap:"sem captura",aguarda:"aguarda CISD",feito:"CISD",nasceu:"nasceu",entrada:"entrada",viva:"viva",encerrada:"encerrada",dentro:"preço dentro",toques:"toques",base:"base futuro−índice",nq:"NY"},
+   semcap:"sem captura",aguarda:"aguarda CISD",feito:"CISD",nasceu:"nasceu",entrada:"entrada",viva:"viva",encerrada:"encerrada",dentro:"preço dentro",toques:"toques",base:"base futuro−índice",nq:"NY",bonus:"bônus",bonusTip:"Item extra de confluência: não entra no score (o score conta só os 5 itens principais).",velho:"Desatualizado há",min:"min"},
  es:{titulo:"Checklist GEX + CRT",voltar:"← Panel GEX",lkBt:"📈 Estrategias",aviso:"Lectura automática de las reglas del método: vela 4H capturando la anterior + CISD de 5m, con 7H/diario, GEX y Zona Key como confluencia. ★ = vela de entrada (Ásia 22:00, Londres 02:00, London Laos 06:00, Nova York 10:00 NY). ⚠️ No es recomendación de inversión. El prototipo usa datos de Yahoo con unos 10 minutos de retraso.",
    venda:"VENTA",compra:"COMPRA",pronto:"COMPLETO",armando:"ARMANDO",aguardando:"ESPERANDO",alvo:"OBJETIVO ✓",ultima:"última vela",vela4h:"vela 4H actual:",leitura:"Lectura del día",estudo:"es estudio, no recomendación",
    escada:"Mapas HTF (captura C2 · CISD)",zonas:"Zonas Key",eventos:"Capturas recientes",alvoTxt:"Objetivo (extremo del C1)",atual:"Actualizado",
-   semcap:"sin captura",aguarda:"espera CISD",feito:"CISD",nasceu:"nació",entrada:"entrada",viva:"activa",encerrada:"cerrada",dentro:"precio dentro",toques:"toques",base:"base futuro−índice",nq:"NY"}
+   semcap:"sin captura",aguarda:"espera CISD",feito:"CISD",nasceu:"nació",entrada:"entrada",viva:"activa",encerrada:"cerrada",dentro:"precio dentro",toques:"toques",base:"base futuro−índice",nq:"NY",bonus:"bonus",bonusTip:"Ítem extra de confluencia: no entra en el score (el score cuenta solo los 5 ítems principales).",velho:"Desactualizado hace",min:"min"}
 };
 const ES=[["ainda não tocou hoje","aún no tocó hoy"],["1º toque","1er toque"],["já tocou","ya tocó"],["vezes","veces"],["sem captura de venda de pé","sin captura de venta activa"],
  ["sem captura de compra de pé","sin captura de compra activa"],["C2 de venda","C2 de venta"],["tomou","tomó"],["Fora de killzone","Fuera de killzone"],["Aguarda CISD","Espera CISD"],
  ["fechar abaixo de","cerrar debajo de"],["fechar acima de","cerrar arriba de"],[" às "," a las "],["nível","nivel"],["aguarda captura","espera captura"],["Preço na Zona Key","Precio en la Zona Key"],
  ["viva, preço fora","activa, precio fuera"],["Sem Zona Key de venda viva","Sin Zona Key de venta activa"],["Sem Zona Key de compra viva","Sin Zona Key de compra activa"],
  ["Sem SMT com","Sin SMT con"],["SMT com","SMT con"],["nenhuma vela capturou a","ninguna vela capturó el"],["capturou a máxima da vela","capturó el máximo de la vela"],["capturou a mínima da vela","capturó el mínimo de la vela"],["máxima da anterior","máximo de la anterior"],["mínima da anterior","mínimo de la anterior"],["Alinhado com","Alineado con"],["Sem captura de venda no","Sin captura de venta en el"],["Sem captura de compra no","Sin captura de compra en el"],[" e "," y "],["Ásia","Asia"],["Nova York","Nueva York"],["Abertura","Apertura"],["CISD dentro da killzone","CISD dentro de la killzone"],["CISD fora de killzone","CISD fuera de killzone"],["sem nível do dia","sin nivel del día"],["Londres","Londres"]];
+if(new URLSearchParams(location.search).get("embed"))document.body.classList.add("embed");
 let L=localStorage.getItem("chkLang")||"pt", D=null;
 const $=s=>document.querySelector(s);
 const tr=s=>{if(L!=="es")return s;for(const [a,b] of ES)s=s.split(a).join(b);return s};
 const t=k=>T[L][k]||k;
 const hh=s=>s?s.slice(-5):"—";
 const dm=s=>s?`${s.slice(8,10)}/${s.slice(5,7)} ${s.slice(11,16)}`:"—";
+const CFD={ES:"US500",NQ:"NAS100",YM:"US30",RTY:"US2000",GC:"XAUUSD",SI:"XAGUSD",CL:"WTI",BTC:"BTCUSDT",ETH:"ETHUSDT"};
 function lado(at,side){
-  const S=at[side], pct=Math.round(100*S.pontos/S.total), col=side==="venda"?"var(--sell)":"var(--buy)";
-  const items=S.itens.map((it,i)=>`<li class="${it.ok?"ok":""} ${it.extra?"extra":""}"><span class="n">${it.extra?"+":i+1}</span><span class="bx">${it.ok?"✓":""}</span><span>${tr(it.txt)}</span></li>`).join("");
-  return `<div class="lado ${side} ${S.estado==="alvo"?"morto":""}"><h3>${side==="venda"?"▼":"▲"} ${t(side)} <span class="sub">${S.pontos}/${S.total}</span><span class="estado ${S.estado}">${t(S.estado)}</span></h3>
+  const S=at[side], col=side==="venda"?"var(--sell)":"var(--buy)";
+  // score = só os itens principais (os "extra" são bônus de confluência e não contam);
+  // calculado dos itens exibidos para nunca divergir dos ✓ na tela
+  const nucleo=S.itens.filter(i=>!i.extra), pontos=nucleo.filter(i=>i.ok).length, total=nucleo.length;
+  const bonus=S.itens.filter(i=>i.extra&&i.ok).length, pct=total?Math.round(100*pontos/total):0;
+  const items=S.itens.map((it,i)=>`<li class="${it.ok?"ok":""} ${it.extra?"extra":""}"><span class="n">${it.extra?"+":i+1}</span><span class="bx">${it.ok?"✓":""}</span><span>${tr(it.txt)}${it.extra?` <span class="bonus" title="${t("bonusTip")}">${t("bonus")}</span>`:""}</span></li>`).join("");
+  return `<div class="lado ${side} ${S.estado==="alvo"?"morto":""}"><h3>${side==="venda"?"▼":"▲"} ${t(side)} <span class="sub">${pontos}/${total}</span>${bonus?`<span class="bonus" title="${t("bonusTip")}">+${bonus} ${t("bonus")}</span>`:""}<span class="estado ${S.estado}">${t(S.estado)}</span></h3>
   <div class="bar"><i style="width:${pct}%;background:${col}"></i></div><ul class="chk">${items}</ul>
   ${S.alvo!=null?`<div class="alvo">${t("alvoTxt")}: <b>${S.alvo.toFixed(2)}</b>${S.alvo_ok?" ✓":""}</div>`:""}</div>`;
 }
@@ -128,7 +143,7 @@ function card(at){
   const zs=at.zonas.slice().reverse().map(z=>`<tr><td><span class="tag ${z.lado==="compra"?"b":"s"}">${z.lado==="compra"?"▲":"▼"}</span></td><td>${z.de.toFixed(2)} – ${z.ate.toFixed(2)}</td><td>${z.viva?t("viva"):`<span class="gray">${t("encerrada")}</span>`}${z.dentro&&z.viva?" · "+t("dentro"):""}</td><td>${t("nasceu")} ${dm(z.nasceu)}</td><td>${z.toques} ${t("toques")}</td></tr>`).join("");
   const ev=at.eventos.map(e=>`<tr><td>${e.tf}</td><td><span class="tag ${e.lado==="compra"?"b":"s"}">${e.lado==="compra"?"▲":"▼"}</span></td><td>C2 ${dm(e.c2_t)}</td><td>${e.cisd_t?"CISD "+dm(e.cisd_t):"—"}</td><td>${e.alvo_ok?"✓":""}</td></tr>`).join("");
   return `<div class="card ${pronto?"pronto":""}">
-   <div class="chead"><h2>${at.nome}</h2><span class="preco">${at.preco.toFixed(2)}</span><span class="sub">${t("ultima")} ${dm(at.ultima_vela)} ${t("nq")} · ${t("vela4h")} ${tr(at.sessao4h||"")}</span></div>
+   <div class="chead"><h2>${at.nome}</h2>${CFD[at.cod]?`<span class="sub">${at.cod} · ${CFD[at.cod]} (CFD)</span>`:""}<span class="preco">${at.preco.toFixed(2)}</span><span class="sub">${t("ultima")} ${dm(at.ultima_vela)} ${t("nq")} · ${t("vela4h")} ${tr(at.sessao4h||"")}</span></div>
    <div class="lvls"><span style="color:#29b37a">Call Wall <b>${g.cw!=null?g.cw.toFixed(2):"—"}</b></span><span style="color:#e5a23b">Gamma Flip <b>${g.gf!=null?g.gf.toFixed(2):"—"}</b></span><span style="color:#e0565b">Put Wall <b>${g.pw!=null?g.pw.toFixed(2):"—"}</b></span>${g.base?`<span class="gray">${t("base")} ${g.base>0?"+":""}${g.base}</span>`:""}</div>
    ${narr(at)}
    <div class="lados">${lado(at,"venda")}${lado(at,"compra")}</div>
@@ -141,9 +156,11 @@ function render(){
   document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
   document.documentElement.lang=L==="es"?"es":"pt-BR";
   if(!D) return;
-  const age=(Date.now()-Date.parse(D.gerado))/60000;
+  const age=Math.round((Date.now()-Date.parse(D.gerado))/60000);
   $("#dot").className="dot "+(age<12?"on":"warn");
-  $("#quando").textContent=`${t("atual")} ${new Date(D.gerado).toLocaleTimeString(L==="es"?"es":"pt-BR",{hour:"2-digit",minute:"2-digit"})} · ${D.tf}`;
+  const nd=D.niveis_data?D.niveis_data.split("-").reverse().slice(0,2).join("/"):null;
+  $("#quando").parentElement.classList.toggle("velho",age>30);
+  $("#quando").textContent=(age>30?`⚠️ ${t("velho")} ${age} ${t("min")} · `:"")+`${t("atual")} ${new Date(D.gerado).toLocaleTimeString(L==="es"?"es":"pt-BR",{hour:"2-digit",minute:"2-digit"})} · ${D.tf}`+(nd?` · ${L==="es"?"niveles del":"níveis de"} ${nd} (08:45 NY)`:"");
   $("#fonte").textContent=D.fonte;
   const open=[...document.querySelectorAll("details")].map(d=>d.open);
   $("#grid").innerHTML=D.ativos.map(card).join("");

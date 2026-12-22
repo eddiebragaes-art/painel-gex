@@ -94,6 +94,12 @@ details.adv{margin-top:14px}
 details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d3a2f;border:1px solid #2c6b52;color:#d8f5e8;padding:8px 14px;border-radius:10px;display:none;z-index:30}
 .empty{padding:40px;text-align:center;color:var(--ink2)}
+/* embutido na casca do painel: sem título, idioma ou link duplicados */
+body.embed header{position:static}
+body.embed h1,body.embed #selLang,body.embed .lkChk{display:none}
+body.embed main{padding-top:10px}
+.pill.velho{border-color:#a8892c;color:#f6e7b0;font-weight:600}
+@media (max-width:460px){.ch .px{font-size:18px}.copybar select{max-width:100%}}
 </style>
 </head>
 <body>
@@ -103,7 +109,7 @@ details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
     <span class="pill" id="mkt"><span class="dot"></span>…</span>
     <span class="pill" id="upd">…</span>
   </div>
-  <a class="pill" href="checklist.html" style="text-decoration:none;color:var(--ink)">✅ Checklist CRT</a>
+  <a class="pill lkChk" href="checklist.html" style="text-decoration:none;color:var(--ink)">✅ Checklist CRT</a>
   <div class="spacer"></div>
   <select id="selLang" title="Idioma / Idioma"><option value="pt">🇧🇷 PT</option><option value="es">🇪🇸 ES</option></select>
   <button id="bNotif" title="O navegador avisa quando o preço tocar uma zona" data-es-title="El navegador avisa cuando el precio toque una zona">🔔</button>
@@ -139,6 +145,7 @@ details.adv summary{cursor:pointer;color:var(--ink2);font-size:14px}
 
 <script>
 const $ = s => document.querySelector(s);
+if (new URLSearchParams(location.search).get("embed")) document.body.classList.add("embed");
 const LANG = localStorage.lang || ((navigator.language || "pt").toLowerCase().startsWith("es") ? "es" : "pt");
 const ES = LANG === "es";
 const L = (pt, es) => ES ? es : pt;
@@ -151,6 +158,9 @@ $("#selLang").value = LANG;
 $("#selLang").onchange = e => { localStorage.lang = e.target.value; location.reload(); };
 const REFRESH_MS = 120000;
 const NOMES = {US500: "S&P 500", NAS100: "Nasdaq 100", US30: "Dow Jones", US2000: "Russell 2000", XAUUSD: L("Ouro", "Oro"), XAGUSD: L("Prata", "Plata"), WTI: L("Petróleo", "Petróleo"), BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum"};
+const FUT = {US500: "ES", NAS100: "NQ", US30: "YM", US2000: "RTY", XAUUSD: "GC", XAGUSD: "SI", WTI: "CL", BTCUSDT: "BTC", ETHUSDT: "ETH"};
+const nomeDuplo = n => FUT[n] ? `${FUT[n]} · ${n}` : n;  // futuro · CFD, igual ao resto do painel
+const subNome = n => `${NOMES[n] || ""}${FUT[n] ? ` · ${L("futuro", "futuro")} ${FUT[n]} / CFD ${n}` : ""}`;
 const LV = {cw: {nome: "Call Wall", tec: L("resistência", "resistencia"), cor: "var(--cw)", hex: "#29b37a"}, gf: {nome: "Gamma Flip", tec: L("virada", "giro"), cor: "var(--gf)", hex: "#e5a23b"}, pw: {nome: "Put Wall", tec: L("suporte", "soporte"), cor: "var(--pw)", hex: "#e0565b"}};
 const TOQUE_VELAS = 4;  // últimas 4 velas de 15 min = 1 hora
 let DATA = null, HIST = {}, VELAS = {}, lastKeys = new Set(), firstLoad = true;
@@ -317,12 +327,12 @@ function render() {
   if (!DATA) return;
   const sum = {calmo: 0, agitado: 0, toque: 0}, keys = new Set(), plain = {};
   $("#grid").innerHTML = DATA.ativos.map((a, i) => {
-    if (!a.cw) return `<div class="card"><div class="ch"><span class="nm">${a.nome}</span><span class="full">${NOMES[a.nome] || ""}</span></div><p style="color:var(--ink3)">${L(`Sem dados ainda.`, `Sin datos todavía.`)}</p></div>`;
+    if (!a.cw) return `<div class="card"><div class="ch"><span class="nm">${nomeDuplo(a.nome)}</span><span class="full">${subNome(a.nome)}</span></div><p style="color:var(--ink3)">${L(`Sem dados ainda.`, `Sin datos todavía.`)}</p></div>`;
     const an = analisar(a);
     sum[an.calmo ? "calmo" : "agitado"]++;
     if (an.toque) { sum.toque++; const key = a.nome + an.toque.k; keys.add(key); plain[key] = `${NOMES[a.nome]} (${a.nome}) ${L("tocou", "tocó")} ${art(an.toque.k)} ${LV[an.toque.k].nome} (${LV[an.toque.k].tec}) ${L("em", "en")} ${fmt(a[an.toque.k])}`; }
     return `<div class="card ${an.toque ? "hot" : ""}" data-i="${i}">
-      <div class="ch"><span class="nm">${a.nome}</span><span class="full">${NOMES[a.nome] || ""}</span><span class="px">${fmt(a.preco)}</span></div>
+      <div class="ch"><span class="nm">${nomeDuplo(a.nome)}</span><span class="full">${subNome(a.nome)}</span><span class="px">${fmt(a.preco)}</span></div>
       <span class="mood ${an.calmo ? "calm" : "wild"}">${an.calmo ? "😌 Mercado calmo" : "⚡ Mercado agitado"}</span>
       ${!a.ok ? `<span class="mood wild" title="${a.erro || ""}">${L(`último dado válido`, `último dato válido`)}</span>` : ""}
       <div class="status ${an.toque ? "touch" : ""}">${an.fraseToque || an.frase}</div>
@@ -343,15 +353,17 @@ function render() {
 
   const g = new Date(DATA.gerado), mins = Math.round((Date.now() - g) / 60000), ny = nyStatus();
   $("#mkt").innerHTML = `<span class="dot ${ny.aberto ? "on" : ""}"></span>${ny.txt}`;
-  const velho = ny.aberto ? mins > 45 : mins > 150;
-  $("#upd").innerHTML = `<span class="dot ${velho ? "warn" : "on"}"></span>${L("Atualizado às", "Actualizado a las")} ${hm(g)} (${L("há", "hace")} ${mins} min)`;
+  // carimbo honesto: isto é o preço (Yahoo, com atraso); os níveis são os do dia, fixados 08:45 NY (barra abaixo)
+  const velho = mins > 30;
+  $("#upd").className = "pill" + (velho ? " velho" : "");
+  $("#upd").innerHTML = `<span class="dot ${velho ? "warn" : "on"}"></span>${velho ? "⚠️ " + L(`Desatualizado há ${mins} min`, `Desactualizado hace ${mins} min`) + " · " : ""}${L("Preços Yahoo (atraso ~10 min) · leitura às", "Precios Yahoo (retraso ~10 min) · lectura a las")} ${hm(g)} (${L("há", "hace")} ${mins} min)`;
   renderCopybar();
 }
 
 function openDetail(i) {
   const a = DATA.ativos[i]; if (!a?.cw) return;
   const an = analisar(a);
-  $("#dT").innerHTML = `${a.nome} <span style="color:var(--ink3);font-size:15px;font-weight:500">${NOMES[a.nome] || ""}</span> <span style="margin-left:6px">${fmt(a.preco)}</span>`;
+  $("#dT").innerHTML = `${nomeDuplo(a.nome)} <span style="color:var(--ink3);font-size:15px;font-weight:500">${subNome(a.nome)}</span> <span style="margin-left:6px">${fmt(a.preco)}</span>`;
   $("#dB").innerHTML = `
     <div class="status ${an.toque ? "touch" : ""}" style="margin-top:0">${an.fraseToque ? an.fraseToque + "<br>" : ""}${an.frase}</div>
     ${an.invertido ? `<div class="inv">${an.invertido}</div>` : ""}

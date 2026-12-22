@@ -24,8 +24,9 @@ h1 em{font-style:normal;color:var(--gold)}
 .ctl{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut)}
 select,button.f{font:inherit;font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--rule2);border-radius:7px;padding:4px 9px;cursor:pointer}
 button.f.on{border-color:var(--gold);color:var(--gold2)}
-body.embed h1{display:none}
+body.embed h1,body.embed #lang{display:none}
 body.embed .w{padding-top:8px}
+.stat .velho{color:var(--gold);font-weight:600}
 
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
 .kp{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 16px}
@@ -48,7 +49,10 @@ table.pt{min-width:0;border-spacing:0;padding:0;font-size:13px}
 table.pt th,table.pt td{height:auto;padding:6px 8px;text-align:center;border-bottom:1px solid var(--rule)}
 table.pt th:first-child,table.pt td:first-child{text-align:left;color:var(--mut)}
 table.pt tr:last-child td{border-bottom:0}
-table.pt td small{color:var(--mut);font-size:11px;margin-left:3px}
+table.pt td small{display:block;color:var(--mut);font-size:11px;margin-top:1px}
+table.pt td b{font-variant-numeric:tabular-nums}
+.ptwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ptwrap table.pt{min-width:430px}
 .pt .a{color:var(--alvo)}.pt .d{color:#3fde85}
 details.lh{border-top:1px solid var(--rule)}
 details.lh summary{cursor:pointer;padding:10px 16px;color:var(--gold2);font-size:13px}
@@ -60,7 +64,7 @@ details.lh summary{cursor:pointer;padding:10px 16px;color:var(--gold2);font-size
 .box{background:var(--panel);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
 .box h3{margin:0;padding:12px 16px;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:10px}
 .box h3 .r{margin-left:auto;letter-spacing:0;text-transform:none;font-weight:500}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:separate;border-spacing:3px;width:100%;min-width:860px;padding:6px}
 th{font-size:11.5px;font-weight:600;letter-spacing:.14em;color:var(--mut);padding:8px 4px;text-transform:uppercase}
 th.h7{color:#fff;background:#2962FF;border-radius:6px}
@@ -125,7 +129,7 @@ td.as .px{float:right;font-size:13px;color:var(--ink);margin-top:2px}
 .nota{color:var(--mut);font-size:12px;margin-top:8px}
 .side{display:grid;gap:16px}
 @media (max-width:1320px){.lay{grid-template-columns:1fr}.side{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
-@media (max-width:800px){.side{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.w{padding:16px}}
+@media (max-width:800px){.side{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.w{padding:14px 12px 32px}.kp b{font-size:21px}.big b{font-size:24px;min-width:36px}.box h3{flex-wrap:wrap}.ctl{margin-left:0}}
 </style>
 </head>
 <body>
@@ -170,6 +174,7 @@ document.querySelectorAll("[data-pt]").forEach(el => el.textContent = L(el.datas
 const NOME = {M: L("Mensal","Mensual"), W: "Semanal", D: L("Diário","Diario"), "12H": "12H", "7H": "7H", "6H": "6H", "4H": "4H"};
 const NOME_L = {M: L("MENSAL","MENSUAL"), W: "SEMANAL", D: L("DIÁRIO","DIARIO"), "12H": "12H", "7H": "✦ 7H", "6H": "6H", "4H": "4H"};
 const EST = s => [null, L("aguarda CISD","espera CISD"), "CISD", L("alvo ✓","objetivo ✓"), "DOL ✓"][s];
+const CFD = {ES: "US500", NQ: "NAS100", YM: "US30", RTY: "US2000", GC: "XAUUSD", SI: "XAGUSD", CL: "WTI", BTC: "BTCUSDT", ETH: "ETHUSDT"};
 const fmt = (v, ref) => {
   if (v == null || isNaN(v)) return "—";
   const d = Math.abs(ref ?? v) >= 1000 ? 2 : Math.abs(ref ?? v) >= 100 ? 2 : 3;
@@ -224,7 +229,7 @@ function desenhar() {
   const mapas = D.mapas;
   let h = `<tr><th class="as">${L("Ativo","Activo")}</th>${mapas.map(m => `<th class="${m === "7H" ? "h7" : ""}">${NOME_L[m]}</th>`).join("")}<th>${L("VIÉS","SESGO")}</th></tr>`;
   for (const a of D.ativos) {
-    h += `<tr><td class="as"><span class="px num">${a.preco != null ? fmt(a.preco) : ""}</span><b>${a.cod}</b><small>${a.nome.split("·")[0].trim()}</small></td>`;
+    h += `<tr><td class="as"><span class="px num">${a.preco != null ? fmt(a.preco) : ""}</span><b>${a.cod}</b><small>${a.nome.split("·")[0].trim()}${CFD[a.cod] ? " · " + CFD[a.cod] + " (CFD)" : ""}</small></td>`;
     if (a.erro) { h += `<td colspan="${mapas.length + 1}"><div class="c s9">${L("sem dados","sin datos")}</div></td></tr>`; continue; }
     h += mapas.map(m => `<td>${celula(a.cod, m, a.mapas[m])}</td>`).join("");
     const b = a.vies.compra, s = a.vies.venda, t = b + s;
@@ -247,9 +252,9 @@ function placar() {
     </div>`;
   const ms = DATA.mapas;
   const lin = (t, k, cls) => `<tr><td>${t}</td>${ms.map(m => { const v = H.mapas[m]; const n = v[k];
-      return `<td class="${cls}">${v[0] ? n : "·"}${k && v[0] ? `<small>${pc(n, v[0])}</small>` : ""}</td>`; }).join("")}</tr>`;
-  const tab = `<table class="pt"><tr><th></th>${ms.map(m => `<th>${NOME_L[m].replace("✦ ", "")}</th>`).join("")}</tr>
-      ${lin("CISD", 0, "")}${lin(L("alvo ✓","objetivo ✓"), 1, "a")}${lin("DOL ✓", 2, "d")}</table>
+      return `<td class="${cls}"><b>${v[0] ? n : "·"}</b>${k && v[0] ? `<small>${pc(n, v[0])}</small>` : ""}</td>`; }).join("")}</tr>`;
+  const tab = `<div class="ptwrap"><table class="pt"><tr><th></th>${ms.map(m => `<th>${NOME_L[m].replace("✦ ", "")}</th>`).join("")}</tr>
+      ${lin("CISD", 0, "")}${lin(L("alvo ✓","objetivo ✓"), 1, "a")}${lin("DOL ✓", 2, "d")}</table></div>
       <div class="chips">${Object.entries(H.ativos || {}).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => `<span><b>${k}</b>${v[0]} CISD · <i style="font-style:normal;color:var(--alvo)">${v[1]}</i> · <i style="font-style:normal;color:#3fde85">${v[2]}</i></span>`).join("")}</div>`;
   const dias = `<table class="pt"><tr><th>${L("dia","día")}</th><th>CISD</th><th>${L("alvo","obj.")}</th><th>DOL</th></tr>
       ${P.dias.slice(0, 7).map(d => `<tr><td>${dt(d.dia)}</td><td>${d.cisd}</td><td class="a">${pc(d.alvo, d.cisd)}</td><td class="d">${pc(d.dol, d.cisd)}</td></tr>`).join("")}</table>`;
@@ -381,7 +386,7 @@ function detalhe() {
   const lado = bu ? L("compra","compra") : L("venda","venta");
   const dist = a.preco - (bu ? m.dol : m.dol);
   $("#det").innerHTML = `
-    <div class="hd"><b>${a.cod}</b><span style="color:var(--mut)">${NOME[mp]}</span><span class="tag ${dir}">${bu ? "▲" : "▼"} ${lado} · ${L("vela atual","vela actual")} = ${m.fase}</span></div>
+    <div class="hd"><b>${a.cod}</b>${CFD[a.cod] ? `<span style="color:var(--mut)">${CFD[a.cod]} (CFD)</span>` : ""}<span style="color:var(--mut)">${NOME[mp]}</span><span class="tag ${dir}">${bu ? "▲" : "▼"} ${lado} · ${L("vela atual","vela actual")} = ${m.fase}</span></div>
     <p>${vtxt(m, mp)}${["M","W","D"].includes(mp) ? "" : ` <span class="num" style="font-size:12px;white-space:nowrap">(C2 ${m.c2_t} NY)</span>`}</p>
     <div class="steps ${dir}">${[1,2,3,4].map(i => `<div class="${st >= i ? "on" : ""} ${i === 3 ? "a" : i === 4 ? "d" : ""}">${["C2", "CISD", L("alvo","objetivo"), "DOL"][i - 1]}</div>`).join("")}</div>
     ${grafico(a, m, mp)}
@@ -424,7 +429,9 @@ async function carregar() {
   const min = Math.round((Date.now() - new Date(DATA.gerado)) / 60000);
   const hora = new Date(DATA.gerado).toLocaleTimeString(LANG === "es" ? "es-ES" : "pt-BR", {hour: "2-digit", minute: "2-digit"});
   $("#dot").className = min < 20 ? "on" : "old";
-  $("#upd").textContent = min < 20 ? L(`ao vivo · leitura às ${hora}`,`en vivo · lectura a las ${hora}`) : L(`última leitura às ${hora} (mercado parado?)`,`última lectura a las ${hora} (¿mercado parado?)`);
+  $("#upd").innerHTML = min < 20 ? L(`ao vivo · leitura às ${hora} · preços Yahoo, atraso ~10 min`,`en vivo · lectura a las ${hora} · precios Yahoo, retraso ~10 min`)
+    : min <= 30 ? L(`última leitura às ${hora} (mercado parado?)`,`última lectura a las ${hora} (¿mercado parado?)`)
+    : `<span class="velho">⚠️ ${L(`desatualizado há ${min} min`,`desactualizado hace ${min} min`)}</span> · ${L(`última leitura às ${hora}`,`última lectura a las ${hora}`)}`;
   $("#meta").textContent = `CISD ${DATA.cisd_tf} · ${L("ciclo","ciclo")} ${DATA.ciclo_ny} NY · ${DATA.velas_por_mapa} ${L("velas por mapa","velas por mapa")}`;
   rodape(); desenhar();
 }

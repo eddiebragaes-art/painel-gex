@@ -21,16 +21,17 @@ aside{grid-row:1/4;background:var(--side);color:var(--sideTx);display:flex;flex-
 .it:hover{background:#0d1736}
 .it.on{border-left-color:var(--gold);background:#0f1a3d;color:var(--gold2);font-weight:600}
 .it .k{width:18px;text-align:center;font-size:13px;opacity:.85}
-.it.soon{color:#4d5878;cursor:default}
+.it.soon{color:#4d5878}
 .it.soon em{margin-left:auto;font-style:normal;font-family:Jost;font-size:10.5px;border:1px solid var(--rule);padding:0 5px;color:var(--mut)}
 .cfg{margin-top:auto;padding:16px 22px;border-top:1px solid var(--rule);font-family:Jost;font-size:13px;display:grid;gap:8px}
 .cfg label{display:flex;justify-content:space-between;align-items:center;color:var(--mut)}
 .cfg select{background:var(--panel);color:var(--sideTx);border:1px solid var(--rule);font:inherit;padding:2px 6px}
 .motto{padding:0 22px 22px;font-family:Jost;font-size:12px;color:var(--gold);letter-spacing:.04em}
-.tape{display:flex;align-items:stretch;min-height:42px;border-bottom:1px solid var(--rule);background:rgba(4,8,20,.92);backdrop-filter:blur(6px);position:sticky;top:0;z-index:5;overflow-x:auto;scrollbar-width:none}
+.tape{display:flex;align-items:stretch;min-height:42px;border-bottom:1px solid var(--rule);background:rgba(4,8,20,.92);backdrop-filter:blur(6px);position:sticky;top:0;z-index:5;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
 .tape::-webkit-scrollbar{display:none}
-.tk{padding:10px 18px;border-right:1px solid var(--rule);white-space:nowrap;font-family:Jost}
+.tk{padding:10px 18px;border-right:1px solid var(--rule);white-space:nowrap;font-family:Jost;flex:none}
 .tk b{font-family:Jost;font-weight:700;color:var(--gold);font-size:13px;margin-right:6px}
+.tk em{font-style:normal;color:var(--mut);font-size:11.5px;margin-right:7px}
 .tk span{font-size:14px}
 .tk i{font-style:normal;font-size:12.5px;margin-left:6px}
 .up{color:var(--buy)}.dn{color:var(--sell)}
@@ -59,7 +60,8 @@ a.bt.o{background:none;border:1px solid #6b5a2a;color:var(--gold2)}
 .box{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
 .box h3{margin:0;padding:14px 18px;font-size:15px;font-weight:600;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:10px}
 .box h3 .r{margin-left:auto;font-weight:400;font-size:13px}
-table.ops{width:100%;border-collapse:collapse;font-size:14px}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.ops{width:100%;min-width:640px;border-collapse:collapse;font-size:14px}
 .ops th{text-align:left;font-weight:500;color:var(--mut);font-size:12.5px;padding:10px 18px;border-bottom:1px solid var(--rule)}
 .ops td{padding:11px 18px;border-bottom:1px solid #121d3d;white-space:nowrap}
 .ops td.n{white-space:normal;color:var(--mut);font-size:13px;max-width:280px}
@@ -83,6 +85,7 @@ table.ops{width:100%;border-collapse:collapse;font-size:14px}
 .prof{margin:0 0 14px;padding:12px 16px;border:1px dashed #6b5a2a;border-radius:10px;font-size:14px;color:var(--gold2);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 @media(max-width:900px){.stats{grid-template-columns:1fr 1fr}.sec{margin:14px 12px}.box{overflow-x:auto}}
 footer{grid-column:2;display:flex;align-items:center;gap:18px;border-top:1px solid var(--rule);padding:10px 32px;font-family:Jost;font-size:12.5px;color:var(--mut)}
+footer .velho{color:var(--gold);font-weight:600}
 footer .mid{flex:1;text-align:center;letter-spacing:.3em;color:var(--ink);font-family:Cinzel,serif;font-weight:600}
 footer .mid span{color:var(--gold)}
 .menuBt{display:none}
@@ -94,6 +97,9 @@ footer .mid span{color:var(--gold)}
  footer{grid-column:1;flex-wrap:wrap;padding:10px 16px}
  footer .mid{order:-1;flex-basis:100%}
  .pg{padding:16px 16px 0}
+ .pg h2{font-size:22px}
+ .soonbox,.tv{margin:18px 12px}
+ .tk{padding:10px 12px}
  .mk{margin-left:0}
 }
 </style>
@@ -115,7 +121,7 @@ footer .mid span{color:var(--gold)}
  <div class="grp"><h6 data-pt="Ferramentas" data-es="Herramientas">Ferramentas</h6>
   <a class="it" data-p="automacao"><span class="k">⚙</span><span data-pt="Automação + EA" data-es="Automatización + EA">Automação + EA</span></a>
   <a class="it" data-p="tv"><span class="k">⌁</span><span data-pt="Indicador TradingView" data-es="Indicador TradingView">Indicador TradingView</span></a>
-  <a class="it soon"><span class="k">▶</span><span data-pt="Aulas" data-es="Clases">Aulas</span><em data-pt="em breve" data-es="pronto">em breve</em></a>
+  <a class="it soon" data-p="aulas"><span class="k">▶</span><span data-pt="Aulas" data-es="Clases">Aulas</span><em data-pt="em breve" data-es="pronto">em breve</em></a>
  </div>
  <div class="cfg">
   <label><span data-pt="Idioma" data-es="Idioma">Idioma</span><select id="lang"><option value="pt">Português</option><option value="es">Español</option></select></label>
@@ -151,17 +157,20 @@ $("#lang").onchange = e => { localStorage.lang = e.target.value; location.reload
 $("#menuBt").onclick = () => document.body.classList.toggle("menu");
 
 const PAGINAS = {
-  visao:       {t: L("Visão geral","Visión general"), s: L("A sequência do método em cada ativo: CRT → CISD → Zona Key → POC do dia.","La secuencia del método en cada activo: CRT → CISD → Zona Key → POC del día."), src: "circuito.html?embed=1"},
-  niveis:      {t: L("Níveis do dia","Niveles del día"), s: L("Key Green, Key Flip e Key Red fixados às 08:45 de Nova York, com gráfico e botão Copiar.","Key Green, Key Flip y Key Red fijados a las 08:45 de Nueva York, con gráfico y botón Copiar."), src: "niveis.html"},
+  visao:       {t: L("Visão geral","Visión general"), s: L("Quem está mais perto da entrada, em que passo está e qual é o próximo passo: CRT → CISD → Zona Key → POC.","Quién está más cerca de la entrada, en qué paso está y cuál es el próximo paso: CRT → CISD → Zona Key → POC."), src: "circuito.html?embed=1"},
+  niveis:      {t: L("Níveis do dia","Niveles del día"), s: L("Key Green, Key Flip e Key Red fixados às 08:45 de Nova York, com gráfico e botão Copiar.","Key Green, Key Flip y Key Red fijados a las 08:45 de Nueva York, con gráfico y botón Copiar."), src: "niveis.html?embed=1"},
   crt:         {t: "CRT Monitor", s: L("Captura C2, CISD, alvo e DOL em cada ativo, do Mensal ao 4H. Atualiza sozinho a cada 5 minutos.","Captura C2, CISD, objetivo y DOL en cada activo, del Mensual al 4H. Se actualiza solo cada 5 minutos."), src: "crt.html?embed=1"},
-  checklist:   {t: "Checklist CRT", s: L("Todos os itens do setup, ativo por ativo, atualizado a cada 5 minutos.","Todos los ítems del setup, activo por activo, actualizado cada 5 minutos."), src: "checklist.html"},
-  estrategias: {t: L("Estratégias · conta virtual","Estrategias · cuenta virtual"), s: L("Teste das regras no histórico recente. Resultado de simulação, não de conta real.","Prueba de las reglas en el histórico reciente. Resultado de simulación, no de cuenta real."), src: "backtest.html"},
+  checklist:   {t: "Checklist CRT", s: L("Todos os itens do setup, ativo por ativo, atualizado a cada 5 minutos.","Todos los ítems del setup, activo por activo, actualizado cada 5 minutos."), src: "checklist.html?embed=1"},
+  estrategias: {t: L("Estratégias · conta virtual","Estrategias · cuenta virtual"), s: L("Teste das regras no histórico recente. Resultado de simulação, não de conta real.","Prueba de las reglas en el histórico reciente. Resultado de simulación, no de cuenta real."), src: "backtest.html?embed=1"},
   journal:     {t: L("Journal · últimas operações","Journal · últimas operaciones"), s: L("Operações reais registradas pela equipe: data, ativo, setup, sessão, risco e resultado.","Operaciones reales registradas por el equipo: fecha, activo, setup, sesión, riesgo y resultado."), render: journal},
   analises:    {t: L("Análises","Análisis"), s: L("Leituras de mercado publicadas pela equipe A Última Chave.","Lecturas de mercado publicadas por el equipo A Última Chave."), render: analises},
   automacao:   {t: L("Automação + EA","Automatización + EA"), s: L("O que roda sozinho por trás do painel e o que está chegando.","Lo que funciona solo detrás del panel y lo que está llegando."), render: automacao},
   tv:          {t: L("Indicador TradingView","Indicador TradingView"), s: "GEX Levels + CRT V1", html: () => L(
     `<div class="tv"><ol><li>No TradingView, adicione o indicador <b>GEX Levels + CRT V1</b> ao gráfico.</li><li>Em <b>Níveis do dia</b>, aperte <b>Copiar para TradingView</b> depois das 08:45 de Nova York.</li><li>Abra as configurações do indicador e cole no campo <code>Dados do painel</code>.</li></ol>Funciona em futuros (ES/MES, NQ/MNQ, YM/MYM, RTY/M2K, GC/MGC, SI/SIL, CL/MCL) e em BTC/ETH. Em XAUUSD, XAGUSD, WTI e NAS100 (CFD) o ajuste de basis é automático.<br><a class="bt" data-go="niveis">Ir para Copiar →</a></div>`,
     `<div class="tv"><ol><li>En TradingView, agrega el indicador <b>GEX Levels + CRT V1</b> al gráfico.</li><li>En <b>Niveles del día</b>, presiona <b>Copiar para TradingView</b> después de las 08:45 de Nueva York.</li><li>Abre la configuración del indicador y pega en el campo <code>Dados do painel</code>.</li></ol>Funciona en futuros (ES/MES, NQ/MNQ, YM/MYM, RTY/M2K, GC/MGC, SI/SIL, CL/MCL) y en BTC/ETH. En XAUUSD, XAGUSD, WTI y NAS100 (CFD) el ajuste de basis es automático.<br><a class="bt" data-go="niveis">Ir a Copiar →</a></div>`)},
+  aulas:       {t: L("Aulas","Clases"), s: L("Em breve","Pronto"), html: () => L(
+    `<div class="soonbox"><b>▶ Aulas — em breve</b>As aulas do método vão morar aqui dentro do painel, ligadas a cada tela: CRT, CISD, Zona Key e POC, na ordem da sequência. Por enquanto, use a <b>Visão geral</b> e o <b>Checklist CRT</b> para acompanhar a leitura do dia.</div>`,
+    `<div class="soonbox"><b>▶ Clases — pronto</b>Las clases del método van a vivir aquí dentro del panel, conectadas con cada pantalla: CRT, CISD, Zona Key y POC, en el orden de la secuencia. Por ahora, usa la <b>Visión general</b> y el <b>Checklist CRT</b> para seguir la lectura del día.</div>`)},
 };
 
 const fmN = (v, d = 2) => v == null ? "–" : Number(v).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -182,15 +191,15 @@ async function journal() {
     <div class="st"><span>${L("Resultado total","Resultado total")}</span><b class="${somaR > 0 ? "pos" : somaR < 0 ? "neg" : ""}">${(somaR > 0 ? "+" : "") + fmN(somaR, 1)}R</b></div>
     <div class="st"><span>WIN / LOSS</span><b>${wins} / ${loss}</b></div></div>
    <div class="box"><h3>${L("Últimas operações","Últimas operaciones")}<span class="r" style="color:var(--mut)">${L("conta real da equipe","cuenta real del equipo")}</span></h3>
-   ${J.length ? `<table class="ops"><tr><th>${L("Data/hora","Fecha/hora")}</th><th>${L("Ativo","Activo")}</th><th>Setup</th><th>${L("Sessão","Sesión")}</th><th>${L("Risco","Riesgo")}</th><th>${L("Resultado","Resultado")}</th><th>Status</th><th></th></tr>${linhas}</table>`
-     : `<div class="vazio">${L("Ainda não há operações registradas. Assim que a equipe registrar a primeira, ela aparece aqui com data, ativo, setup, sessão, risco e resultado.","Todavía no hay operaciones registradas. Cuando el equipo registre la primera, aparece aquí con fecha, activo, setup, sesión, riesgo y resultado.")}</div>`}</div>`;
+   ${J.length ? `<div class="tblwrap"><table class="ops"><tr><th>${L("Data/hora","Fecha/hora")}</th><th>${L("Ativo","Activo")}</th><th>Setup</th><th>${L("Sessão","Sesión")}</th><th>${L("Risco","Riesgo")}</th><th>${L("Resultado","Resultado")}</th><th>Status</th><th></th></tr>${linhas}</table></div>`
+     : `<div class="vazio"><b style="color:var(--ink)">${L("Nenhuma operação real registrada ainda.","Ninguna operación real registrada todavía.")}</b><br>${L("Assim que a equipe registrar a primeira, ela aparece aqui com data, ativo, setup, sessão, risco e resultado. Enquanto isso, a aba Conta virtual mostra a simulação das regras.","Cuando el equipo registre la primera, aparece aquí con fecha, activo, setup, sesión, riesgo y resultado. Mientras tanto, la pestaña Cuenta virtual muestra la simulación de las reglas.")}</div>`}</div>`;
   BT = BT || await pegar("backtest.json");
   const tr = (BT?.trades || []).filter(t => !t.aberta).slice(-30).reverse();
   const vt = tr.map(t => { const st = t.fim_r > 0.05 ? "WIN" : t.fim_r < -0.05 ? "LOSS" : "BE";
     return `<tr><td>${t.t.slice(5).replace("-", "/")}</td><td><b>${t.ativo}</b></td><td>CRT C2 ${t.tf} + CISD${t.gex ? " + Key Level" : ""}</td><td>${esc(t.ses)}</td><td>1R</td><td style="color:${t.fim_r > 0 ? "var(--buy)" : "var(--sell)"};font-weight:600">${(t.fim_r > 0 ? "+" : "") + fmN(t.fim_r, 1)}R</td><td><span class="pill ${st}">${st}</span></td><td class="n">${t.lado}</td></tr>`; }).join("");
   const virt = `<div class="box"><h3>${L("Conta virtual (simulação das regras)","Cuenta virtual (simulación de las reglas)")}<span class="r"><a href="#estrategias" style="color:var(--gold)">${L("ver estratégias →","ver estrategias →")}</a></span></h3>
    <div class="vazio" style="padding:10px 18px">${L("Operações simuladas pelo robô no histórico, seguindo as regras do método. Não são operações reais.","Operaciones simuladas por el robot en el histórico, siguiendo las reglas del método. No son operaciones reales.")}</div>
-   ${vt ? `<table class="ops"><tr><th>${L("Data","Fecha")} (NY)</th><th>${L("Ativo","Activo")}</th><th>Setup</th><th>${L("Sessão","Sesión")}</th><th>${L("Risco","Riesgo")}</th><th>${L("Resultado","Resultado")}</th><th>Status</th><th>${L("Lado","Lado")}</th></tr>${vt}</table>` : ""}</div>`;
+   ${vt ? `<div class="tblwrap"><table class="ops"><tr><th>${L("Data","Fecha")} (NY)</th><th>${L("Ativo","Activo")}</th><th>Setup</th><th>${L("Sessão","Sesión")}</th><th>${L("Risco","Riesgo")}</th><th>${L("Resultado","Resultado")}</th><th>Status</th><th>${L("Lado","Lado")}</th></tr>${vt}</table></div>` : `<div class="vazio">${L("Nenhuma operação simulada ainda.","Ninguna operación simulada todavía.")}</div>`}</div>`;
   return `<div class="sec"><div class="tabs"><button class="on" data-tab="real">${L("Operações reais","Operaciones reales")}</button><button data-tab="virt">${L("Conta virtual","Cuenta virtual")}</button></div><div data-pane="real">${real}</div><div data-pane="virt" style="display:none">${virt}</div></div>`;
 }
 function ligarTabs() {
@@ -207,7 +216,7 @@ async function analises() {
   const A = (await pegar("analises.json")) || [];
   const cards = A.map(a => `<div class="ana"><div class="m">${esc(a.ativo)} · ${new Date(a.criado).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</div><h4>${esc(a.titulo || a.ativo)}</h4><div class="tx">${md(a.texto)}</div></div>`).join("");
   return `<div class="sec">${profBox(L("Área da equipe:","Área del equipo:"), `<a class="bt" target="_blank" href="${REPO}/issues/new?template=analise.yml">${L("+ Publicar análise","+ Publicar análisis")}</a>`)}
-   ${cards || `<div class="box"><div class="vazio">${L("Nenhuma análise publicada ainda. As análises da equipe aparecem aqui, com texto e prints do gráfico.","Ningún análisis publicado todavía. Los análisis del equipo aparecen aquí, con texto y capturas del gráfico.")}</div></div>`}</div>`;
+   ${cards || `<div class="box"><div class="vazio"><b style="color:var(--ink)">${L("Nenhuma análise publicada ainda.","Ningún análisis publicado todavía.")}</b><br>${L("As leituras de mercado da equipe aparecem aqui, com texto e prints do gráfico. Enquanto isso, a Visão geral mostra a sequência do método em cada ativo, atualizada a cada 5 minutos.","Las lecturas de mercado del equipo aparecen aquí, con texto y capturas del gráfico. Mientras tanto, la Visión general muestra la secuencia del método en cada activo, actualizada cada 5 minutos.")}</div></div>`}</div>`;
 }
 async function automacao() {
   const C = await pegar("checklist.json"), D = await pegar("data.json");
@@ -263,6 +272,7 @@ function mercado() {
   return [true, L("Futuros abertos","Futuros abiertos")];
 }
 
+const CFD = {ES: "US500", NQ: "NAS100", YM: "US30", RTY: "US2000", GC: "XAUUSD", SI: "XAGUSD", CL: "WTI", BTC: "BTCUSDT", ETH: "ETHUSDT"};
 async function fita() {
   try {
     const D = await (await fetch("checklist.json?t=" + Date.now())).json();
@@ -270,13 +280,21 @@ async function fita() {
       const ab = a.poc?.abertura, v = ab ? (a.preco / ab - 1) * 100 : null;
       const pv = Number(a.preco).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
       const vt = v == null ? "" : `<i class="${v >= 0 ? "up" : "dn"}">${v >= 0 ? "▲ +" : "▼ "}${v.toFixed(2).replace(".", LANG === "es" ? "," : ",")}%</i>`;
-      return `<div class="tk"><b>${a.cod}</b><span>${pv}</span>${vt}</div>`;
+      const cfd = CFD[a.cod] ? `<em title="${L("nome no CFD","nombre en CFD")}">${CFD[a.cod]}</em>` : "";
+      return `<div class="tk" title="${a.cod} ${L("(futuro)","(futuro)")}${CFD[a.cod] ? " · " + CFD[a.cod] + " (CFD)" : ""}"><b>${a.cod}</b>${cfd}<span>${pv}</span>${vt}</div>`;
     }).join("");
     const [aberto, txt] = mercado();
     $("#tape").innerHTML = `<button class="menuBt" id="menuBt">☰</button>${itens}<div class="mk"><i style="background:${aberto ? "var(--buy)" : "#aaa"}"></i>${txt}</div>`;
     $("#menuBt").onclick = () => document.body.classList.toggle("menu");
-    const g = new Date(D.gerado);
-    $("#ftL").textContent = L("Atualizado às ","Actualizado a las ") + g.toLocaleTimeString(LANG === "es" ? "es-ES" : "pt-BR", {hour: "2-digit", minute: "2-digit"}) + L(" (seu horário) · Yahoo, atraso ~10 min"," (tu hora) · Yahoo, retraso ~10 min");
+    // carimbo honesto: preço (Yahoo, atraso) separado dos níveis (fixados 08:45 NY)
+    const g = new Date(D.gerado), idade = Math.round((Date.now() - g) / 60000);
+    const hh = g.toLocaleTimeString(LANG === "es" ? "es-ES" : "pt-BR", {hour: "2-digit", minute: "2-digit"});
+    const nd = D.niveis_data ? D.niveis_data.split("-").reverse().slice(0, 2).join("/") : null;
+    const base = L(`Preços Yahoo (atraso ~10 min) · leitura às ${hh}`, `Precios Yahoo (retraso ~10 min) · lectura a las ${hh}`)
+      + (nd ? L(` · níveis de ${nd} (08:45 NY)`, ` · niveles del ${nd} (08:45 NY)`) : "");
+    $("#ftL").innerHTML = idade > 30
+      ? `<span class="velho">⚠️ ${L(`Desatualizado há ${idade} min`, `Desactualizado hace ${idade} min`)}</span> · ${base}`
+      : base;
   } catch (e) {}
 }
 $("#ftR").textContent = L("Variação desde 18:00 NY · Não é recomendação de investimento","Variación desde 18:00 NY · No es recomendación de inversión");

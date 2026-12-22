@@ -59,7 +59,15 @@ tr.det td{background:#0f161e;color:var(--ink2);font-size:12.5px}
 .saved td:first-child{text-align:left;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .x{background:none;border:0;color:var(--ink3);padding:0 4px;cursor:pointer}
 .empty{color:var(--ink3);padding:20px;text-align:center}
-@media (max-width:900px){.layout{grid-template-columns:1fr}}
+@media (max-width:900px){.layout{grid-template-columns:1fr}main{padding:12px 12px 32px}.top{padding:8px 12px}}
+.tblwrap{-webkit-overflow-scrolling:touch}
+.tblwrap>table{min-width:560px}
+.saved{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.saved table{min-width:520px}
+/* embutido na casca do painel: sem título, links ou idioma duplicados */
+body.embed header{position:static}
+body.embed h1,body.embed header a,body.embed #lang{display:none}
+body.embed main{padding-top:10px}
 </style>
 </head>
 <body>
@@ -128,6 +136,7 @@ es:{
  ok:"objetivo",st:"stop",fd:"17h",ab:"abierta",nada:"Ninguna entrada con estos filtros.",nadaSalva:"Guarda estrategias para compararlas aquí.",dados:"Datos",carregando:"cargando…",
  pr1:"7H + 90m + CISD después de la apertura NY",pr2:"4H Londres captura Asia",pr3:"Modelo 4H (Asia, Londres, London Laos, NY)",pr4:"Todo (sin filtro)",excluir:"Borrar",carregar:"Abrir"}};
 const SES_ES={"Ásia":"Asia","Abertura":"Apertura","Nova York":"Nueva York","Nova York tarde":"Nueva York tarde"};
+if(new URLSearchParams(location.search).get("embed"))document.body.classList.add("embed");
 let L=localStorage.getItem("chkLang")||"pt",D=null,openDays=new Set();
 const t=k=>T[L][k]??k, $=s=>document.querySelector(s), ses=s=>L==="es"?(SES_ES[s]||s):s;
 const dmy=s=>`${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}`;
