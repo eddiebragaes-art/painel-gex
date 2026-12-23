@@ -42,7 +42,7 @@ jobs:
             git pull -q --rebase origin "${GITHUB_REF_NAME}" || { git rebase --abort 2>/dev/null; git reset -q --hard "origin/${GITHUB_REF_NAME}"; }
             python monitor/rodar.py || echo "checklist falhou"
             python monitor/crt_monitor.py || echo "crt monitor falhou"
-            git add docs/checklist.json monitor/enviados.json monitor/gex_hist.json docs/crt_monitor.json monitor/dados 2>/dev/null || true
+            git add docs/checklist.json monitor/enviados.json monitor/gex_hist.json docs/crt_monitor.json docs/balanco.json monitor/dados 2>/dev/null || true
             if ! git diff --cached --quiet; then
               git commit -q -m "Robô 5 min $(date -u +'%Y-%m-%d %H:%M') UTC"
               for i in 1 2 3; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
