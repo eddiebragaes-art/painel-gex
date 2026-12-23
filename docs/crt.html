@@ -146,7 +146,20 @@ th.as{position:sticky;left:0;z-index:3;background:var(--panel)}
 .veredito b{color:var(--gold2)} .veredito .rot{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);display:block;margin-bottom:3px}
 .evctl{display:flex;gap:8px;align-items:center}
 .plnota{padding:0 16px 12px;color:var(--mut);font-size:12.5px;line-height:1.5}
-@media (max-width:800px){.side{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.w{padding:14px 12px 32px}.kp b{font-size:21px}.big b{font-size:24px;min-width:36px}.box h3{flex-wrap:wrap}.ctl{margin-left:0}}
+.bal{margin:16px 0 0}
+.balctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--rule);color:var(--mut);font-size:13px}
+.baltot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px 16px}
+.baltot .bt{background:#0a1029;border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.baltot .bt span{font-size:12px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.baltot .bt b{display:block;font-family:Cinzel,serif;font-size:24px;margin-top:2px}
+.baltot .bt small{color:var(--mut);font-size:12px;line-height:1.5;display:block}
+.pos{color:#3fde85}.neg{color:#f7808a}
+.baltab{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 8px 8px}
+.baltab table{min-width:860px;border-spacing:0;padding:0;font-size:13px}
+.baltab th,.baltab td{height:auto;padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+.baltab td.num,.baltab th.num{text-align:right}
+.balnota{padding:0 16px 14px;color:var(--mut);font-size:12.5px;line-height:1.55}
+@media (max-width:800px){.baltot{grid-template-columns:1fr}.side{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.w{padding:14px 12px 32px}.kp b{font-size:21px}.big b{font-size:24px;min-width:36px}.box h3{flex-wrap:wrap}.ctl{margin-left:0}}
 </style>
 </head>
 <body>
@@ -161,6 +174,7 @@ th.as{position:sticky;left:0;z-index:3;background:var(--panel)}
 </header>
 
 <div class="box agora" id="agora"></div>
+<div class="box bal" id="balanco"></div>
 <div class="kpis" id="kpis"></div>
 <div class="box pl" id="placar"></div>
 
@@ -546,6 +560,81 @@ function rodape() {
     `<b>Estudio, no recomendación de inversión.</b> Misma lógica del indicador TLK CRT MONITOR: captura C2 viva más nueva entre las últimas ${DATA.velas_por_mapa} velas de cada mapa, CISD medido en ${DATA.cisd_tf} (dojis ignorados), objetivo = 50% del C1, DOL = extremo opuesto del C1. Velas en horario de Nueva York, ciclo ${DATA.ciclo_ny}. Datos de Yahoo con unos 10–20 min de atraso.`);
 }
 
+// ── Balanço do dia (interno): entradas mecânicas GC/NQ/YM 7H+4H ──
+let BAL = null;
+let BAL_RISCO = +(localStorage.balRisco || 500);
+let BAL_MODO = localStorage.balModo || "media";
+const BAL_MODOS = {r2: "1:2", r3: "1:3", media: L("promediada 1:2+1:3", "promediada 1:2+1:3"), dol: "DOL"};
+const fmtR = r => r == null ? "—" : (r > 0 ? "+" : "") + r.toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + "R";
+const fmtUSD = v => (v > 0 ? "+" : v < 0 ? "−" : "") + "US$ " + Math.abs(v).toLocaleString(LANG === "es" ? "es-ES" : "pt-BR", {maximumFractionDigits: 0});
+function balTotais(entradas) {
+  const fech = entradas.filter(e => e.resultados[BAL_MODO].r != null);
+  const takes = fech.filter(e => e.resultados[BAL_MODO].r > 0).length;
+  const losses = fech.filter(e => e.resultados[BAL_MODO].r < 0).length;
+  const r = fech.reduce((s, e) => s + e.resultados[BAL_MODO].r, 0);
+  return {n: entradas.length, fech: fech.length, abertas: entradas.length - fech.length,
+          takes, losses, win: fech.length ? Math.round(takes / fech.length * 100) : null, r};
+}
+function balStatus(e) {
+  const res = e.resultados[BAL_MODO];
+  if (res.status === "loss") return `<span class="neg">loss −1R</span>`;
+  if (res.status === "take") return `<span class="pos">take ${BAL_MODOS[BAL_MODO]} ✓</span>`;
+  if (res.status === "take_parcial") return `<span class="pos">${L("1:2 ✓ + zero a zero", "1:2 ✓ + cero a cero")}</span>`;
+  if (res.status === "aberta_parcial") return L("aberta (metade no 1:2)", "abierta (mitad en 1:2)") + ` · ${fmtR(res.r_atual)}`;
+  return L("aberta", "abierta") + ` · ${fmtR(res.r_atual)}`;
+}
+function balanco() {
+  const el = $("#balanco");
+  if (!BAL || !BAL.entradas) { el.style.display = "none"; return; }
+  el.style.display = "";
+  const hoje = BAL.hoje;
+  const d7 = new Date(hoje + "T12:00:00Z"); d7.setUTCDate(d7.getUTCDate() - 6);
+  const desde7 = d7.toISOString().slice(0, 10);
+  const periodos = [
+    [L("Hoje", "Hoy") + ` · ${hoje.slice(8)}/${hoje.slice(5, 7)}`, BAL.entradas.filter(e => e.dia === hoje)],
+    [L("Últimos 7 dias", "Últimos 7 días"), BAL.entradas.filter(e => e.dia >= desde7 && e.dia <= hoje)],
+    [L("Mês corrente", "Mes corriente"), BAL.entradas.filter(e => e.dia.slice(0, 7) === hoje.slice(0, 7))],
+  ];
+  const cards = periodos.map(([nome, lista]) => {
+    const t = balTotais(lista);
+    return `<div class="bt"><span>${nome}</span><b class="${t.r > 0 ? "pos" : t.r < 0 ? "neg" : ""}">${fmtUSD(t.r * BAL_RISCO)}</b>
+      <small>${fmtR(t.r)} ${L("realizado", "realizado")} · ${t.n} ${L("entradas", "entradas")} (${t.fech} ${L("fechadas", "cerradas")}${t.abertas ? `, ${t.abertas} ${L("abertas", "abiertas")}` : ""})<br>
+      ${t.takes} takes · ${t.losses} losses${t.win != null ? ` · winrate ${t.win}%` : ""}</small></div>`;
+  }).join("");
+  const linhas = BAL.entradas.filter(e => e.dia === hoje).map(e => {
+    const res = e.resultados[BAL_MODO];
+    const lado = e.dir > 0 ? L("COMPRA", "COMPRA") : L("VENDA", "VENTA");
+    return `<tr><td class="num">${e.cisd_ny} NY</td><td><b>${e.ativo}</b></td><td>${e.mapas.join("+")}</td>
+      <td style="color:${e.dir > 0 ? "#6fbaf7" : "#f7808a"}">${e.dir > 0 ? "▲" : "▼"} ${lado}${e.smt ? " · SMT" : ""}</td>
+      <td class="num">${fmt(e.entrada)}</td><td class="num">${fmt(e.stop)}</td><td class="num">${fmt(e.risco_pts)}</td>
+      <td>${balStatus(e)}</td>
+      <td class="num ${res.r > 0 ? "pos" : res.r < 0 ? "neg" : ""}">${res.r != null ? fmtR(res.r) : "—"}</td>
+      <td class="num ${res.r > 0 ? "pos" : res.r < 0 ? "neg" : ""}">${res.r != null ? fmtUSD(res.r * BAL_RISCO) : "—"}</td></tr>`;
+  }).join("");
+  el.innerHTML = `<h3><span>${L("Balanço do dia · interno", "Balance del día · interno")}</span>
+    <span class="r">${L("entradas mecânicas GC/NQ/YM · 7H+4H · desde", "entradas mecánicas GC/NQ/YM · 7H+4H · desde")} ${BAL.desde ? BAL.desde.slice(8) + "/" + BAL.desde.slice(5, 7) : "—"}</span></h3>
+    <div class="balctl"><span>${L("Risco por entrada", "Riesgo por entrada")}:</span>
+      <select id="balRisco">${[250, 500, 1000].map(v => `<option value="${v}"${v === BAL_RISCO ? " selected" : ""}>US$ ${v}</option>`).join("")}</select>
+      <span>${L("Saída", "Salida")}:</span>
+      <select id="balModo">${Object.entries(BAL_MODOS).map(([k, v]) => `<option value="${k}"${k === BAL_MODO ? " selected" : ""}>${v}</option>`).join("")}</select></div>
+    <div class="baltot">${cards}</div>
+    <div class="baltab"><table><tr><th>${L("Hora", "Hora")}</th><th>${L("Ativo", "Activo")}</th><th>${L("Mapa", "Mapa")}</th><th>${L("Lado", "Lado")}</th>
+      <th class="num">${L("Entrada", "Entrada")}</th><th class="num">Stop</th><th class="num">${L("Risco pts", "Riesgo pts")}</th>
+      <th>Status</th><th class="num">R</th><th class="num">US$</th></tr>
+      ${linhas || `<tr><td colspan="10">${L("Nenhuma entrada mecânica hoje ainda.", "Ninguna entrada mecánica hoy todavía.")}</td></tr>`}</table></div>
+    <div class="balnota">${L("<b>Premissas v1:</b> entrada no nível do CISD, stop no extremo do C2, simulação da vela de 5m seguinte ao CISD; mesma perna em 7H+4H conta uma vez; promediada = metade no 1:2 e metade no 1:3 com zero a zero depois do 1:2; mesma vela tocando stop e alvo conta stop primeiro; aberta não soma no realizado. Balanço interno de estudo, não é recomendação.",
+      "<b>Premisas v1:</b> entrada en el nivel del CISD, stop en el extremo del C2, simulación desde la vela de 5m siguiente al CISD; la misma pierna en 7H+4H cuenta una vez; promediada = mitad en 1:2 y mitad en 1:3 con cero a cero después del 1:2; misma vela tocando stop y objetivo cuenta stop primero; abierta no suma en lo realizado. Balance interno de estudio, no es recomendación.")}</div>`;
+  $("#balRisco").onchange = e => { BAL_RISCO = +e.target.value; localStorage.balRisco = BAL_RISCO; balanco(); };
+  $("#balModo").onchange = e => { BAL_MODO = e.target.value; localStorage.balModo = BAL_MODO; balanco(); };
+}
+async function carregarBalanco() {
+  try {
+    const r = await fetch("balanco.json?t=" + Date.now(), {cache: "no-store"});
+    if (r.ok) BAL = await r.json();
+  } catch (e) { /* sem balanco.json ainda: seção fica oculta */ }
+  balanco();
+}
+
 async function carregar() {
   try {
     const r = await fetch("crt_monitor.json?t=" + Date.now(), {cache: "no-store"});
@@ -560,8 +649,8 @@ async function carregar() {
   $("#meta").textContent = `CISD ${DATA.cisd_tf} · ${L("ciclo","ciclo")} ${DATA.ciclo_ny} NY · ${DATA.velas_por_mapa} ${L("velas por mapa","velas por mapa")}`;
   rodape(); desenhar();
 }
-carregar();
-setInterval(carregar, 60000);
+carregar(); carregarBalanco();
+setInterval(() => { carregar(); carregarBalanco(); }, 60000);
 // F5 automático a cada 5 minutos (a célula escolhida continua selecionada)
 const RECARGA = Date.now() + 5 * 60000;
 setInterval(() => {

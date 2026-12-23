@@ -190,7 +190,8 @@ function etapas(a) {
   const nucleo = itens.filter(i => !i.extra);
   const score = nucleo.filter(i => i.ok).length, total = nucleo.length;
   const bonus = itens.filter(i => i.extra && i.ok).length;
-  return {lado, s, feitas, score, total, bonus, naZona: s[2].on, ref: usaRef ? ref : null};
+  return {lado, s, feitas, score, total, bonus, naZona: s[2].on, ref: usaRef ? ref : null,
+          entregue: a.narrativa?.vies_estado === "entregue"};
 }
 
 // prontidão: passos da sequência, desempate score do checklist, depois bônus, depois ordem original
@@ -380,7 +381,7 @@ function cartao(x) {
   const c = e.lado === "compra" ? "var(--buy)" : e.lado === "venda" ? "var(--sell)" : "var(--wait)";
   const nome = String(a.nome || a.cod).split(" · ");
   const selo = e.lado
-    ? `<span class="selo">${e.lado === "compra" ? L("COMPRA","COMPRA") : L("VENDA","VENTA")} · ${e.feitas} ${L("de","de")} 4 ${L("passos","pasos")}</span>`
+    ? `<span class="selo">${e.lado === "compra" ? L("COMPRA","COMPRA") : L("VENDA","VENTA")}${e.entregue ? " · " + L("alvo entregue","objetivo entregado") : ` · ${e.feitas} ${L("de","de")} 4 ${L("passos","pasos")}`}</span>`
     : `<span class="selo wait">${L("SEM DIREÇÃO","SIN DIRECCIÓN")} · 0 ${L("de","de")} 4 ${L("passos","pasos")}</span>`;
   const passos = e.s.map((s, i) =>
     `<div class="passo ${s.on && i < e.feitas ? "done" : i === e.feitas ? "next" : ""}"><b>${s.on && i < e.feitas ? "✓ " : ""}${esc(s.n)}</b><em>${esc(s.t)}</em></div>`).join("");
