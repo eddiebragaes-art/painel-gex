@@ -382,11 +382,13 @@ def main(offline: bool = False):
 
     anterior = {}
     eventos = []
+    balanco_anterior = None
     if os.path.exists(SAIDA):
         try:
             velho = json.load(open(SAIDA, encoding="utf-8"))
             anterior = {(x["cod"], m): x["mapas"].get(m, {}).get("cod") for x in velho.get("ativos", []) for m in MAPAS}
             eventos = velho.get("eventos", [])
+            balanco_anterior = velho.get("balanco")
         except Exception:  # noqa: BLE001
             pass
 
@@ -440,18 +442,23 @@ def main(offline: bool = False):
     saida["placar"] = placar(registros)
     hoje = saida["placar"]["dias"][0]["dia"] if saida["placar"]["dias"] else None
     saida["placar"]["hoje"] = sorted([r for r in registros if r["dia"] == hoje], key=lambda r: r["cisd_iso"], reverse=True)
-    json.dump(saida, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print(f"crt_monitor: {len(saida['ativos'])} ativos, {len(novos_ev)} eventos novos")
-    # Balanço do dia (interno): entradas mecânicas GC/NQ/YM 7H+4H -> docs/balanco.json
+    # Balanço do dia (interno): entradas mecânicas GC/NQ/YM 7H+4H.
+    # Vai embutido em crt_monitor.json (campo "balanco", commitado a cada ciclo
+    # pelo robô) e também em docs/balanco.json como reserva.
     try:
         import balanco as B
         hoje_pregao = dia_pregao(pd.Timestamp(agora))
         bal = B.montar(registros, series_principais, saida["gerado"], hoje_pregao)
+        saida["balanco"] = bal
         json.dump(bal, open(os.path.join(RAIZ, "docs", "balanco.json"), "w", encoding="utf-8"),
                   ensure_ascii=False, separators=(",", ":"))
         print(f"balanco: {len(bal['entradas'])} entradas desde {bal['desde']}")
     except Exception as e:  # noqa: BLE001
         print("balanco falhou:", e)
+        if balanco_anterior:
+            saida["balanco"] = balanco_anterior
+    json.dump(saida, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"crt_monitor: {len(saida['ativos'])} ativos, {len(novos_ev)} eventos novos")
 
     if novos_ev and not offline:
         try:
