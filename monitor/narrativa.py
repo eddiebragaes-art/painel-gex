@@ -26,6 +26,31 @@ def _vivas(mapas):
     return out
 
 
+def _entregues(mapas):
+    """Capturas com CISD que já bateram o alvo do C1, por tempo."""
+    out = {}
+    for m in mapas:
+        c = m.get("cap")
+        if c and c.get("alvo_ok") and c.get("cisd_t"):
+            out[m["tf"]] = c
+    return out
+
+
+def _pontos(caps):
+    pontos = {"venda": 0.0, "compra": 0.0}
+    for tf, c in caps.items():
+        pontos[c["lado"]] += PESO.get(tf, 1) * (1.0 if c.get("cisd_t") else 0.5)
+    return pontos
+
+
+def _dominante(caps, pontos):
+    dif = pontos["venda"] - pontos["compra"]
+    vies = "venda" if dif >= 2 else "compra" if dif <= -2 else None
+    if vies and not any(tf in MAIORES and c["lado"] == vies for tf, c in caps.items()):
+        return None  # só tempos menores: não basta para viés
+    return vies
+
+
 def gerar(at: dict) -> dict:
     preco = at["preco"]
     g = at.get("gex") or {}
@@ -33,13 +58,21 @@ def gerar(at: dict) -> dict:
     caps = _vivas(at["mapas"])
     caps = dict(sorted(caps.items(), key=lambda kv: ORDEM.index(kv[0]) if kv[0] in ORDEM else 9))
 
-    pontos = {"venda": 0.0, "compra": 0.0}
-    for tf, c in caps.items():
-        pontos[c["lado"]] += PESO.get(tf, 1) * (1.0 if c.get("cisd_t") else 0.5)
-    dif = pontos["venda"] - pontos["compra"]
-    vies = "venda" if dif >= 2 else "compra" if dif <= -2 else None
-    if vies and not any(tf in MAIORES and c["lado"] == vies for tf, c in caps.items()):
-        vies = None  # só tempos menores: não basta para viés
+    pontos = _pontos(caps)
+    vies = _dominante(caps, pontos)
+    vies_estado = "vivo" if vies else None
+    caps_ref = caps
+    if not vies:
+        # Sem viés vivo: se as capturas já entregues (alvo/DOL) dominam num
+        # lado, o estado é "lado entregue / não perseguir" — não sem direção.
+        # SEM DIREÇÃO só com tempos maiores divididos ou sem captura.
+        entregues = _entregues(at["mapas"])
+        entregues = dict(sorted(entregues.items(),
+                                key=lambda kv: ORDEM.index(kv[0]) if kv[0] in ORDEM else 9))
+        vies = _dominante(entregues, _pontos(entregues))
+        if vies:
+            vies_estado = "entregue"
+            caps_ref = entregues
 
     pt, es = [], []
 
@@ -52,9 +85,9 @@ def gerar(at: dict) -> dict:
         add("**Viés:** sem direção clara. As capturas dos tempos maiores estão divididas ou sem CISD.",
             "**Sesgo:** sin dirección clara. Las capturas de los tiempos mayores están divididas o sin CISD.")
     else:
-        a_favor = [tf for tf, c in caps.items() if c["lado"] == vies]
+        a_favor = [tf for tf, c in caps_ref.items() if c["lado"] == vies]
         def rotulo(tf, lado_txt, cisd_txt, sem_txt):
-            c = caps[tf]
+            c = caps_ref[tf]
             h = (c.get("c2_t") or "")[-5:]
             return (f"{tf} captura das {h} de {lado_txt}" if h else f"{tf} C2 de {lado_txt}") \
                 + (" + SMT" if c.get("smt") else "") \
@@ -78,8 +111,16 @@ def gerar(at: dict) -> dict:
                 ctx_pt, ctx_es = f"preço acima da Gamma Flip ({f(gf)}): regime calmo, faixa entre as walls", f"precio arriba de la Gamma Flip ({f(gf)}): régimen calmo, rango entre las walls"
             else:
                 ctx_pt, ctx_es = f"preço abaixo da Gamma Flip ({f(gf)}): regime agitado, movimentos maiores", f"precio debajo de la Gamma Flip ({f(gf)}): régimen agitado, movimientos mayores"
-        add(f"**Viés de {vies}:** " + " · ".join(itens_pt) + (f" · {ctx_pt}" if ctx_pt else "") + ".",
-            f"**Sesgo de {lado_es}:** " + " · ".join(itens_es) + (f" · {ctx_es}" if ctx_es else "") + ".")
+        if vies_estado == "entregue":
+            add(f"**Viés de {vies} entregue:** " + " · ".join(itens_pt)
+                + " — alvo/DOL já batido, essa perna já entregou. Não perseguir preço"
+                + (f" · {ctx_pt}" if ctx_pt else "") + ".",
+                f"**Sesgo de {lado_es} entregado:** " + " · ".join(itens_es)
+                + " — objetivo/DOL ya alcanzado, esa pierna ya entregó. No perseguir precio"
+                + (f" · {ctx_es}" if ctx_es else "") + ".")
+        else:
+            add(f"**Viés de {vies}:** " + " · ".join(itens_pt) + (f" · {ctx_pt}" if ctx_pt else "") + ".",
+                f"**Sesgo de {lado_es}:** " + " · ".join(itens_es) + (f" · {ctx_es}" if ctx_es else "") + ".")
 
     # ── o que atrapalha
     if vies:
@@ -95,7 +136,7 @@ def gerar(at: dict) -> dict:
         venda = vies == "venda"
         ref = None
         for tf in ("D", "7H", "4H", "90m", "1H"):
-            c = caps.get(tf)
+            c = caps_ref.get(tf)
             if c and c["lado"] == vies:
                 ref = (tf, c)
                 break
@@ -144,4 +185,4 @@ def gerar(at: dict) -> dict:
             "**Plan:** esperar que una vela de 4H capture la anterior (Londres, London Lunch o Nueva York) y confirme con CISD de 5m.")
 
     add("Sem CISD de 5m na zona, fico de fora.", "Sin CISD de 5m en la zona, me quedo fuera.")
-    return {"vies": vies, "pontos": pontos, "pt": pt, "es": es}
+    return {"vies": vies, "vies_estado": vies_estado, "pontos": pontos, "pt": pt, "es": es}

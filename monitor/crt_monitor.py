@@ -163,7 +163,10 @@ def estado(a: list[Cdl]):
     st = 2
     if ex is not None:
         st = 4 if (ex >= dol if d > 0 else ex <= dol) else 3 if (ex >= eq if d > 0 else ex <= eq) else 2
-    return d, c2.ot, c1.ot, ct, st, i
+    # níveis para o Balanço do dia: entrada = nível do CISD, stop = extremo do C2
+    entrada = c2.lvBu if d > 0 else c2.lvBe
+    stop = c2.l if d > 0 else c2.h
+    return d, c2.ot, c1.ot, ct, st, i, entrada, stop, dol
 
 
 def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: dict | None = None) -> dict[str, list[Cdl]]:
@@ -204,13 +207,14 @@ def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: di
                 e = estado(maps[m])
                 if e is None:
                     continue
-                d, c2t, c1t, ct, st, i_c2 = e
+                d, c2t, c1t, ct, st, i_c2, entrada, stop, dol = e
                 # uma linha por captura (mapa, lado, vela C2); se o C2 fez nova extremidade, vale o CISD novo
                 k = (m, d, c2t)
                 r = reg.get(k)
                 if r is None or r["cisd"] != ct:
                     r = reg[k] = {"mapa": m, "dir": d, "c2": c2t, "c1": c1t, "cisd": ct, "alvo": None, "dol": None,
-                                  "fechada": False}
+                                  "fechada": False, "entrada": entrada, "stop": stop, "dol_nivel": dol}
+                r["entrada"], r["stop"], r["dol_nivel"] = entrada, stop, dol
                 if i_c2 > 0:
                     r["fechada"] = True  # C2 fechou e a captura continuou valendo
                 r["ultima"] = t
@@ -391,12 +395,15 @@ def main(offline: bool = False):
              "velas_por_mapa": VELAS, "ciclo_ny": f"{CICLO_H}:00", "cisd_tf": "5m", "ativos": []}
     novos_ev = []
     registros: list[dict] = []
+    series_principais: dict[str, pd.DataFrame] = {}
     for cod, a in ativos.items():
         df = montar_serie(cod, a, novo5.get(a["yahoo"]), h1.get(cod))
         if df is None or len(df) < 50:
             saida["ativos"].append({"cod": cod, "nome": a["nome"], "erro": "sem dados", "mapas": {}})
             continue
         reg: dict = {}
+        if cod in ("GC", "NQ", "YM"):
+            series_principais[cod] = df
         maps = rodar_motor(df, df.index[-1] - pd.Timedelta(days=REG_DIAS), reg)
         for r in reg.values():
             # conta só captura com C2 fechada, ou a que ainda está viva agora (C2 em formação)
@@ -406,7 +413,9 @@ def main(offline: bool = False):
                               "c2_lbl": rotulo(r["c2"], r["mapa"]), "c1_lbl": rotulo(r["c1"], r["mapa"]),
                               "cisd_t": ny(r["cisd"], "%d/%m %H:%M"), "cisd_iso": r["cisd"].isoformat(),
                               "alvo_t": ny(r["alvo"], "%d/%m %H:%M") if r["alvo"] is not None else None,
-                              "dol_t": ny(r["dol"], "%d/%m %H:%M") if r["dol"] is not None else None})
+                              "dol_t": ny(r["dol"], "%d/%m %H:%M") if r["dol"] is not None else None,
+                              "entrada": r.get("entrada"), "stop": r.get("stop"),
+                              "dol": r.get("dol_nivel"), "smt": None})
         preco = float(df["Close"].iloc[-1])
         linha = {"cod": cod, "nome": a["nome"], "preco": round(preco, 4), "ultima_vela": ny(df.index[-1], "%d/%m %H:%M"),
                  "cisd_1h_ate": None, "mapas": {}}
@@ -433,6 +442,16 @@ def main(offline: bool = False):
     saida["placar"]["hoje"] = sorted([r for r in registros if r["dia"] == hoje], key=lambda r: r["cisd_iso"], reverse=True)
     json.dump(saida, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"crt_monitor: {len(saida['ativos'])} ativos, {len(novos_ev)} eventos novos")
+    # Balanço do dia (interno): entradas mecânicas GC/NQ/YM 7H+4H -> docs/balanco.json
+    try:
+        import balanco as B
+        hoje_pregao = dia_pregao(pd.Timestamp(agora))
+        bal = B.montar(registros, series_principais, saida["gerado"], hoje_pregao)
+        json.dump(bal, open(os.path.join(RAIZ, "docs", "balanco.json"), "w", encoding="utf-8"),
+                  ensure_ascii=False, separators=(",", ":"))
+        print(f"balanco: {len(bal['entradas'])} entradas desde {bal['desde']}")
+    except Exception as e:  # noqa: BLE001
+        print("balanco falhou:", e)
 
     if novos_ev and not offline:
         try:
