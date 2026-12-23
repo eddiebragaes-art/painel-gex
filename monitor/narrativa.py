@@ -53,9 +53,15 @@ def gerar(at: dict) -> dict:
             "**Sesgo:** sin dirección clara. Las capturas de los tiempos mayores están divididas o sin CISD.")
     else:
         a_favor = [tf for tf, c in caps.items() if c["lado"] == vies]
-        itens_pt = [f"{tf} C2 de {vies}" + (" + CISD" if caps[tf].get("cisd_t") else " (sem CISD)") for tf in a_favor]
+        def rotulo(tf, lado_txt, cisd_txt, sem_txt):
+            c = caps[tf]
+            h = (c.get("c2_t") or "")[-5:]
+            return (f"{tf} captura das {h} de {lado_txt}" if h else f"{tf} C2 de {lado_txt}") \
+                + (" + SMT" if c.get("smt") else "") \
+                + (f" + CISD {c['cisd_t'][-5:]}" if c.get("cisd_t") else sem_txt)
+        itens_pt = [rotulo(tf, vies, "CISD", " (sem CISD)") for tf in a_favor]
         lado_es = "venta" if vies == "venda" else "compra"
-        itens_es = [f"{tf} C2 de {lado_es}" + (" + CISD" if caps[tf].get("cisd_t") else " (sin CISD)") for tf in a_favor]
+        itens_es = [rotulo(tf, lado_es, "CISD", " (sin CISD)").replace("captura das", "captura de las") for tf in a_favor]
         ctx_pt, ctx_es = "", ""
         if pw is not None and preco < pw:
             if vies == "venda":
@@ -134,8 +140,8 @@ def gerar(at: dict) -> dict:
             add(f"**Invalida:** passar do extremo do C2 {tf_ref} ({f(c_ref.get('c2_ext'))}).",
                 f"**Invalida:** superar el extremo del C2 {tf_ref} ({f(c_ref.get('c2_ext'))}).")
     else:
-        add("**Plano:** esperar uma vela de 4H capturar a anterior (Londres, London Laos ou Nova York) e confirmar com CISD de 5m.",
-            "**Plan:** esperar que una vela de 4H capture la anterior (Londres, London Laos o Nueva York) y confirme con CISD de 5m.")
+        add("**Plano:** esperar uma vela de 4H capturar a anterior (Londres, London Lunch ou Nova York) e confirmar com CISD de 5m.",
+            "**Plan:** esperar que una vela de 4H capture la anterior (Londres, London Lunch o Nueva York) y confirme con CISD de 5m.")
 
     add("Sem CISD de 5m na zona, fico de fora.", "Sin CISD de 5m en la zona, me quedo fuera.")
     return {"vies": vies, "pontos": pontos, "pt": pt, "es": es}

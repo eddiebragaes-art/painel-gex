@@ -143,31 +143,27 @@ def chaves(idx: pd.DatetimeIndex) -> dict[str, np.ndarray]:
 
 
 def estado(a: list[Cdl]):
-    """Versão leve do ler_mapa para o registro: (dir, C2.ot, C1.ot, ct, estágio) ou None."""
+    """Versão leve do ler_mapa para o registro: (dir, C2.ot, C1.ot, ct, estágio) ou None.
+    Usa a mesma captura principal da exibição (_principal): assim o placar
+    continua contando a captura com CISD (alvo/DOL dela) mesmo quando a vela
+    seguinte varre o extremo oposto, sem duplicar nem fazer a linha sumir."""
     n = len(a)
     if n < 2 or a[1].part:
         return None
-    for i in range(n - 1):
-        c2, c1 = a[i], a[i + 1]
-        if c1.part or c2.part:
-            continue
-        be = c2.h > c1.h and c2.c < c1.h
-        bu = c2.l < c1.l and c2.c > c1.l
-        for k in range(i):
-            be = be and a[k].h <= c2.h
-            bu = bu and a[k].l >= c2.l
-        if be or bu:
-            d = 1 if (bu and not be) else -1 if (be and not bu) else (1 if c2.c >= c2.o else -1)
-            ct = c2.ctBu if d > 0 else c2.ctBe
-            if ct is None:
-                return None
-            ex = c2.exBu if d > 0 else c2.exBe
-            eq, dol = (c1.h + c1.l) / 2, (c1.h if d > 0 else c1.l)
-            st = 2
-            if ex is not None:
-                st = 4 if (ex >= dol if d > 0 else ex <= dol) else 3 if (ex >= eq if d > 0 else ex <= eq) else 2
-            return d, c2.ot, c1.ot, ct, st, i
-    return None
+    pr = _principal(a)
+    if pr is None:
+        return None
+    i, d = pr
+    c2, c1 = a[i], a[i + 1]
+    ct = c2.ctBu if d > 0 else c2.ctBe
+    if ct is None:
+        return None
+    ex = c2.exBu if d > 0 else c2.exBe
+    eq, dol = (c1.h + c1.l) / 2, (c1.h if d > 0 else c1.l)
+    st = 2
+    if ex is not None:
+        st = 4 if (ex >= dol if d > 0 else ex <= dol) else 3 if (ex >= eq if d > 0 else ex <= eq) else 2
+    return d, c2.ot, c1.ot, ct, st, i
 
 
 def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: dict | None = None) -> dict[str, list[Cdl]]:
@@ -238,12 +234,10 @@ def rotulo(t: pd.Timestamp, m: str) -> str:
     return (t.tz_convert(NY) + pd.Timedelta(hours=24 - CICLO_H)).strftime("%d/%m")
 
 
-def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
-    n = len(a)
-    if n < 2 or a[1].part:
-        return {"cod": 9}
-    r = 0
-    for i in range(n - 1):
+def _candidatos(a: list[Cdl]) -> list[tuple[int, int]]:
+    """Capturas vivas do mapa (índice da C2, direção), da mais nova para a mais velha."""
+    out = []
+    for i in range(len(a) - 1):
         c2, c1 = a[i], a[i + 1]
         if c1.part or c2.part:
             continue
@@ -253,13 +247,49 @@ def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
             be = be and a[k].h <= c2.h
             bu = bu and a[k].l >= c2.l
         if be or bu:
-            r = (i + 1) * (1 if (bu and not be) else -1 if (be and not bu) else (1 if c2.c >= c2.o else -1))
-            break
-    if r == 0:
+            out.append((i, 1 if (bu and not be) else -1 if (be and not bu) else (1 if c2.c >= c2.o else -1)))
+    return out
+
+
+def _principal(a: list[Cdl]) -> tuple[int, int] | None:
+    """Captura principal exibida no mapa. Mesma regra do motor do checklist:
+    a vela seguinte (C3/expansão) de uma captura com CISD não a substitui só
+    por varrer o extremo oposto; a contrária só assume se a anterior já
+    entregou o DOL e ela tem CISD próprio, ou se a anterior foi invalidada
+    (saiu dos candidatos vivos). O registro do placar usa a mesma principal
+    (estado), para a linha da captura não sumir nem duplicar."""
+    cands = _candidatos(a)
+    if not cands:
+        return None
+
+    def cisd(i, d):
+        return a[i].ctBu if d > 0 else a[i].ctBe
+
+    def dol_ok(i, d):
+        q2, q1 = a[i], a[i + 1]
+        ex = q2.exBu if d > 0 else q2.exBe
+        dol = q1.h if d > 0 else q1.l
+        return cisd(i, d) is not None and ex is not None and (ex >= dol if d > 0 else ex <= dol)
+
+    pi, pd_ = cands[0]
+    for i, d in cands[1:]:
+        if d == pd_:
+            continue
+        if pi == i - 1 and cisd(i, d) is not None and not (dol_ok(i, d) and cisd(pi, pd_) is not None):
+            pi, pd_ = i, d
+    return pi, pd_
+
+
+def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
+    n = len(a)
+    if n < 2 or a[1].part:
+        return {"cod": 9}
+    pr = _principal(a)
+    if pr is None:
         return {"cod": 0}
-    ix = abs(r) - 1
+    ix, direcao = pr
     q2, q1 = a[ix], a[ix + 1]
-    bu = r > 0
+    bu = direcao > 0
     eq = (q1.h + q1.l) / 2
     dol = q1.h if bu else q1.l
     ct = q2.ctBu if bu else q2.ctBe

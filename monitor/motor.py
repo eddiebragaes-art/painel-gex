@@ -168,18 +168,41 @@ def ote_zona(h, l, ext: int, stop: float, bu: bool, faixa=(0.62, 0.705, 0.79)):
     return [round(float(topo - f * (topo - stop)), 2) for f in faixa], False
 
 
+def _principal(cands: list[tuple[int, Cap]]) -> Cap | None:
+    """Captura principal do mapa, da mais nova para a mais velha.
+
+    Regra (correção 23/12/2026, caso ouro 2AM): a vela seguinte a uma captura
+    com CISD confirmado é a C3/expansão dela — se ela varrer o extremo oposto
+    e fechar dentro, isso NÃO é uma reversão nova e não substitui a captura
+    principal (killzone/SMT só reforçam). A contrária só vira principal quando
+    a anterior já entregou o alvo (extremo oposto do C1) E ela tem CISD
+    próprio, ou quando a anterior é invalidada (some dos candidatos vivos,
+    porque uma vela posterior passou do extremo do C2).
+    """
+    if not cands:
+        return None
+    pi, principal = cands[0]
+    for i, cap in cands[1:]:
+        if cap.lado == principal.lado:
+            continue
+        imediata = pi == i - 1  # a principal é a vela logo depois desta captura (C3)
+        if imediata and cap.cisd_t and not (cap.alvo_ok and principal.cisd_t):
+            pi, principal = i, cap
+    return principal
+
+
 def live_capture(df: pd.DataFrame, sec: int, tf: str, n: int = 6, pair=None) -> tuple[Cap | None, list[Cap]]:
-    """Captura viva mais nova do mapa (linha do checklist) + capturas recentes (histórico)."""
+    """Captura principal viva do mapa (linha do checklist) + capturas recentes (histórico)."""
     arr = build_htf(df, sec, n, pair)
-    live, hist = None, []
+    cands, hist = [], []
     for i in range(len(arr) - 1):
         da = cap_dir(arr, i, True)
-        if live is None and da != 0:
-            live = read_cap(df, arr, i, da, tf, True)
+        if da != 0:
+            cands.append((i, read_cap(df, arr, i, da, tf, True)))
         d = cap_dir(arr, i, False)
         if d != 0 and len(hist) < 2:
-            hist.append(live if (live is not None and da != 0 and live.c2_t == hora(arr[i].t)) else read_cap(df, arr, i, d, tf, da != 0))
-    return live, hist
+            hist.append(read_cap(df, arr, i, d, tf, da != 0))
+    return _principal(cands), hist
 
 
 # ─────────────────────────── Zona Key (Volume Key v1.4) ───────────────────────────
