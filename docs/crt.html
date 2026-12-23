@@ -628,6 +628,9 @@ function balanco() {
   $("#balModo").onchange = e => { BAL_MODO = e.target.value; localStorage.balModo = BAL_MODO; balanco(); };
 }
 async function carregarBalanco() {
+  // Preferência: balanço embutido no crt_monitor.json (commitado a cada ciclo
+  // pelo robô). balanco.json é só reserva, se o campo embutido não vier.
+  if (DATA && DATA.balanco && DATA.balanco.entradas) { BAL = DATA.balanco; balanco(); return; }
   try {
     const r = await fetch("balanco.json?t=" + Date.now(), {cache: "no-store"});
     if (r.ok) BAL = await r.json();
@@ -648,6 +651,7 @@ async function carregar() {
     : `<span class="velho">⚠️ ${L(`desatualizado há ${min} min`,`desactualizado hace ${min} min`)}</span> · ${L(`última leitura às ${hora}`,`última lectura a las ${hora}`)}`;
   $("#meta").textContent = `CISD ${DATA.cisd_tf} · ${L("ciclo","ciclo")} ${DATA.ciclo_ny} NY · ${DATA.velas_por_mapa} ${L("velas por mapa","velas por mapa")}`;
   rodape(); desenhar();
+  if (DATA.balanco && DATA.balanco.entradas) { BAL = DATA.balanco; balanco(); }
 }
 carregar(); carregarBalanco();
 setInterval(() => { carregar(); carregarBalanco(); }, 60000);
