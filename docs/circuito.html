@@ -147,12 +147,26 @@ const tr = s => { if (LANG !== "es") return s; for (const [a,b] of ES_TXT) s = S
 // lado = quem tem mais entre captura+CISD; Zona Key acende perto da wall do lado
 // (Key Green p/ venda, Key Red p/ compra, ±0,10%) ou com o item "zona" do checklist;
 // POC acende com preço a ±0,10% da POC. "feitas" conta só a sequência desde o passo 1.
+// Captura de referência de um lado: maior tempo com captura desse lado
+// (prefere viva com CISD; depois com CISD mesmo entregue; depois qualquer uma).
+function capReferencia(a, lado) {
+  const ordem = ["D", "7H", "4H", "90m", "1H"];
+  const caps = (a.mapas || []).filter(m => m && m.cap && m.cap.lado === lado)
+    .sort((x, y) => ordem.indexOf(x.tf) - ordem.indexOf(y.tf));
+  return caps.find(m => m.cap.cisd_t && !m.cap.alvo_ok)
+      || caps.find(m => m.cap.cisd_t) || caps[0] || null;
+}
 function etapas(a) {
   const ok = (lado, k) => (a[lado]?.itens || []).find(i => i.chave === k)?.ok;
   const sc = lado => (ok(lado,"captura")?1:0) + (ok(lado,"cisd")?1:0);
-  let lado = null;
-  if (sc("compra") > sc("venda")) lado = "compra"; else if (sc("venda") > sc("compra")) lado = "venda";
-  else if (sc("compra") > 0) lado = a.compra.estado !== "aguardando" ? "compra" : "venda";
+  // O lado do cartão segue o viés ponderado da leitura do dia; o score do
+  // checklist 4H só desempata quando não há viés. Nunca COMPRA no topo com
+  // leitura de venda embaixo (correção 23/12/2026, caso ouro 2AM).
+  let lado = a.narrativa?.vies || null;
+  if (!lado) {
+    if (sc("compra") > sc("venda")) lado = "compra"; else if (sc("venda") > sc("compra")) lado = "venda";
+    else if (sc("compra") > 0) lado = a.compra.estado !== "aguardando" ? "compra" : "venda";
+  }
   const g = a.gex || {}, poc = a.poc?.poc;
   const nivel = lado === "venda" ? g.cw : lado === "compra" ? g.pw : null;
   const nomeNivel = lado === "venda" ? NM.cw : NM.pw;
@@ -160,11 +174,15 @@ function etapas(a) {
   const naZK = lado ? ok(lado, "zona") : false;
   const itens = lado ? (a[lado].itens || []) : [];
   const cap = itens.find(i => i.chave === "captura"), cis = itens.find(i => i.chave === "cisd");
-  const capTxt = cap?.ok ? (cap.txt.match(/^\S+\s+(.+?)\s+\(/)?.[1] || "") + " " + (cap.txt.match(/\((\d\d:\d\d)\)/)?.[1] || "") : L("aguardando","esperando");
-  const cisTxt = cis?.ok ? (cis.txt.match(/às (\d\d:\d\d)/)?.[1] || "") : (lado ? L("aguardando","esperando") : "–");
+  const ref = lado ? capReferencia(a, lado) : null;
+  const usaRef = !!(a.narrativa?.vies && ref);
+  const capTxt = usaRef ? L("captura das ","captura de las ") + hm(ref.cap.c2_t) + (ref.cap.smt ? " · SMT" : "")
+    : cap?.ok ? (cap.txt.match(/^\S+\s+(.+?)\s+\(/)?.[1] || "") + " " + (cap.txt.match(/\((\d\d:\d\d)\)/)?.[1] || "") : L("aguardando","esperando");
+  const cisTxt = usaRef ? (ref.cap.cisd_t ? hm(ref.cap.cisd_t) : L("aguardando","esperando"))
+    : cis?.ok ? (cis.txt.match(/às (\d\d:\d\d)/)?.[1] || "") : (lado ? L("aguardando","esperando") : "–");
   const s = [
-    {n: "1 · CRT " + (a.mapa || "4H"), on: !!cap?.ok, t: capTxt},
-    {n: "2 · CISD 5m", on: !!cis?.ok, t: cisTxt},
+    {n: "1 · CRT " + (usaRef ? ref.tf : (a.mapa || "4H")), on: usaRef ? true : !!cap?.ok, t: capTxt},
+    {n: "2 · CISD 5m", on: usaRef ? !!ref.cap.cisd_t : !!cis?.ok, t: cisTxt},
     {n: "3 · Zona Key", on: !!(naWall || naZK), t: naZK ? "Zona Key 🔑" : naWall ? (lado ? nomeNivel : (perto(a.preco, g.cw, ZONA_PCT) ? NM.cw : NM.pw)) : L("preço fora","precio fuera")},
     {n: "4 · POC", on: perto(a.preco, poc, POC_PCT), t: poc != null ? fm(poc) : L("sem dados","sin datos")},
   ];
@@ -172,7 +190,7 @@ function etapas(a) {
   const nucleo = itens.filter(i => !i.extra);
   const score = nucleo.filter(i => i.ok).length, total = nucleo.length;
   const bonus = itens.filter(i => i.extra && i.ok).length;
-  return {lado, s, feitas, score, total, bonus, naZona: s[2].on};
+  return {lado, s, feitas, score, total, bonus, naZona: s[2].on, ref: usaRef ? ref : null};
 }
 
 // prontidão: passos da sequência, desempate score do checklist, depois bônus, depois ordem original
@@ -251,7 +269,7 @@ function capturasTxt(a) {
   if (!caps.length) return L("nenhuma captura viva nos mapas", "ninguna captura activa en los mapas");
   return caps.map(m => {
     const c = m.cap, lado = L(c.lado, c.lado === "venda" ? "venta" : "compra");
-    return `${m.tf} ${lado} ${c.cisd_t ? "+ CISD (" + hm(c.cisd_t) + ")" : L("sem CISD", "sin CISD")}`
+    return `${m.tf} ${lado} ${L("captura das","captura de las")} ${hm(c.c2_t)}${c.smt ? " + SMT" : ""} ${c.cisd_t ? "+ CISD (" + hm(c.cisd_t) + ")" : L("sem CISD", "sin CISD")}`
       + (c.alvo_ok ? L(", alvo já batido", ", objetivo ya alcanzado") : "");
   }).join(" · ");
 }
@@ -263,12 +281,17 @@ function esperarAgora(a, e) {
   const rotFalta = {captura: L("captura 4H", "captura 4H"), cisd: L("CISD 5m", "CISD 5m"),
     alinhamento: L("alinhamento 7H/D", "alineación 7H/D"),
     gex: L("toque na wall do lado", "toque en la wall del lado"), zona: L("Zona Key viva", "Zona Key activa")};
-  const faltas = itens.filter(i => !i.extra && !i.ok).map(i => rotFalta[i.chave]).filter(Boolean);
+  const refM = lado ? capReferencia(a, lado) : null;
+  const refOk = vies && vies === lado && refM;
+  const faltas = itens.filter(i => !i.extra && !i.ok
+      && !(refOk && (i.chave === "captura" || (i.chave === "cisd" && refM.cap.cisd_t))))
+    .map(i => rotFalta[i.chave]).filter(Boolean);
   const nar = a.narrativa?.[LANG] || a.narrativa?.pt || [];
   const plano = vies && vies === lado ? nar.find(t => /^\*\*(Plano|Plan):\*\*/.test(t)) : null;
   const invalidaNar = vies && vies === lado ? nar.find(t => /^\*\*(Invalida):\*\*/.test(t)) : null;
   const zonaViva = lado ? (a.zonas || []).find(z => z.lado === lado && z.viva) : null;
-  const cap4 = (a.mapas || []).find(m => m.tf === (a.mapa || "4H"))?.cap;
+  const cap4 = refM?.cap || (a.mapas || []).find(m => m.tf === (a.mapa || "4H"))?.cap;
+  const cisdOk = vies && vies === lado && refM ? !!refM.cap.cisd_t : !!item("cisd")?.ok;
   const mCisd = (item("cisd")?.txt || "").match(/fechar (acima|abaixo) de ([\d.]+)/);
   const nivelCisd = mCisd ? parseFloat(mCisd[2]) : (cap4 && cap4.lado === lado ? cap4.cisd_nivel : null);
   const dirCisd = mCisd ? mCisd[1] : (lado === "compra" ? "acima" : "abaixo");
@@ -280,12 +303,15 @@ function esperarAgora(a, e) {
   else if (!lado)
     expectativa = L("Não espero nada agora: sem captura válida de 4H, o método não tem direção.",
                     "No espero nada ahora: sin captura válida de 4H, el método no tiene dirección.");
-  else if (!item("cisd")?.ok)
+  else if (!cisdOk)
     expectativa = nivelCisd != null
       ? L(`Espero ${ladoTxt} somente se fechar 5m ${dirCisd} de ${fm(nivelCisd)} (CISD). Antes disso, nada.`,
           `Espero ${ladoTxt} solo si cierra 5m ${dirCisd === "acima" ? "arriba" : "debajo"} de ${fm(nivelCisd)} (CISD). Antes de eso, nada.`)
       : L(`Espero ${ladoTxt} somente com CISD de 5m confirmado. Antes disso, nada.`,
           `Espero ${ladoTxt} solo con CISD de 5m confirmado. Antes de eso, nada.`);
+  else if (vies === lado && refM?.cap.alvo_ok)
+    expectativa = L(`A captura de ${ladoTxt} do ${refM.tf} já entregou o alvo/DOL (${fm(refM.cap.alvo)}). Não persigo preço: espero volta à zona com CISD de 5m nela, ou a próxima captura.`,
+                    `La captura de ${ladoTxt} del ${refM.tf} ya entregó el objetivo/DOL (${fm(refM.cap.alvo)}). No persigo precio: espero vuelta a la zona con CISD de 5m en ella, o la próxima captura.`);
   else if (vies === lado)
     expectativa = L(`Espero ${ladoTxt} somente na volta à zona, com CISD de 5m nela. Fora da zona, não persigo preço.`,
                     `Espero ${ladoTxt} solo en la vuelta a la zona, con CISD de 5m en ella. Fuera de la zona, no persigo precio.`);
@@ -303,9 +329,9 @@ function esperarAgora(a, e) {
   let gatilho;
   if (e.feitas === 4) gatilho = L("sequência completa — acompanhar a leitura do dia e gerenciar pelo plano, sem perseguir preço.",
                                   "secuencia completa — seguir la lectura del día y gestionar por el plan, sin perseguir precio.");
-  else if (!lado) gatilho = L("nova captura de 4H (Londres, London Laos ou Nova York) com CISD de 5m.",
-                               "nueva captura de 4H (Londres, London Laos o Nueva York) con CISD de 5m.");
-  else if (!item("cisd")?.ok)
+  else if (!lado) gatilho = L("nova captura de 4H (Londres, London Lunch ou Nova York) com CISD de 5m.",
+                               "nueva captura de 4H (Londres, London Lunch o Nueva York) con CISD de 5m.");
+  else if (!cisdOk)
     gatilho = nivelCisd != null
       ? L(`fechar 5m ${dirCisd} de ${fm(nivelCisd)}.`, `cerrar 5m ${dirCisd === "acima" ? "arriba" : "debajo"} de ${fm(nivelCisd)}.`)
       : L("CISD de 5m confirmado.", "CISD de 5m confirmado.");
@@ -328,10 +354,10 @@ function esperarAgora(a, e) {
       invalidaNar.replace(/^\*\*Invalida:\*\*\s*/, "").replace(/\*\*/g, "")]);
   else if (cap4 && cap4.lado === lado && cap4.c2_ext != null)
     linhas.push([L("Invalidação", "Invalidación"),
-      L(`extremo do C2 ${a.mapa || "4H"} em ${fm(cap4.c2_ext)}.`, `extremo del C2 ${a.mapa || "4H"} en ${fm(cap4.c2_ext)}.`)]);
-  if (!plano && cap4 && cap4.lado === lado && cap4.alvo != null)
+      L(`extremo do C2 ${refM?.tf || a.mapa || "4H"} em ${fm(cap4.c2_ext)}.`, `extremo del C2 ${refM?.tf || a.mapa || "4H"} en ${fm(cap4.c2_ext)}.`)]);
+  if (cap4 && cap4.lado === lado && cap4.alvo != null)
     linhas.push([L("Alvo da captura", "Objetivo de la captura"),
-      fm(cap4.alvo) + (cap4.alvo_ok ? L(" — já batido, essa captura já entregou.", " — ya alcanzado, esa captura ya entregó.") : ".")]);
+      fm(cap4.alvo) + (cap4.alvo_ok ? L(" — já batido, essa captura já entregou.", " — ya alcanzado, esa captura ya entregó.") : L(" — ainda não entregue.", " — todavía no entregado."))]);
   linhas.push([L("Regra", "Regla"),
     L("Sem CISD de 5m na zona, fico de fora.", "Sin CISD de 5m en la zona, me quedo fuera.")]);
 
