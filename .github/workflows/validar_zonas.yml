@@ -33,6 +33,12 @@ jobs:
       - run: python tools/validar_zonas.py
         env:
           OPCOES_DIR: /tmp/opcoes
+      - name: Subir dados privados (R2)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python tools/upload_r2.py docs/validacao_zonas.json
       - name: Salvar resultado
         run: |
           git config user.name "painel-gex-bot"
