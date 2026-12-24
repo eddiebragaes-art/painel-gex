@@ -45,7 +45,8 @@ jobs:
             git pull -q --rebase origin "${GITHUB_REF_NAME}" || { git rebase --abort 2>/dev/null; git reset -q --hard "origin/${GITHUB_REF_NAME}"; }
             python monitor/rodar.py || echo "checklist falhou"
             python monitor/crt_monitor.py || echo "crt monitor falhou"
-            python tools/upload_r2.py docs/checklist.json docs/crt_monitor.json docs/balanco.json || echo "upload R2 falhou"
+            python monitor/historico_resultados.py || echo "historico resultados falhou"
+            python tools/upload_r2.py docs/checklist.json docs/crt_monitor.json docs/balanco.json docs/historico_resultados.json || echo "upload R2 falhou"
             git checkout -- docs/*.json 2>/dev/null || true
             git add monitor/enviados.json monitor/gex_hist.json monitor/dados 2>/dev/null || true
             if ! git diff --cached --quiet; then
