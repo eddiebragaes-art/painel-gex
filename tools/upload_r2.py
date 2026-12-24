@@ -16,7 +16,7 @@ from botocore.config import Config
 PERMITIDOS = {
     "data.json", "crt_monitor.json", "checklist.json", "balanco.json",
     "backtest.json", "analises.json", "journal.json", "candles.json",
-    "niveis_dia.json", "history.json", "validacao_zonas.json",
+    "niveis_dia.json", "history.json", "validacao_zonas.json", "historico_resultados.json",
 }
 
 
