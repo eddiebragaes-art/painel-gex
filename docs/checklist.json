@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-24T14:15:41+00:00",
+ "gerado": "2026-12-24T14:20:41+00:00",
  "fonte": "Yahoo Finance (atraso ~10 min)",
  "tf": "5m",
  "mapa_principal": "4H",
@@ -2745,8 +2745,8 @@
   {
    "cod": "BTC",
    "nome": "Bitcoin · BTC",
-   "preco": 48528.94,
-   "ultima_vela": "2026-12-24 09:10",
+   "preco": 48483.32,
+   "ultima_vela": "2026-12-24 09:15",
    "gex": {
     "cw": null,
     "gf": null,
@@ -2813,22 +2813,18 @@
      "tf": "7H",
      "cap": {
       "tf": "7H",
-      "lado": "compra",
-      "c2_t": "2026-12-23 08:00",
-      "varrido": 47012.37890625,
-      "alvo": 47436.41015625,
-      "c2_ext": 46088.94921875,
-      "cisd_nivel": 46638.83984375,
-      "cisd_t": "2026-12-23 11:00",
-      "alvo_ok": true,
+      "lado": "venda",
+      "c2_t": "2026-12-24 08:00",
+      "varrido": 48493.7109375,
+      "alvo": 47495.91015625,
+      "c2_ext": 48698.41015625,
+      "cisd_nivel": 48389.48828125,
+      "cisd_t": null,
+      "alvo_ok": false,
       "smt": false,
       "viva": true,
-      "ote": [
-       46210.21,
-       46183.08,
-       46155.96
-      ],
-      "ote_tocou": true
+      "ote": null,
+      "ote_tocou": false
      }
     },
     {
@@ -2838,7 +2834,7 @@
    ],
    "venda": {
     "lado": "venda",
-    "pontos": 0,
+    "pontos": 1,
     "total": 5,
     "estado": "aguardando",
     "itens": [
@@ -2856,8 +2852,8 @@
      },
      {
       "chave": "alinhamento",
-      "ok": false,
-      "txt": "Sem captura de venda no 7H / D",
+      "ok": true,
+      "txt": "Alinhado com 7H",
       "extra": false
      },
      {
@@ -2967,6 +2963,21 @@
      "ote_tocou": false
     },
     {
+     "tf": "7H",
+     "lado": "venda",
+     "c2_t": "2026-12-24 08:00",
+     "varrido": 48493.7109375,
+     "alvo": 47495.91015625,
+     "c2_ext": 48698.41015625,
+     "cisd_nivel": 48389.48828125,
+     "cisd_t": null,
+     "alvo_ok": false,
+     "smt": false,
+     "viva": true,
+     "ote": null,
+     "ote_tocou": false
+    },
+    {
      "tf": "1H",
      "lado": "compra",
      "c2_t": "2026-12-24 06:00",
@@ -3060,46 +3071,23 @@
       47194.95
      ],
      "ote_tocou": true
-    },
-    {
-     "tf": "7H",
-     "lado": "compra",
-     "c2_t": "2026-12-23 08:00",
-     "varrido": 47012.37890625,
-     "alvo": 47436.41015625,
-     "c2_ext": 46088.94921875,
-     "cisd_nivel": 46638.83984375,
-     "cisd_t": "2026-12-23 11:00",
-     "alvo_ok": true,
-     "smt": false,
-     "viva": true,
-     "ote": [
-      46210.21,
-      46183.08,
-      46155.96
-     ],
-     "ote_tocou": true
     }
    ],
    "narrativa": {
-    "vies": "compra",
-    "vies_estado": "entregue",
+    "vies": null,
+    "vies_estado": null,
     "pontos": {
-     "venda": 0.0,
+     "venda": 1.5,
      "compra": 0.5
     },
     "pt": [
-     "**Viés de compra entregue:** 7H captura das 08:00 de compra + CISD 11:00 · 90m captura das 06:00 de compra + CISD 07:25 — alvo/DOL já batido, essa perna já entregou. Não perseguir preço.",
-     "**Atrapalha:** nada relevante contra nos tempos menores.",
-     "**Plano:** esperar o preço voltar até o nível do CISD 7H (46638.84), segurar e dar **CISD de 5m de compra**. Stop abaixo do extremo do C2 7H (46088.95). Alvo 1: máxima do C1 (47436.41).",
-     "**Invalida:** passar do extremo do C2 7H (46088.95).",
+     "**Viés:** sem direção clara. As capturas dos tempos maiores estão divididas ou sem CISD.",
+     "**Plano:** esperar uma vela de 4H capturar a anterior (Londres, London Lunch ou Nova York) e confirmar com CISD de 5m.",
      "Sem CISD de 5m na zona, fico de fora."
     ],
     "es": [
-     "**Sesgo de compra entregado:** 7H captura de las 08:00 de compra + CISD 11:00 · 90m captura de las 06:00 de compra + CISD 07:25 — objetivo/DOL ya alcanzado, esa pierna ya entregó. No perseguir precio.",
-     "**Molesta:** nada relevante en contra en los tiempos menores.",
-     "**Plan:** esperar que el precio vuelva hasta el nivel del CISD 7H (46638.84), sostenga y dé **CISD de 5m de compra**. Stop debajo del extremo del C2 7H (46088.95). Objetivo 1: máximo del C1 (47436.41).",
-     "**Invalida:** superar el extremo del C2 7H (46088.95).",
+     "**Sesgo:** sin dirección clara. Las capturas de los tiempos mayores están divididas o sin CISD.",
+     "**Plan:** esperar que una vela de 4H capture la anterior (Londres, London Lunch o Nueva York) y confirme con CISD de 5m.",
      "Sin CISD de 5m en la zona, me quedo fuera."
     ]
    }
@@ -3107,8 +3095,8 @@
   {
    "cod": "ETH",
    "nome": "Ethereum · ETH",
-   "preco": 1569.93,
-   "ultima_vela": "2026-12-24 09:10",
+   "preco": 1568.27,
+   "ultima_vela": "2026-12-24 09:15",
    "gex": {
     "cw": null,
     "gf": null,
@@ -3120,7 +3108,7 @@
    "poc": {
     "poc": 1566.57,
     "vah": 1575.7,
-    "val": 1548.57,
+    "val": 1549.61,
     "desde": "2026-12-23 18:00",
     "abertura": 1517.74,
     "volume": true
@@ -3164,9 +3152,9 @@
       "smt": true,
       "viva": true,
       "ote": [
-       1564.49,
-       1563.64,
-       1562.8
+       1565.91,
+       1564.75,
+       1563.58
       ],
       "ote_tocou": false
      }
@@ -3380,9 +3368,9 @@
      "smt": false,
      "viva": true,
      "ote": [
-      1564.49,
-      1563.64,
-      1562.8
+      1565.91,
+      1564.75,
+      1563.58
      ],
      "ote_tocou": false
     },
@@ -3399,9 +3387,9 @@
      "smt": true,
      "viva": true,
      "ote": [
-      1564.49,
-      1563.64,
-      1562.8
+      1565.91,
+      1564.75,
+      1563.58
      ],
      "ote_tocou": false
     },
