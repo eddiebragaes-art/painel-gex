@@ -20,16 +20,13 @@ PERMITIDOS = {
 }
 
 
-def main() -> int:
-    faltam = [v for v in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY")
-              if not os.environ.get(v)]
-    if faltam:
-        print("Faltam secrets:", ", ".join(faltam), file=sys.stderr)
-        return 2
-    bucket = os.environ.get("R2_BUCKET", "painel-dados")
-    docs = os.environ.get("DOCS_DIR", "docs")
-    alvos = sys.argv[1:] or sorted(glob.glob(os.path.join(docs, "*.json")))
-    s3 = boto3.client(
+def faltam_secrets() -> list:
+    return [v for v in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY")
+            if not os.environ.get(v)]
+
+
+def cliente():
+    return boto3.client(
         "s3",
         endpoint_url=f"https://{os.environ['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
         aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
@@ -37,6 +34,17 @@ def main() -> int:
         region_name="auto",
         config=Config(retries={"max_attempts": 3}),
     )
+
+
+def main() -> int:
+    faltam = faltam_secrets()
+    if faltam:
+        print("Faltam secrets:", ", ".join(faltam), file=sys.stderr)
+        return 2
+    bucket = os.environ.get("R2_BUCKET", "painel-dados")
+    docs = os.environ.get("DOCS_DIR", "docs")
+    alvos = sys.argv[1:] or sorted(glob.glob(os.path.join(docs, "*.json")))
+    s3 = cliente()
     enviados = 0
     for caminho in alvos:
         nome = os.path.basename(caminho)
