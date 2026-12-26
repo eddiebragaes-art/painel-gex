@@ -50,9 +50,9 @@ class HBar:
     pl: float = np.nan
 
 
-def build_htf(df: pd.DataFrame, sec: int, n: int = 6, pair: pd.DataFrame | None = None) -> list[HBar]:
+def build_htf(df: pd.DataFrame, sec: int, n: int = 6, pair: pd.DataFrame | None = None, cyc_h: int = 18) -> list[HBar]:
     """Últimas n velas HTF, da mais nova (0 = em formação) para a mais velha."""
-    keys = htf_keys(df.index, sec)
+    keys = htf_keys(df.index, sec, cyc_h)
     o, h, l, c = (df[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
     ph = pl = None
     if pair is not None:
@@ -128,7 +128,7 @@ class Cap:
     ote_tocou: bool = False
 
 
-def read_cap(df: pd.DataFrame, arr: list[HBar], i: int, d: int, tf: str, alive: bool) -> Cap:
+def read_cap(df: pd.DataFrame, arr: list[HBar], i: int, d: int, tf: str, alive: bool, casas: int = 2) -> Cap:
     o, h, l, c = (df[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
     c2, c1 = arr[i], arr[i + 1]
     bu = d > 0
@@ -150,11 +150,11 @@ def read_cap(df: pd.DataFrame, arr: list[HBar], i: int, d: int, tf: str, alive: 
                 cp.alvo_ok = True
                 break
         if cp.cisd_t is not None:
-            cp.ote, cp.ote_tocou = ote_zona(h, l, ext, cp.c2_ext, bu)
+            cp.ote, cp.ote_tocou = ote_zona(h, l, ext, cp.c2_ext, bu, casas=casas)
     return cp
 
 
-def ote_zona(h, l, ext: int, stop: float, bu: bool, faixa=(0.62, 0.705, 0.79)):
+def ote_zona(h, l, ext: int, stop: float, bu: bool, faixa=(0.62, 0.705, 0.79), casas: int = 2):
     """OTE (retração 62-79%) da perna que sai do extremo do C2. O fim da perna acompanha o preço até
     a 1ª volta à zona; depois disso fica fixo. Retorna ([62%, 70,5%, 79%], tocou)."""
     topo = None
@@ -162,10 +162,10 @@ def ote_zona(h, l, ext: int, stop: float, bu: bool, faixa=(0.62, 0.705, 0.79)):
         if topo is not None:
             z62 = topo - faixa[0] * (topo - stop)
             if (l[j] <= z62) if bu else (h[j] >= z62):
-                return [round(float(topo - f * (topo - stop)), 2) for f in faixa], True
+                return [round(float(topo - f * (topo - stop)), casas) for f in faixa], True
         v = h[j] if bu else l[j]
         topo = v if topo is None else (max(topo, v) if bu else min(topo, v))
-    return [round(float(topo - f * (topo - stop)), 2) for f in faixa], False
+    return [round(float(topo - f * (topo - stop)), casas) for f in faixa], False
 
 
 def _principal(cands: list[tuple[int, Cap]]) -> Cap | None:
@@ -191,17 +191,17 @@ def _principal(cands: list[tuple[int, Cap]]) -> Cap | None:
     return principal
 
 
-def live_capture(df: pd.DataFrame, sec: int, tf: str, n: int = 6, pair=None) -> tuple[Cap | None, list[Cap]]:
+def live_capture(df: pd.DataFrame, sec: int, tf: str, n: int = 6, pair=None, cyc_h: int = 18, casas: int = 2) -> tuple[Cap | None, list[Cap]]:
     """Captura principal viva do mapa (linha do checklist) + capturas recentes (histórico)."""
-    arr = build_htf(df, sec, n, pair)
+    arr = build_htf(df, sec, n, pair, cyc_h)
     cands, hist = [], []
     for i in range(len(arr) - 1):
         da = cap_dir(arr, i, True)
         if da != 0:
-            cands.append((i, read_cap(df, arr, i, da, tf, True)))
+            cands.append((i, read_cap(df, arr, i, da, tf, True, casas)))
         d = cap_dir(arr, i, False)
         if d != 0 and len(hist) < 2:
-            hist.append(read_cap(df, arr, i, d, tf, da != 0))
+            hist.append(read_cap(df, arr, i, d, tf, da != 0, casas))
     return _principal(cands), hist
 
 
@@ -222,10 +222,10 @@ class Zona:
     entrada_t: str | None = None
 
 
-def zona_key(df: pd.DataFrame, piv_l=1, piv_r=7, blk_n=20, oa=26, ai=40, pad_gap=100, htf_sec=3600) -> list[Zona]:
+def zona_key(df: pd.DataFrame, piv_l=1, piv_r=7, blk_n=20, oa=26, ai=40, pad_gap=100, htf_sec=3600, cyc_h: int = 18) -> list[Zona]:
     o, h, l, c = (df[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
     n = len(df)
-    hk = htf_keys(df.index, htf_sec)
+    hk = htf_keys(df.index, htf_sec, cyc_h)
     # máx./mín. da vela 1H anterior à vela 1H de cada barra
     uniq, first = np.unique(hk, return_index=True)
     order = np.argsort(first)
@@ -367,15 +367,15 @@ def em_killzone(ts: pd.Timestamp, kzs: list[dict]) -> str | None:
     return None
 
 
-def perfil_dia(df: pd.DataFrame, linhas: int = 120, va: float = 0.70) -> dict | None:
-    """Perfil de volume do dia (ciclo 18:00 NY): POC, VAH e VAL.
+def perfil_dia(df: pd.DataFrame, linhas: int = 120, va: float = 0.70, cyc_h: int = 18, casas: int = 2) -> dict | None:
+    """Perfil de volume do dia (ciclo do ativo em NY): POC, VAH e VAL.
     O volume de cada vela é espalhado por igual entre as faixas de preço que ela tocou.
     Sem volume (índices), usa o tempo (cada vela vale 1)."""
     if df is None or not len(df):
         return None
     ny = df.index.tz_convert(NY)
     ult = ny[-1]
-    ini = ult.normalize() + pd.Timedelta(hours=18)
+    ini = ult.normalize() + pd.Timedelta(hours=cyc_h)
     if ult < ini:
         ini -= pd.Timedelta(days=1)
     d = df[ny >= ini]
@@ -406,5 +406,5 @@ def perfil_dia(df: pd.DataFrame, linhas: int = 120, va: float = 0.70) -> dict | 
         else:
             a -= 1; soma += hist[a]
     meio = lambda i: lo + (i + 0.5) * passo  # noqa: E731
-    return {"poc": round(meio(p), 2), "vah": round(lo + (b + 1) * passo, 2), "val": round(lo + a * passo, 2),
-            "desde": hora(d.index[0]), "abertura": round(ref, 2), "volume": bool(d["Volume"].fillna(0).sum() > 0)}
+    return {"poc": round(meio(p), casas), "vah": round(lo + (b + 1) * passo, casas), "val": round(lo + a * passo, casas),
+            "desde": hora(d.index[0]), "abertura": round(ref, casas), "volume": bool(d["Volume"].fillna(0).sum() > 0)}

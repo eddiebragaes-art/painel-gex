@@ -12,8 +12,8 @@ ORDEM = ["D", "7H", "4H", "90m", "1H"]
 MAIORES = ("D", "7H", "4H")
 
 
-def f(x):
-    return "—" if x is None else f"{x:.2f}"
+def f(x, casas=2):
+    return "—" if x is None else f"{x:.{casas}f}"
 
 
 def _vivas(mapas):
@@ -52,6 +52,8 @@ def _dominante(caps, pontos):
 
 
 def gerar(at: dict) -> dict:
+    casas = int(at.get("decimais", 2))
+    f = lambda x: "—" if x is None else f"{x:.{casas}f}"  # noqa: E731
     preco = at["preco"]
     g = at.get("gex") or {}
     cw, gf, pw = g.get("cw"), g.get("gf"), g.get("pw")

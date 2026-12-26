@@ -36,21 +36,22 @@ OTE_FAIXA = (0.62, 0.79)  # Optimal Trade Entry: retração de 62% a 79% da pern
 OTE_ENTRADA = 0.705       # ordem limitada no meio da faixa
 
 
-def all_htf(df: pd.DataFrame, sec: int) -> list[M.HBar]:
-    return M.build_htf(df, sec, n=10 ** 9)[::-1]  # mais velha primeiro
+def all_htf(df: pd.DataFrame, sec: int, ciclo: int = 18) -> list[M.HBar]:
+    return M.build_htf(df, sec, n=10 ** 9, cyc_h=ciclo)[::-1]  # mais velha primeiro
 
 
-def dia_negociacao(ts: pd.Timestamp) -> str:
-    """Dia de negociação da CME: começa às 18:00 NY da véspera."""
+def dia_negociacao(ts: pd.Timestamp, ciclo: int = 18) -> str:
+    """Dia de negociação: começa no ciclo do ativo (18h futuros, 17h Forex/DXY)."""
     t = ts.tz_convert(M.NY)
-    return (t + pd.Timedelta(hours=6)).strftime("%Y-%m-%d")
+    return (t + pd.Timedelta(hours=24 - ciclo)).strftime("%Y-%m-%d")
 
 
-def sessao_4h(ts: pd.Timestamp) -> str:
+def sessao_4h(ts: pd.Timestamp, ciclo: int = 18) -> str:
     t = ts.tz_convert(M.NY)
-    m = (t.hour * 60 + t.minute - 18 * 60) % 1440
-    h = (18 + 4 * (m // 240)) % 24
-    return SESS.get(f"{h:02d}:00", f"{h:02d}:00")
+    m = (t.hour * 60 + t.minute - ciclo * 60) % 1440
+    h = (ciclo + 4 * (m // 240)) % 24
+    tabela = CFG["sessoes_4h_forex_ny"] if ciclo == 17 else SESS
+    return tabela.get(f"{h:02d}:00", f"{h:02d}:00")
 
 
 def fim_do_dia(ts: pd.Timestamp) -> pd.Timestamp:
@@ -61,7 +62,7 @@ def fim_do_dia(ts: pd.Timestamp) -> pd.Timestamp:
     return fim.tz_convert("UTC")
 
 
-def scan(df: pd.DataFrame, tf: str):
+def scan(df: pd.DataFrame, tf: str, ciclo: int = 18):
     """Entradas (CISD) de um tempo + matriz de capturas ativas (para confluência)."""
     sec = SEC[tf]
     o, h, l, c = (df[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
@@ -69,7 +70,7 @@ def scan(df: pd.DataFrame, tf: str):
     n = len(df)
     ativo = {1: np.zeros(n, bool), -1: np.zeros(n, bool)}
     trades = []
-    bars = all_htf(df, sec)
+    bars = all_htf(df, sec, ciclo)
     cache: dict = {}
     for k in range(1, len(bars)):
         c1, c2 = bars[k - 1], bars[k]
@@ -118,8 +119,8 @@ def scan(df: pd.DataFrame, tf: str):
                     risco = (stop - ent) if venda else (ent - stop)
                     if risco <= 0 or ((ent <= alvo) if venda else (ent >= alvo)):
                         continue
-                    tr = resultado(df, j, d, ent, stop, float(alvo), risco, tf, c1, c2, float(lvl))
-                    tr["ote"] = ote(df, ext_i, j, d, stop, float(alvo), tf, c1, c2, float(lvl))
+                    tr = resultado(df, j, d, ent, stop, float(alvo), risco, tf, c1, c2, float(lvl), ciclo)
+                    tr["ote"] = ote(df, ext_i, j, d, stop, float(alvo), tf, c1, c2, float(lvl), ciclo=ciclo)
                     livre_em = tr.pop("_k") if tr["stopou"] and not tr["alvo_ok"] else -1
                     if livre_em >= 0:
                         cache.clear()
@@ -129,7 +130,7 @@ def scan(df: pd.DataFrame, tf: str):
     return trades, ativo
 
 
-def resultado(df, j, d, ent, stop, alvo, risco, tf, c1, c2, lvl):
+def resultado(df, j, d, ent, stop, alvo, risco, tf, c1, c2, lvl, ciclo=18):
     h, l, c = (df[k].to_numpy() for k in ("High", "Low", "Close"))
     idx = df.index
     venda = d == -1
@@ -159,8 +160,8 @@ def resultado(df, j, d, ent, stop, alvo, risco, tf, c1, c2, lvl):
         aberta = False
     return {
         "tf": tf, "lado": "venda" if venda else "compra",
-        "dia": dia_negociacao(idx[j]), "t": M.hora(idx[j]), "hora": M.hora(idx[j])[-5:],
-        "ses": sessao_4h(idx[j]), "c2": M.hora(c2.t), "c2_ses": sessao_4h(c2.t),
+        "dia": dia_negociacao(idx[j], ciclo), "t": M.hora(idx[j]), "hora": M.hora(idx[j])[-5:],
+        "ses": sessao_4h(idx[j], ciclo), "c2": M.hora(c2.t), "c2_ses": sessao_4h(c2.t, ciclo),
         "ent": round(ent, 2), "stop": round(stop, 2), "alvo": round(alvo, 2), "cisd": round(lvl, 2),
         "risco": round(risco, 2), "alvo_r": round(alvo_r, 2), "mfe": round(mfe, 2),
         "stopou": stopou, "alvo_ok": alvo_ok, "fim_r": round(saida_r, 2), "saida": M.hora(saida_t),
@@ -168,7 +169,7 @@ def resultado(df, j, d, ent, stop, alvo, risco, tf, c1, c2, lvl):
     }
 
 
-def ote(df, ext_i, j, d, stop, alvo, tf, c1, c2, lvl, nivel=OTE_ENTRADA):
+def ote(df, ext_i, j, d, stop, alvo, tf, c1, c2, lvl, nivel=OTE_ENTRADA, ciclo=18):
     """Variante OTE da mesma entrada: em vez de entrar no fechamento do CISD, deixa uma ordem limitada
     na retração 'nivel' (padrão 70,5%) da perna que vai do extremo do C2 até o ponto mais longe alcançado
     até a vela do CISD. Stop igual (extremo do C2). A ordem é cancelada se o preço chegar ao alvo do C1,
@@ -257,7 +258,7 @@ def main(dados_prontos: dict | None = None):
                 continue
         todas, mat = [], {}
         for tf in CFG["mapas"]:
-            tr, at = scan(df, tf)
+            tr, at = scan(df, tf, int(a.get("ciclo_ny", 18)))
             todas += tr
             mat[tf] = at
         for tr in todas:

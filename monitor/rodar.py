@@ -78,11 +78,12 @@ def item(chave, ok, txt, extra=False):
     return {"chave": chave, "ok": bool(ok), "txt": txt, "extra": extra}
 
 
-def sessao(hhmm: str) -> str:
-    return CFG["sessoes_4h_ny"].get(hhmm, hhmm)
+def sessao(hhmm: str, ciclo: int = 18) -> str:
+    tabela = CFG["sessoes_4h_forex_ny"] if ciclo == 17 else CFG["sessoes_4h_ny"]
+    return tabela.get(hhmm, hhmm)
 
 
-def checklist_lado(lado, df, cap, alinh, zonas, nivel, toques, par_nome):
+def checklist_lado(lado, df, cap, alinh, zonas, nivel, toques, par_nome, ciclo=18, casas=2, tem_gex=True):
     venda = lado == "venda"
     wall = "Call Wall" if venda else "Put Wall"
     d = -1 if venda else 1
@@ -94,46 +95,48 @@ def checklist_lado(lado, df, cap, alinh, zonas, nivel, toques, par_nome):
         h2 = cap.c2_t[-5:]
         h1 = (pd.Timestamp(cap.c2_t) - pd.Timedelta(hours=4)).strftime("%H:%M")
         tipo = "máxima" if venda else "mínima"
-        entrada = " ★" if h2 in CFG["entradas_4h_ny"] else ""
-        its.append(item("captura", True, f"{principal} {sessao(h2)} ({h2}){entrada} capturou a {tipo} da vela {sessao(h1)} ({h1}): {cap.varrido:.2f}"))
+        entrada = " ★" if h2 in (CFG["entradas_4h_forex_ny"] if ciclo == 17 else CFG["entradas_4h_ny"]) else ""
+        its.append(item("captura", True, f"{principal} {sessao(h2, ciclo)} ({h2}){entrada} capturou a {tipo} da vela {sessao(h1, ciclo)} ({h1}): {cap.varrido:.{casas}f}"))
     else:
         its.append(item("captura", False, f"{principal}: nenhuma vela capturou a {'máxima' if venda else 'mínima'} da anterior"))
     # 2 · CISD no tempo gráfico
     tfm = CFG["tf_grafico_min"]
     if ok_cap and cap.cisd_t:
-        its.append(item("cisd", True, f"CISD {tfm}m às {cap.cisd_t[-5:]} (nível {cap.cisd_nivel:.2f})"))
+        its.append(item("cisd", True, f"CISD {tfm}m às {cap.cisd_t[-5:]} (nível {cap.cisd_nivel:.{casas}f})"))
     elif ok_cap and cap.cisd_nivel is not None:
-        its.append(item("cisd", False, f"Aguarda CISD {tfm}m: fechar {'abaixo' if venda else 'acima'} de {cap.cisd_nivel:.2f}"))
+        its.append(item("cisd", False, f"Aguarda CISD {tfm}m: fechar {'abaixo' if venda else 'acima'} de {cap.cisd_nivel:.{casas}f}"))
     else:
         its.append(item("cisd", False, f"CISD {tfm}m: aguarda captura"))
     # 3 · alinhamento com 7H / diário
     alin = [tf for tf, c in alinh.items() if c is not None and c.lado == lado and not c.alvo_ok]
     its.append(item("alinhamento", bool(alin), ("Alinhado com " + " e ".join(alin)) if alin else
                     "Sem captura de " + lado + " no " + " / ".join(alinh.keys())))
-    # 4 · GEX
-    if nivel is None:
+    # 4 · GEX (só ativos com níveis GEX; EURUSD/GBPUSD/DXY não têm)
+    if not tem_gex:
+        pass
+    elif nivel is None:
         its.append(item("gex", False, f"{wall}: sem nível do dia"))
     elif not toques:
-        its.append(item("gex", False, f"{wall} {nivel:.2f}: ainda não tocou hoje"))
+        its.append(item("gex", False, f"{wall} {nivel:.{casas}f}: ainda não tocou hoje"))
     else:
         n = len(toques)
-        its.append(item("gex", n == 1, f"{wall} {nivel:.2f}: 1º toque {toques[0][-5:]}" + ("" if n == 1 else f" · já tocou {n} vezes")))
+        its.append(item("gex", n == 1, f"{wall} {nivel:.{casas}f}: 1º toque {toques[0][-5:]}" + ("" if n == 1 else f" · já tocou {n} vezes")))
     # 5 · Zona Key
     vivas = [z for z in zonas if z.live and z.dir == d]
     dentro = [z for z in vivas if z.inZ]
     if dentro:
         z = dentro[-1]
-        its.append(item("zona", True, f"Preço na Zona Key 🔑 {z.bL:.2f}–{z.bH:.2f}"))
+        its.append(item("zona", True, f"Preço na Zona Key 🔑 {z.bL:.{casas}f}–{z.bH:.{casas}f}"))
     elif vivas:
         z = vivas[-1]
-        its.append(item("zona", False, f"Zona Key 🔑 {z.bL:.2f}–{z.bH:.2f} viva, preço fora"))
+        its.append(item("zona", False, f"Zona Key 🔑 {z.bL:.{casas}f}–{z.bH:.{casas}f} viva, preço fora"))
     else:
         its.append(item("zona", False, "Sem Zona Key de " + lado + " viva"))
     if ok_cap:
         its.append(item("smt", cap.smt, f"SMT com {par_nome}" if cap.smt else f"Sem SMT com {par_nome}", extra=True))
     if ok_cap and cap.cisd_t and cap.ote:  # informativo: no backtest a OTE não melhorou o resultado (tools/comparar_ote.py)
         lo, hi = min(cap.ote[0], cap.ote[2]), max(cap.ote[0], cap.ote[2])
-        its.append(item("ote", cap.ote_tocou, f"OTE 62-79%: {lo:.2f} a {hi:.2f} (70,5% = {cap.ote[1]:.2f})"
+        its.append(item("ote", cap.ote_tocou, f"OTE 62-79%: {lo:.{casas}f} a {hi:.{casas}f} (70,5% = {cap.ote[1]:.{casas}f})"
                         + (" · já voltou à zona" if cap.ote_tocou else " · aguardando volta"), extra=True))
     nucleo = [i for i in its if not i["extra"]]
     pontos = sum(i["ok"] for i in nucleo)
@@ -142,7 +145,7 @@ def checklist_lado(lado, df, cap, alinh, zonas, nivel, toques, par_nome):
     estado = "alvo" if alvo else "pronto" if pontos == len(nucleo) else "armando" if base_ok else "aguardando"
     return {
         "lado": lado, "pontos": pontos, "total": len(nucleo), "estado": estado, "itens": its,
-        "alvo": None if not ok_cap else round(cap.alvo, 2), "alvo_ok": bool(alvo),
+        "alvo": None if not ok_cap else round(cap.alvo, casas), "alvo_ok": bool(alvo),
         "c2": None if not ok_cap else cap.c2_t,
     }
 
@@ -179,11 +182,17 @@ def main():
             saida["ativos"].append({"cod": cod, "nome": a["nome"], "erro": "sem dados"})
             continue
         par = dados.get(a["par"])
+        if par is not None and a.get("par_inverso"):
+            # SMT do DXY contra EURUSD: inverte o par para comparar extremos no mesmo sentido
+            par = par.copy()
+            par[["High", "Low"]] = pd.DataFrame({"High": -par["Low"], "Low": -par["High"]}, index=par.index)
+        ciclo = int(a.get("ciclo_ny", 18))
+        casas = int(a.get("decimais", 2))
         ultimo = df.index[-1]
         ny = ultimo.tz_convert(M.NY)
         # níveis GEX do dia, levados ao preço do futuro quando a referência é o índice
         base = base_gex(dados, a, tf)
-        g = (niv.get("niveis") or {}).get(a["gex"]) or {}
+        g = (niv.get("niveis") or {}).get(a.get("gex")) or {}
         cw = g.get("cw") + base if g.get("cw") is not None else None
         pw = g.get("pw") + base if g.get("pw") is not None else None
         gf = g.get("gf") + base if g.get("gf") is not None else None
@@ -197,26 +206,26 @@ def main():
 
         mapas, principal_cap, eventos, alinh = [], None, [], {}
         for tfn in CFG["mapas"]:
-            live, hist = M.live_capture(df, SEC[tfn], tfn, CFG["velas_por_mapa"], par)
+            live, hist = M.live_capture(df, SEC[tfn], tfn, CFG["velas_por_mapa"], par, ciclo, casas)
             if tfn == CFG["mapa_principal"]:
                 principal_cap = live
             if tfn in CFG["alinhamento"]:
                 alinh[tfn] = live
             mapas.append({"tf": tfn, "cap": None if live is None else M.asdict(live)})
             eventos += [M.asdict(h) for h in hist]
-        zonas = M.zona_key(df)
-        k4 = M.htf_keys(df.index[-1:], 14400)[0] % 10_000
-        ses = sessao(f"{(18 + 4 * int(k4)) % 24:02d}:00")
-        venda = checklist_lado("venda", df, principal_cap, alinh, zonas, cw, toq_cw, a["par_nome"])
-        compra = checklist_lado("compra", df, principal_cap, alinh, zonas, pw, toq_pw, a["par_nome"])
+        zonas = M.zona_key(df, cyc_h=ciclo)
+        k4 = M.htf_keys(df.index[-1:], 14400, ciclo)[0] % 10_000
+        ses = sessao(f"{(ciclo + 4 * int(k4)) % 24:02d}:00", ciclo)
+        venda = checklist_lado("venda", df, principal_cap, alinh, zonas, cw, toq_cw, a["par_nome"], ciclo, casas, bool(a.get("gex")))
+        compra = checklist_lado("compra", df, principal_cap, alinh, zonas, pw, toq_pw, a["par_nome"], ciclo, casas, bool(a.get("gex")))
         preco = float(df["Close"].iloc[-1])
         at = {
-            "cod": cod, "nome": a["nome"], "preco": round(preco, 2), "ultima_vela": M.hora(ultimo),
-            "gex": {"cw": cw and round(cw, 2), "gf": gf and round(gf, 2), "pw": pw and round(pw, 2), "base": round(base, 2),
+            "cod": cod, "nome": a["nome"], "preco": round(preco, casas), "ciclo_ny": ciclo, "decimais": casas, "ultima_vela": M.hora(ultimo),
+            "gex": {"cw": cw and round(cw, casas), "gf": gf and round(gf, casas), "pw": pw and round(pw, casas), "base": round(base, casas),
                     "toques_cw": toq_cw, "toques_pw": toq_pw},
-            "poc": M.perfil_dia(df),
+            "poc": M.perfil_dia(df, cyc_h=ciclo, casas=casas),
             "sessao4h": ses, "mapas": mapas, "venda": venda, "compra": compra,
-            "zonas": [{"lado": "compra" if z.dir == 1 else "venda", "de": round(z.bL, 2), "ate": round(z.bH, 2),
+            "zonas": [{"lado": "compra" if z.dir == 1 else "venda", "de": round(z.bL, casas), "ate": round(z.bH, casas),
                        "viva": z.live, "dentro": z.inZ, "toques": z.touch, "nasceu": M.hora(z.aT), "entrada": z.entrada_t}
                       for z in zonas[-6:]],
             "eventos": sorted(eventos, key=lambda e: e["c2_t"], reverse=True)[:8],
@@ -237,7 +246,7 @@ def main():
                 if feito and chave not in enviados:
                     ok_txt = "\n".join(("✅ " if i["ok"] else "⬜ ") + i["txt"] for i in lado["itens"])
                     titulo = "CHECKLIST COMPLETO" if marco == "pronto" else "CISD confirmado"
-                    msg = (f"<b>{a['nome']} · {lado['lado'].upper()} · {titulo}</b>\n{lado['pontos']}/{lado['total']} · preço {preco:.2f}\n"
+                    msg = (f"<b>{a['nome']} · {lado['lado'].upper()} · {titulo}</b>\n{lado['pontos']}/{lado['total']} · preço {preco:.{casas}f}\n"
                            f"{ok_txt}\nAlvo (C1): {lado['alvo']}\n<i>Só leitura das regras do método. Não é recomendação. Dados com atraso.</i>")
                     if telegram(msg) or not os.environ.get("TELEGRAM_TOKEN"):
                         enviados.append(chave)

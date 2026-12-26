@@ -92,6 +92,41 @@
         "MCL": 100
       }
     },
+    "EURUSD": {
+      "nome": "Euro/Dólar · EURUSD",
+      "yahoo": "EURUSD=X",
+      "gex": null,
+      "par": "GBPUSD=X",
+      "par_nome": "GBPUSD",
+      "ciclo_ny": 17,
+      "decimais": 5,
+      "valor_ponto": {
+        "lote": 100000
+      }
+    },
+    "GBPUSD": {
+      "nome": "Libra/Dólar · GBPUSD",
+      "yahoo": "GBPUSD=X",
+      "gex": null,
+      "par": "EURUSD=X",
+      "par_nome": "EURUSD",
+      "ciclo_ny": 17,
+      "decimais": 5,
+      "valor_ponto": {
+        "lote": 100000
+      }
+    },
+    "DXY": {
+      "nome": "Índice do dólar · DXY",
+      "yahoo": "DX-Y.NYB",
+      "gex": null,
+      "par": "EURUSD=X",
+      "par_nome": "EURUSD (inverso)",
+      "par_inverso": true,
+      "ciclo_ny": 17,
+      "decimais": 3,
+      "valor_ponto": {}
+    },
     "BTC": {
       "nome": "Bitcoin · BTC",
       "yahoo": "BTC-USD",
@@ -130,5 +165,19 @@
     "02:00",
     "06:00",
     "10:00"
+  ],
+  "sessoes_4h_forex_ny": {
+    "17:00": "Abertura",
+    "21:00": "Ásia",
+    "01:00": "Londres",
+    "05:00": "London Lunch",
+    "09:00": "Nova York",
+    "13:00": "Nova York tarde"
+  },
+  "entradas_4h_forex_ny": [
+    "21:00",
+    "01:00",
+    "05:00",
+    "09:00"
   ]
 }

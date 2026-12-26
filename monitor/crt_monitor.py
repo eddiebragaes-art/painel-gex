@@ -36,7 +36,7 @@ NOMES = {"M": "Mensal", "W": "Semanal", "D": "Diário", "12H": "12H", "7H": "7H"
 INTRA = {"M": False, "W": False, "D": False, "12H": True, "7H": True, "6H": True, "4H": True}
 VELAS = 6          # velas por mapa (igual ao Pine)
 HIST_DIAS = 200    # histórico usado para montar as velas
-CICLO_H = 18       # início do ciclo NY (futuros)
+CICLO_H = 18       # ciclo padrão NY (futuros); Forex/DXY usam 17 no config
 EVENTOS_MAX = 80
 REG_DIAS = 12     # dias de CISD registrados para o placar
 
@@ -124,11 +124,11 @@ def track(x: Cdl, forming: bool, hi, lo, cl, t, bear_run, bull_run):
             x.exBe = lo if x.exBe is None else min(x.exBe, lo)
 
 
-def chaves(idx: pd.DatetimeIndex) -> dict[str, np.ndarray]:
+def chaves(idx: pd.DatetimeIndex, ciclo_h: int = CICLO_H) -> dict[str, np.ndarray]:
     t = idx.tz_convert(NY)
     mins = t.hour * 60 + t.minute
-    cyc = (mins - CICLO_H * 60) % 1440
-    dia_neg = (t - pd.Timedelta(hours=CICLO_H) + pd.Timedelta(days=1)).normalize()  # data do pregão
+    cyc = (mins - ciclo_h * 60) % 1440
+    dia_neg = (t - pd.Timedelta(hours=ciclo_h) + pd.Timedelta(days=1)).normalize()  # data do pregão
     d0 = np.asarray((dia_neg.tz_localize(None) - pd.Timestamp("1970-01-01")).days, dtype=np.int64)
     cyc = np.asarray(cyc, dtype=np.int64)
     return {
@@ -169,10 +169,10 @@ def estado(a: list[Cdl]):
     return d, c2.ot, c1.ot, ct, st, i, entrada, stop, dol
 
 
-def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: dict | None = None) -> dict[str, list[Cdl]]:
+def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: dict | None = None, ciclo_h: int = CICLO_H) -> dict[str, list[Cdl]]:
     o, h, l, c = (df[k].to_numpy(dtype=float) for k in ("Open", "High", "Low", "Close"))
     ts = df.index
-    ks = chaves(ts)
+    ks = chaves(ts, ciclo_h)
     inicio = ts[-1] - pd.Timedelta(days=HIST_DIAS)
     i0 = int(ts.searchsorted(inicio))
     maps = {m: [] for m in MAPAS}
@@ -229,13 +229,13 @@ def ny(t: pd.Timestamp, fmt: str) -> str:
     return t.tz_convert(NY).strftime(fmt)
 
 
-def rotulo(t: pd.Timestamp, m: str) -> str:
+def rotulo(t: pd.Timestamp, m: str, ciclo_h: int = CICLO_H) -> str:
     """Nome curto da vela: intradiário = hora de abertura (09h), D/W = data (15/12), M = mês (11/2026)."""
     if INTRA[m]:
         return t.tz_convert(NY).floor("h").strftime("%Hh")
     if m == "M":
-        return (t.tz_convert(NY) + pd.Timedelta(hours=24 - CICLO_H)).strftime("%m/%Y")
-    return (t.tz_convert(NY) + pd.Timedelta(hours=24 - CICLO_H)).strftime("%d/%m")
+        return (t.tz_convert(NY) + pd.Timedelta(hours=24 - ciclo_h)).strftime("%m/%Y")
+    return (t.tz_convert(NY) + pd.Timedelta(hours=24 - ciclo_h)).strftime("%d/%m")
 
 
 def _candidatos(a: list[Cdl]) -> list[tuple[int, int]]:
@@ -284,7 +284,7 @@ def _principal(a: list[Cdl]) -> tuple[int, int] | None:
     return pi, pd_
 
 
-def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
+def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H) -> dict:
     n = len(a)
     if n < 2 or a[1].part:
         return {"cod": 9}
@@ -308,7 +308,7 @@ def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
         "cod": (1 if bu else -1) * st,
         "fase": f"C{ix + 2}",
         "c2_t": ny(q2.ot, fmt), "c1_t": ny(q1.ot, fmt),
-        "c2_lbl": rotulo(q2.ot, m), "c1_lbl": rotulo(q1.ot, m),
+        "c2_lbl": rotulo(q2.ot, m, ciclo_h), "c1_lbl": rotulo(q1.ot, m, ciclo_h),
         "c1_h": q1.h, "c1_l": q1.l,
         "c2_ext": stop,
         "cisd_nivel": lv, "cisd_t": ny(ct, "%d/%m %H:%M") if ct is not None else None,
@@ -317,7 +317,7 @@ def ler_mapa(a: list[Cdl], m: str, preco: float) -> dict:
         "ext_pos": ex,
         "vela_t": ny(a[0].ot, fmt),
         # velas do mapa, da mais velha para a atual: [o, h, l, c, rótulo, papel]
-        "velas": [[x.o, x.h, x.l, x.c, rotulo(x.ot, m), "C1" if k == ix + 1 else f"C{ix + 1 - k + 1}" if k <= ix else ""]
+        "velas": [[x.o, x.h, x.l, x.c, rotulo(x.ot, m, ciclo_h), "C1" if k == ix + 1 else f"C{ix + 1 - k + 1}" if k <= ix else ""]
                   for k, x in reversed(list(enumerate(a)))],
         "cisd_vela": None if ct is None else next((n - 1 - k for k in range(n) if a[k].ot <= ct), None),
     }
@@ -333,8 +333,8 @@ def arred(v, casas=4):
     return v
 
 
-def dia_pregao(t: pd.Timestamp) -> str:
-    return (t.tz_convert(NY) - pd.Timedelta(hours=CICLO_H) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+def dia_pregao(t: pd.Timestamp, ciclo_h: int = CICLO_H) -> str:
+    return (t.tz_convert(NY) - pd.Timedelta(hours=ciclo_h) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
 
 
 def placar(registros: list[dict], dias: int = 10) -> dict:
@@ -394,7 +394,7 @@ def main(offline: bool = False):
 
     agora = datetime.now(timezone.utc)
     saida = {"gerado": agora.isoformat(timespec="seconds"), "mapas": MAPAS, "nomes": NOMES,
-             "velas_por_mapa": VELAS, "ciclo_ny": f"{CICLO_H}:00", "cisd_tf": "5m", "ativos": []}
+             "velas_por_mapa": VELAS, "ciclo_ny": "18:00 futuros · 17:00 Forex/DXY", "cisd_tf": "5m", "ativos": []}
     novos_ev = []
     registros: list[dict] = []
     series_principais: dict[str, pd.DataFrame] = {}
@@ -403,30 +403,31 @@ def main(offline: bool = False):
         if df is None or len(df) < 50:
             saida["ativos"].append({"cod": cod, "nome": a["nome"], "erro": "sem dados", "mapas": {}})
             continue
+        ciclo = int(a.get("ciclo_ny", CICLO_H))
         reg: dict = {}
         if cod in ("GC", "NQ", "YM"):
             series_principais[cod] = df
-        maps = rodar_motor(df, df.index[-1] - pd.Timedelta(days=REG_DIAS), reg)
+        maps = rodar_motor(df, df.index[-1] - pd.Timedelta(days=REG_DIAS), reg, ciclo)
         for r in reg.values():
             # conta só captura com C2 fechada, ou a que ainda está viva agora (C2 em formação)
             if not r["fechada"] and r["ultima"] != df.index[-1]:
                 continue
-            registros.append({"ativo": cod, "mapa": r["mapa"], "dir": r["dir"], "dia": dia_pregao(r["cisd"]),
-                              "c2_lbl": rotulo(r["c2"], r["mapa"]), "c1_lbl": rotulo(r["c1"], r["mapa"]),
+            registros.append({"ativo": cod, "mapa": r["mapa"], "dir": r["dir"], "dia": dia_pregao(r["cisd"], ciclo),
+                              "c2_lbl": rotulo(r["c2"], r["mapa"], ciclo), "c1_lbl": rotulo(r["c1"], r["mapa"], ciclo),
                               "cisd_t": ny(r["cisd"], "%d/%m %H:%M"), "cisd_iso": r["cisd"].isoformat(),
                               "alvo_t": ny(r["alvo"], "%d/%m %H:%M") if r["alvo"] is not None else None,
                               "dol_t": ny(r["dol"], "%d/%m %H:%M") if r["dol"] is not None else None,
                               "entrada": r.get("entrada"), "stop": r.get("stop"),
                               "dol": r.get("dol_nivel"), "smt": None})
         preco = float(df["Close"].iloc[-1])
-        linha = {"cod": cod, "nome": a["nome"], "preco": round(preco, 4), "ultima_vela": ny(df.index[-1], "%d/%m %H:%M"),
+        linha = {"cod": cod, "nome": a["nome"], "preco": round(preco, int(a.get("decimais", 4))), "ciclo_ny": ciclo, "decimais": int(a.get("decimais", 2)), "ultima_vela": ny(df.index[-1], "%d/%m %H:%M"),
                  "cisd_1h_ate": None, "mapas": {}}
         if df.attrs.get("ultima_1h") is not None:
             linha["cisd_1h_ate"] = ny(df.attrs["ultima_1h"], "%d/%m/%Y")
         linha["dados_desde"] = ny(df.attrs["inicio"], "%d/%m/%Y")
         nb = ns = 0
         for m in MAPAS:
-            r = {k: arred(v) for k, v in ler_mapa(maps[m], m, preco).items()}
+            r = {k: arred(v, max(4, int(a.get("decimais", 2)))) for k, v in ler_mapa(maps[m], m, preco, ciclo).items()}
             linha["mapas"][m] = r
             cd = r["cod"]
             if 1 <= abs(cd) <= 3:
@@ -435,7 +436,7 @@ def main(offline: bool = False):
             pv = anterior.get((cod, m))
             if pv is not None and cd != pv and cd not in (0, 9) and abs(cd) in EV_TXT:
                 novos_ev.append({"t": agora.isoformat(timespec="seconds"), "ativo": cod, "mapa": m,
-                                 "dir": 1 if cd > 0 else -1, "ev": EV_TXT[abs(cd)], "preco": round(preco, 4)})
+                                 "dir": 1 if cd > 0 else -1, "ev": EV_TXT[abs(cd)], "preco": round(preco, int(a.get("decimais", 4)))})
         linha["vies"] = {"compra": int(nb), "venda": int(ns)}
         saida["ativos"].append(linha)
     saida["eventos"] = (novos_ev[::-1] + eventos)[:EVENTOS_MAX]
