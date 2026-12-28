@@ -44,9 +44,7 @@ jobs:
           while [ $SECONDS -lt $FIM ]; do
             git pull -q --rebase origin "${GITHUB_REF_NAME}" || { git rebase --abort 2>/dev/null; git reset -q --hard "origin/${GITHUB_REF_NAME}"; }
             python monitor/rodar.py || echo "checklist falhou"
-            python monitor/crt_monitor.py || echo "crt monitor falhou"
-            python monitor/historico_resultados.py || echo "historico resultados falhou"
-            python tools/upload_r2.py docs/checklist.json docs/crt_monitor.json docs/balanco.json docs/historico_resultados.json || echo "upload R2 falhou"
+            python monitor/crt_monitor.py && python monitor/ledger_entradas.py --docs docs && python tools/upload_r2.py docs/checklist.json docs/crt_monitor.json docs/balanco.json docs/historico_resultados.json || echo "ciclo CRT/ledger/upload falhou - nada publicado neste ciclo"
             rm -f docs/historico_resultados.json
           git checkout -- docs/*.json 2>/dev/null || true
             git add monitor/enviados.json monitor/gex_hist.json monitor/dados 2>/dev/null || true

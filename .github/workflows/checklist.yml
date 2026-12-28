@@ -31,17 +31,15 @@ jobs:
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
       - name: CRT Monitor (ativo × timeframe)
         run: python monitor/crt_monitor.py
-        continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
-      - name: Histórico de resultados (acumula no cofre)
-        continue-on-error: true
+      - name: Ledger de entradas (nunca apaga entrada exibida)
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: python monitor/historico_resultados.py
+        run: python monitor/ledger_entradas.py --docs docs
       - name: Subir dados privados (R2)
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
