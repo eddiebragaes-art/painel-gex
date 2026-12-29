@@ -11,8 +11,20 @@ if not tipo:
     print("issue sem modelo, ignorada"); sys.exit(0)
 if iss.get("author_association") not in ("OWNER", "MEMBER", "COLLABORATOR"):
     print("autor sem permissão, ignorada"); sys.exit(0)
+os.makedirs(os.path.join(RAIZ, "docs"), exist_ok=True)
+# As duas listas sempre existem como lista válida (mesmo vazia): sem isso,
+# analises.json nunca nascia no R2 e o app recebia 404 sem_dados.
+for nome in ("journal.json", "analises.json"):
+    caminho = os.path.join(RAIZ, "docs", nome)
+    try:
+        atual = json.load(open(caminho, encoding="utf-8"))
+    except Exception:
+        atual = None
+    if not isinstance(atual, list):
+        json.dump([], open(caminho, "w", encoding="utf-8"),
+                  ensure_ascii=False, allow_nan=False)
 arq = os.path.join(RAIZ, "docs", "journal.json" if tipo == "operacao" else "analises.json")
-dados = json.load(open(arq, encoding="utf-8")) if os.path.exists(arq) else []
+dados = json.load(open(arq, encoding="utf-8"))
 dados = [d for d in dados if d.get("id") != iss["number"]]
 
 def campos(corpo):
@@ -42,5 +54,6 @@ if acao != "deleted":
         base.update({"ativo": c.get("Ativo", ""), "texto": c.get("Análise", "")})
     dados.append(base)
 dados.sort(key=lambda d: d["criado"], reverse=True)
-json.dump(dados, open(arq, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+json.dump(dados, open(arq, "w", encoding="utf-8"), ensure_ascii=False,
+          indent=1, allow_nan=False)
 print(tipo, acao, iss["number"], "->", os.path.basename(arq), len(dados), "itens")
