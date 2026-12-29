@@ -37,6 +37,13 @@ Fase A da proposta revisao-sidney/PROPOSTA.md (aprovada 2026-12-29):
   sair da janela de emissão da fonte não a rebaixa nem apaga. As duas
   entradas readotadas da auditoria (GC venda 28/12 20:45 NY e GC compra
   29/12 08:10 NY) entram como vista_ao_vivo com selo de correção.
+- Regras oficiais 29/12/2026 (captura antes do CISD; entrada a mercado no
+  fechamento do CISD oficial; flip pós-stop só com captura nova): a fonte
+  só emite em `entradas` o CISD oficial; CISD antes da captura vai para
+  `observacoes` do balanço e NÃO é adotado pelo ledger. Entrada antiga do
+  ledger que a fonte deixar de emitir por essas regras vira "invalidada"
+  com selo (nunca some) — reescrever o histórico oficial é decisão do
+  mentor, não deste módulo.
 """
 from __future__ import annotations
 
@@ -60,7 +67,8 @@ NY = ZoneInfo("America/New_York")
 # mais antiga que isso é restaurada (ex.: leva de 14–16/12).
 ORIGEM_TOLERANCIA_DIAS = 2
 CAMPOS_NUCLEO = ("ativo", "mapa", "mapas", "dir", "dia", "c2_lbl", "cisd_iso",
-                 "cisd_ny", "entrada", "stop", "dol", "risco_pts", "smt")
+                 "cisd_ny", "entrada", "stop", "dol", "risco_pts", "smt",
+                 "nivel_cisd", "cisd_obs_iso", "oficial")
 STATUS_ABERTOS = {"aberta", "aberta_parcial", None}
 # Registro no nascimento (auditoria Sidney 29/12/2026): captura que morre
 # antes do C2 fechar entra no ledger com selo de correção e nunca some.

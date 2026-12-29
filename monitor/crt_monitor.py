@@ -9,6 +9,22 @@ Porta, em Python, o indicador "TLK CRT MONITOR" (Pine) do Eddie, com a mesma ló
 
 Estágios: 1 aguarda CISD · 2 CISD · 3 alvo ✓ · 4 DOL ✓ · 0 sem captura · 9 sem histórico (sinal = direção).
 
+Regras oficiais aprovadas pelo usuário em 29/12/2026 (auditoria Sidney):
+1. Captura completa ANTES do CISD: o CISD só é oficial se, no fechamento
+   que cruza o nível do CISD, a captura já está válida (C2 varreu o extremo
+   do C1 e fechou de volta dentro do range do C1). CISD confirmado com a
+   captura ainda inválida é só OBSERVAÇÃO; ele só vira oficial num cruzamento
+   NOVO do nível depois de a captura validar (preço voltar para o outro lado
+   do nível e fechar além dele de novo). Captura que valida no mesmo
+   fechamento do cruzamento conta (captura válida naquele fechamento).
+2. Entrada oficial a MERCADO no fechamento da vela do CISD oficial
+   (não no nível do CISD); stop = extremo do C2 naquele momento, congelado;
+   alvo 1:2/1:3 recalculado da entrada a mercado. O nível do CISD fica
+   registrado (`nivel_cisd`) para auditoria.
+3. Flip pós-stop só com captura NOVA + CISD novo: CISD contrário sozinho
+   (mesma vela C2 da entrada stopada) não gera entrada oficial — ver a
+   guarda em balanco.montar().
+
 Dados: 5m (arquivo monitor/dados/*_5m.csv.gz + últimos 8 dias do Yahoo). Antes do arquivo de 5m,
 e em buracos dele, entram velas de 1h do Yahoo (cache monitor/dados/*_1h.csv.gz), para o Mensal ter histórico.
 Grava docs/crt_monitor.json (página docs/crt.html). Não é recomendação de investimento.
@@ -110,12 +126,21 @@ def montar_serie(cod: str, cfg_at: dict, novo5: pd.DataFrame | None, h1: pd.Data
 
 # ─────────────────────────── Motor (porta do Pine) ───────────────────────────
 class Cdl:
-    __slots__ = ("o", "h", "l", "c", "ot", "part", "lvBu", "ctBu", "exBu", "lvBe", "ctBe", "exBe", "lvBuT", "lvBeT")
+    # ctBu/ctBe = CISD observado (1º fechamento além do nível, captura válida
+    # ou não). ctBuOf/ctBeOf = CISD OFICIAL (regra 1: cruzamento novo com a
+    # captura já válida); ent*Of = fechamento dessa vela (entrada a mercado,
+    # regra 2); stop*Of = extremo do C2 congelado nesse momento.
+    # lvBuT/lvBeT = vela do extremo atual (nova extremidade zera o oficial).
+    __slots__ = ("o", "h", "l", "c", "ot", "part", "lvBu", "ctBu", "exBu", "lvBe", "ctBe", "exBe", "lvBuT", "lvBeT",
+                 "ctBuOf", "entBuOf", "stopBuOf", "ctBeOf", "entBeOf", "stopBeOf")
 
     def __init__(self, o, h, l, c, ot, part, bear_run, bull_run):
         self.o, self.h, self.l, self.c, self.ot, self.part = o, h, l, c, ot, part
         self.lvBu, self.ctBu, self.exBu = bear_run, None, None
         self.lvBe, self.ctBe, self.exBe = bull_run, None, None
+        self.lvBuT = self.lvBeT = ot
+        self.ctBuOf = self.entBuOf = self.stopBuOf = None
+        self.ctBeOf = self.entBeOf = self.stopBeOf = None
 
 
 def track(x: Cdl, forming: bool, hi, lo, cl, t, bear_run, bull_run):
@@ -125,6 +150,7 @@ def track(x: Cdl, forming: bool, hi, lo, cl, t, bear_run, bull_run):
         x.c = cl
     if nl:
         x.l, x.lvBu, x.ctBu, x.exBu = lo, bear_run, None, None
+        x.lvBuT, x.ctBuOf, x.entBuOf, x.stopBuOf = t, None, None, None
     elif x.lvBu is not None:
         if x.ctBu is None:
             if cl > x.lvBu:
@@ -133,6 +159,7 @@ def track(x: Cdl, forming: bool, hi, lo, cl, t, bear_run, bull_run):
             x.exBu = hi if x.exBu is None else max(x.exBu, hi)
     if nh:
         x.h, x.lvBe, x.ctBe, x.exBe = hi, bull_run, None, None
+        x.lvBeT, x.ctBeOf, x.entBeOf, x.stopBeOf = t, None, None, None
     elif x.lvBe is not None:
         if x.ctBe is None:
             if cl < x.lvBe:
@@ -181,10 +208,16 @@ def estado(a: list[Cdl], pr=None):
     st = 2
     if ex is not None:
         st = 4 if (ex >= dol if d > 0 else ex <= dol) else 3 if (ex >= eq if d > 0 else ex <= eq) else 2
-    # níveis para o Balanço do dia: entrada = nível do CISD, stop = extremo do C2
-    entrada = c2.lvBu if d > 0 else c2.lvBe
-    stop = c2.l if d > 0 else c2.h
-    return d, c2.ot, c1.ot, ct, st, i, entrada, stop, dol
+    # níveis para o Balanço do dia: nivel_cisd = nível do CISD (auditoria);
+    # entrada oficial = fechamento da vela do CISD oficial (regra 2), stop =
+    # extremo do C2 congelado nesse fechamento. Sem CISD oficial (regra 1),
+    # é observação: entrada/stop de referência = nível/extremo atuais.
+    nivel = c2.lvBu if d > 0 else c2.lvBe
+    ct_of = c2.ctBuOf if d > 0 else c2.ctBeOf
+    oficial = ct_of is not None
+    entrada = (c2.entBuOf if d > 0 else c2.entBeOf) if oficial else nivel
+    stop = (c2.stopBuOf if d > 0 else c2.stopBeOf) if oficial else (c2.l if d > 0 else c2.h)
+    return d, c2.ot, c1.ot, ct, st, i, entrada, stop, dol, oficial, ct_of, nivel
 
 
 def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: dict | None = None, ciclo_h: int = CICLO_H) -> dict[str, list[Cdl]]:
@@ -197,6 +230,7 @@ def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: di
     mk = {m: None for m in MAPAS}
     bear_run = bull_run = None
     last_att = 0
+    prev_cl = None  # fechamento da vela anterior (cruzamento novo do CISD, regra 1)
     for i in range(len(df)):
         att = 1 if c[i] > o[i] else -1 if c[i] < o[i] else 0
         if att == -1 and last_att != -1:
@@ -206,6 +240,7 @@ def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: di
         if att != 0:
             last_att = att
         if i < i0:
+            prev_cl = c[i]
             continue
         hi, lo, cl, t = h[i], l[i], c[i], ts[i]
         for m in MAPAS:
@@ -219,6 +254,27 @@ def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: di
             else:
                 for j, x in enumerate(arr):
                     track(x, j == 0, hi, lo, cl, t, bear_run, bull_run)
+        # CISD OFICIAL (regra 1): cruzamento NOVO do nível do CISD num
+        # fechamento em que a captura já está válida (candidata viva do
+        # mapa). CISD confirmado antes da captura validar não oficializa
+        # retroativamente quando ela valida depois (casos YM 04:20 e
+        # NQ 07:10 de 29/12): fica observação até um cruzamento novo.
+        # A vela do extremo não oficializa (mesma regra do CISD observado:
+        # nova extremidade zera a confirmação naquela vela).
+        for m in MAPAS:
+            for idx, d in _candidatos(maps[m]):
+                x = maps[m][idx]
+                if d > 0:
+                    if x.ctBuOf is None and x.lvBu is not None and x.lvBuT is not None \
+                            and x.lvBuT < t and cl > x.lvBu \
+                            and (prev_cl is None or prev_cl <= x.lvBu):
+                        x.ctBuOf, x.entBuOf, x.stopBuOf = t, cl, x.l
+                else:
+                    if x.ctBeOf is None and x.lvBe is not None and x.lvBeT is not None \
+                            and x.lvBeT < t and cl < x.lvBe \
+                            and (prev_cl is None or prev_cl >= x.lvBe):
+                        x.ctBeOf, x.entBeOf, x.stopBeOf = t, cl, x.h
+        prev_cl = cl
         # registro de cada CISD (captura viva mais nova do mapa) e de quando tocou alvo / DOL
         if reg is not None and t >= reg_desde:
             for m in MAPAS:
@@ -229,14 +285,22 @@ def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: di
                   e = estado(maps[m], pr)
                   if e is None:
                       continue
-                  d, c2t, c1t, ct, st, i_c2, entrada, stop, dol = e
+                  d, c2t, c1t, ct, st, i_c2, entrada, stop, dol, oficial, ct_of, nivel = e
                   # uma linha por captura (mapa, lado, vela C2); se o C2 fez nova extremidade, vale o CISD novo
                   k = (m, d, c2t)
                   r = reg.get(k)
                   if r is None or r["cisd"] != ct:
                       r = reg[k] = {"mapa": m, "dir": d, "c2": c2t, "c1": c1t, "cisd": ct, "alvo": None, "dol": None,
-                                    "fechada": False, "entrada": entrada, "stop": stop, "dol_nivel": dol}
+                                    "fechada": False, "entrada": entrada, "stop": stop, "dol_nivel": dol,
+                                    # captura válida no fechamento do CISD observado?
+                                    # (só é True se o registro nasceu na própria vela do CISD)
+                                    "captura_valida_no_cisd_obs": ct == t}
                   r["entrada"], r["stop"], r["dol_nivel"] = entrada, stop, dol
+                  r["oficial"] = oficial
+                  r["observacao"] = not oficial
+                  r["motivo_observacao"] = None if oficial else "cisd_antes_da_captura"
+                  r["cisd_oficial"] = ct_of
+                  r["nivel_cisd"] = nivel
                   if i_c2 > 0:
                       r["fechada"] = True  # C2 fechou e a captura continuou valendo
                   r["ultima"] = t
@@ -320,6 +384,7 @@ def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H, pr=None
     eq = (q1.h + q1.l) / 2
     dol = q1.h if bu else q1.l
     ct = q2.ctBu if bu else q2.ctBe
+    ct_of = q2.ctBuOf if bu else q2.ctBeOf
     ex = q2.exBu if bu else q2.exBe
     lv = q2.lvBu if bu else q2.lvBe
     h_eq = ct is not None and ex is not None and (ex >= eq if bu else ex <= eq)
@@ -335,6 +400,10 @@ def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H, pr=None
         "c1_h": q1.h, "c1_l": q1.l,
         "c2_ext": stop,
         "cisd_nivel": lv, "cisd_t": ny(ct, "%d/%m %H:%M") if ct is not None else None,
+        # regra 1: CISD oficial (captura válida no cruzamento) × observação
+        "cisd_oficial": ct_of is not None,
+        "cisd_oficial_t": ny(ct_of, "%d/%m %H:%M") if ct_of is not None else None,
+        "entrada_oficial": (q2.entBuOf if bu else q2.entBeOf) if ct_of is not None else None,
         "alvo": eq, "dol": dol,
         "alvo_ok": h_eq, "dol_ok": h_dl,
         "ext_pos": ex,
@@ -372,7 +441,9 @@ def incluir_registro(ativo: str, r: dict, ultima_vela: pd.Timestamp,
       de dados/queda curta — nunca some depois de adotada.
     - Readotada da lista auditada: entra sempre (dentro da janela REG_DIAS).
     - Morta antiga fora da janela: não entra (sem backfill do histórico).
-    Não muda ordem captura→CISD, flip pós-stop nem regra de preenchimento.
+    Vale para oficial e observação (regra 1): observação também nasce no
+    registro e nunca some em silêncio; quem a separa do oficial é o
+    balanco (lista `observacoes`), não este filtro.
     """
     morta = not r["fechada"] and r["ultima"] != ultima_vela
     readotada = (ativo, r["dir"], r["cisd"].isoformat()) in READOTADAS_AUDITORIA
@@ -385,8 +456,11 @@ def incluir_registro(ativo: str, r: dict, ultima_vela: pd.Timestamp,
 
 
 def placar(registros: list[dict], dias: int = 10) -> dict:
+    """Placar só de CISD oficial (regra 1); observação não conta."""
     por_dia: dict[str, dict] = {}
     for r in registros:
+        if not r.get("oficial", True):
+            continue
         d = por_dia.setdefault(r["dia"], {"dia": r["dia"], "cisd": 0, "alvo": 0, "dol": 0,
                                           "mapas": {m: [0, 0, 0] for m in MAPAS}, "ativos": {}})
         d["cisd"] += 1
@@ -462,9 +536,19 @@ def main(offline: bool = False):
             incluir, morta, readotada = incluir_registro(cod, r, df.index[-1], ciclo)
             if not incluir:
                 continue
-            registros.append({"ativo": cod, "mapa": r["mapa"], "dir": r["dir"], "dia": dia_pregao(r["cisd"], ciclo),
+            # Regras 1+2: oficial usa o CISD oficial (cruzamento com captura
+            # válida) e entrada a mercado no fechamento dele; observação usa
+            # o CISD observado e fica fora do oficial (balanco.observacoes).
+            cisd_uso = r["cisd_oficial"] if r.get("oficial") else r["cisd"]
+            registros.append({"ativo": cod, "mapa": r["mapa"], "dir": r["dir"], "dia": dia_pregao(cisd_uso, ciclo),
                               "c2_lbl": rotulo(r["c2"], r["mapa"], ciclo), "c1_lbl": rotulo(r["c1"], r["mapa"], ciclo),
-                              "cisd_t": ny(r["cisd"], "%d/%m %H:%M"), "cisd_iso": r["cisd"].isoformat(),
+                              "c2_iso": r["c2"].isoformat(), "c1_iso": r["c1"].isoformat(),
+                              "cisd_t": ny(cisd_uso, "%d/%m %H:%M"), "cisd_iso": cisd_uso.isoformat(),
+                              "cisd_obs_iso": r["cisd"].isoformat(),
+                              "oficial": bool(r.get("oficial")), "observacao": not r.get("oficial"),
+                              "motivo_observacao": r.get("motivo_observacao"),
+                              "captura_valida_no_cisd_obs": bool(r.get("captura_valida_no_cisd_obs")),
+                              "nivel_cisd": r.get("nivel_cisd"),
                               "alvo_t": ny(r["alvo"], "%d/%m %H:%M") if r["alvo"] is not None else None,
                               "dol_t": ny(r["dol"], "%d/%m %H:%M") if r["dol"] is not None else None,
                               "entrada": r.get("entrada"), "stop": r.get("stop"),
@@ -494,7 +578,10 @@ def main(offline: bool = False):
     saida["eventos"] = (novos_ev[::-1] + eventos)[:EVENTOS_MAX]
     saida["placar"] = placar(registros)
     hoje = saida["placar"]["dias"][0]["dia"] if saida["placar"]["dias"] else None
-    saida["placar"]["hoje"] = sorted([r for r in registros if r["dia"] == hoje], key=lambda r: r["cisd_iso"], reverse=True)
+    saida["placar"]["hoje"] = sorted([r for r in registros if r["dia"] == hoje and r.get("oficial", True)],
+                                     key=lambda r: r["cisd_iso"], reverse=True)
+    saida["observacoes"] = sorted([r for r in registros if not r.get("oficial", True)],
+                                  key=lambda r: r["cisd_iso"], reverse=True)
     # Balanço do dia (interno): entradas mecânicas GC/NQ/YM 7H+4H.
     # Vai embutido em crt_monitor.json (campo "balanco", commitado a cada ciclo
     # pelo robô) e também em docs/balanco.json como reserva.
