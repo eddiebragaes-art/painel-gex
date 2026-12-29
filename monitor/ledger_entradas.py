@@ -99,6 +99,47 @@ def _mesma_entrada(prev: dict, atual: dict) -> bool:
             or _perto(prev.get("stop"), atual.get("stop"), risco))
 
 
+def _mesma_perna(a: dict, b: dict) -> bool:
+    """Mesma perna 7H+4H: mesmo ativo/lado e CISD/níveis coincidentes.
+    Usado para fundir duplicatas adotadas do histórico (chave antiga
+    ativo+cisd+mapa guardava 7H e 4H como duas entradas)."""
+    if a.get("ativo") != b.get("ativo") or a.get("dir") != b.get("dir"):
+        return False
+    if a.get("cisd_iso") and a.get("cisd_iso") == b.get("cisd_iso"):
+        return True
+    ta, tb = _parse_iso(a.get("cisd_iso")), _parse_iso(b.get("cisd_iso"))
+    if ta is None or tb is None or abs((ta - tb).total_seconds()) > 2 * 3600:
+        return False
+    risco = a.get("risco_pts") or b.get("risco_pts")
+    return _perto(a.get("entrada"), b.get("entrada"), risco) and _perto(a.get("stop"), b.get("stop"), risco)
+
+
+def _substituida(prev: dict, candidatas: list[dict]) -> dict | None:
+    """Leitura revisada pela fonte antes da definitiva: entrada sem par na
+    rodada, com oposta do mesmo ativo a <=60min entre as exibidas/ativas
+    (ex.: GC venda 08:40 NY de 28/12 só no histórico × GC compra 08:55 NY
+    exibida no Balanço). Se foi vista ao vivo durante o pregão
+    (primeira_vez_visto <= fim do pregão), conta normalmente."""
+    aud = prev.get("auditoria") or {}
+    visto = _parse_iso(aud.get("primeira_vez_visto"))
+    fim = _fim_pregao(prev.get("dia") or "")
+    if visto is not None and fim is not None:
+        if visto.tzinfo is None:
+            visto = visto.replace(tzinfo=timezone.utc)
+        if visto <= fim:
+            return None
+    tp = _parse_iso(prev.get("cisd_iso"))
+    if tp is None:
+        return None
+    for a in candidatas:
+        if a is prev or a.get("ativo") != prev.get("ativo") or a.get("dir") == prev.get("dir"):
+            continue
+        ta = _parse_iso(a.get("cisd_iso"))
+        if ta is not None and abs((ta - tp).total_seconds()) <= 3600:
+            return a
+    return None
+
+
 def _fechado(res: dict | None) -> bool:
     return bool(res) and res.get("r") is not None and res.get("status") not in STATUS_ABERTOS
 
@@ -245,8 +286,40 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
     Retorna (entradas, eventos_de_auditoria_da_rodada). Eventos servem para
     notificar correção/invalidação no app (nada muda em silêncio).
     """
-    prevs = [_garantir_auditoria(e, gerado) for e in (anteriores or [])]
     atuais = [copy.deepcopy(e) for e in (atuais or [])]
+    # Funde duplicatas da mesma perna adotadas do histórico (7H e 4H
+    # separados pela chave antiga) — uma entrada só, mapas unidos.
+    brutos: list[dict] = []
+    for e in (anteriores or []):
+        e = copy.deepcopy(e)
+        dup = next((x for x in brutos if _mesma_perna(x, e)), None)
+        if dup is None:
+            brutos.append(e)
+            continue
+        for m in (e.get("mapas") or [e.get("mapa")]):
+            if m and m not in (dup.get("mapas") or []):
+                dup.setdefault("mapas", [dup.get("mapa")]).append(m)
+        aud = dup.setdefault("auditoria", {})
+        aud.setdefault("revisoes", []).append({
+            "tipo": "duplicada_mesma_perna_fundida", "detectado_em": gerado,
+            "mapa_fundido": e.get("mapa"), "cisd_iso": e.get("cisd_iso")})
+    # Marca substituídas ANTES de carimbar auditoria: sem origem própria e
+    # com oposta exibida na fonte, é restaurada (fora do oficial).
+    casados = [e for e in brutos if any(_mesma_entrada(e, a) for a in atuais)]
+    exibidas = atuais + [e for e in casados] + \
+        [e for e in brutos if e.get("estado_fonte") == "ativa" and e.get("origem") == "vista_ao_vivo"]
+    for e in brutos:
+        if any(e is c for c in casados):
+            continue
+        sub = _substituida(e, exibidas)
+        if sub is not None:
+            e["origem"] = "restaurada"
+            aud = e.setdefault("auditoria", {})
+            aud.setdefault("revisoes", []).append({
+                "tipo": "substituida_pela_fonte", "detectado_em": gerado,
+                "substituida_por_cisd_iso": sub.get("cisd_iso"),
+                "substituida_por_dir": sub.get("dir")})
+    prevs = [_garantir_auditoria(e, gerado) for e in brutos]
     usados: set[int] = set()
     eventos: list[dict] = []
     saida: list[dict] = []
