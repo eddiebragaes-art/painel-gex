@@ -156,10 +156,13 @@ def montar(registros: list[dict], series: dict[str, pd.DataFrame], gerado_iso: s
         "desde": dias[0] if dias else None,
         "principais": list(PRINCIPAIS),
         "mapas": list(MAPAS_BALANCO),
+        "oficial": "r2",
         "premissas": {
             "entrada": "nivel_cisd", "stop": "extremo_c2", "inicio_simulacao": "vela_seguinte_ao_cisd",
             "mesma_vela": "stop_primeiro", "promediada": "metade_1_2_metade_1_3_zero_a_zero",
             "aberta": "fora_do_realizado",
+            "oficial": "saida_1_2_fixo", "dia": "pregao_ny_18h_18h",
+            "outras_leituras": "1_3_promediada_dol_nao_oficiais",
         },
         "entradas": entradas,
     }
