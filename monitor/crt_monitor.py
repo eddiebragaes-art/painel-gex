@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from json_seguro import dump_seguro  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(RAIZ, "monitor", "config.json"), encoding="utf-8"))
@@ -142,7 +143,7 @@ def chaves(idx: pd.DatetimeIndex, ciclo_h: int = CICLO_H) -> dict[str, np.ndarra
     }
 
 
-def estado(a: list[Cdl], pr=None):
+def estado(a: list[Cdl]):
     """Versão leve do ler_mapa para o registro: (dir, C2.ot, C1.ot, ct, estágio) ou None.
     Usa a mesma captura principal da exibição (_principal): assim o placar
     continua contando a captura com CISD (alvo/DOL dela) mesmo quando a vela
@@ -150,8 +151,7 @@ def estado(a: list[Cdl], pr=None):
     n = len(a)
     if n < 2 or a[1].part:
         return None
-    if pr is None:
-        pr = _principal(a)
+    pr = _principal(a)
     if pr is None:
         return None
     i, d = pr
@@ -205,28 +205,24 @@ def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: di
         # registro de cada CISD (captura viva mais nova do mapa) e de quando tocou alvo / DOL
         if reg is not None and t >= reg_desde:
             for m in MAPAS:
-              # Registra TODA captura com CISD, não só a principal da
-              # exibição: venda confirmada após compra stopada (sem DOL)
-              # não pode sumir do Balanço por regra de exibição.
-              for pr in _candidatos(maps[m]):
-                  e = estado(maps[m], pr)
-                  if e is None:
-                      continue
-                  d, c2t, c1t, ct, st, i_c2, entrada, stop, dol = e
-                  # uma linha por captura (mapa, lado, vela C2); se o C2 fez nova extremidade, vale o CISD novo
-                  k = (m, d, c2t)
-                  r = reg.get(k)
-                  if r is None or r["cisd"] != ct:
-                      r = reg[k] = {"mapa": m, "dir": d, "c2": c2t, "c1": c1t, "cisd": ct, "alvo": None, "dol": None,
-                                    "fechada": False, "entrada": entrada, "stop": stop, "dol_nivel": dol}
-                  r["entrada"], r["stop"], r["dol_nivel"] = entrada, stop, dol
-                  if i_c2 > 0:
-                      r["fechada"] = True  # C2 fechou e a captura continuou valendo
-                  r["ultima"] = t
-                  if st >= 3 and r["alvo"] is None:
-                      r["alvo"] = t
-                  if st >= 4 and r["dol"] is None:
-                      r["dol"] = t
+                e = estado(maps[m])
+                if e is None:
+                    continue
+                d, c2t, c1t, ct, st, i_c2, entrada, stop, dol = e
+                # uma linha por captura (mapa, lado, vela C2); se o C2 fez nova extremidade, vale o CISD novo
+                k = (m, d, c2t)
+                r = reg.get(k)
+                if r is None or r["cisd"] != ct:
+                    r = reg[k] = {"mapa": m, "dir": d, "c2": c2t, "c1": c1t, "cisd": ct, "alvo": None, "dol": None,
+                                  "fechada": False, "entrada": entrada, "stop": stop, "dol_nivel": dol}
+                r["entrada"], r["stop"], r["dol_nivel"] = entrada, stop, dol
+                if i_c2 > 0:
+                    r["fechada"] = True  # C2 fechou e a captura continuou valendo
+                r["ultima"] = t
+                if st >= 3 and r["alvo"] is None:
+                    r["alvo"] = t
+                if st >= 4 and r["dol"] is None:
+                    r["dol"] = t
     return maps
 
 
@@ -289,12 +285,11 @@ def _principal(a: list[Cdl]) -> tuple[int, int] | None:
     return pi, pd_
 
 
-def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H, pr=None) -> dict:
+def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H) -> dict:
     n = len(a)
     if n < 2 or a[1].part:
         return {"cod": 9}
-    if pr is None:
-        pr = _principal(a)
+    pr = _principal(a)
     if pr is None:
         return {"cod": 0}
     ix, direcao = pr
@@ -335,7 +330,8 @@ def arred(v, casas=4):
     if isinstance(v, (bool, np.bool_)):
         return bool(v)
     if isinstance(v, (float, np.floating)):
-        return round(float(v), casas)
+        f = float(v)
+        return round(f, casas) if np.isfinite(f) else None
     return v
 
 
@@ -457,14 +453,14 @@ def main(offline: bool = False):
         hoje_pregao = dia_pregao(pd.Timestamp(agora))
         bal = B.montar(registros, series_principais, saida["gerado"], hoje_pregao)
         saida["balanco"] = bal
-        json.dump(bal, open(os.path.join(RAIZ, "docs", "balanco.json"), "w", encoding="utf-8"),
+        dump_seguro(bal, os.path.join(RAIZ, "docs", "balanco.json"),
                   ensure_ascii=False, separators=(",", ":"))
         print(f"balanco: {len(bal['entradas'])} entradas desde {bal['desde']}")
     except Exception as e:  # noqa: BLE001
         print("balanco falhou:", e)
         if balanco_anterior:
             saida["balanco"] = balanco_anterior
-    json.dump(saida, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    dump_seguro(saida, SAIDA, ensure_ascii=False, separators=(",", ":"))
     print(f"crt_monitor: {len(saida['ativos'])} ativos, {len(novos_ev)} eventos novos")
 
     if novos_ev and not offline:

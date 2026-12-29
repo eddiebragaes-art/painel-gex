@@ -18,6 +18,7 @@ import yfinance as yf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import motor as M  # noqa: E402
+from json_seguro import dump_seguro  # noqa: E402
 import narrativa as N  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -250,9 +251,9 @@ def main():
                            f"{ok_txt}\nAlvo (C1): {lado['alvo']}\n<i>Só leitura das regras do método. Não é recomendação. Dados com atraso.</i>")
                     if telegram(msg) or not os.environ.get("TELEGRAM_TOKEN"):
                         enviados.append(chave)
-    json.dump(gh, open(GEXH, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    json.dump(enviados[-300:], open(ENVIADOS, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-    json.dump(saida, open(SAIDA, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
+    dump_seguro(gh, GEXH, ensure_ascii=False, indent=1)
+    dump_seguro(enviados[-300:], ENVIADOS, ensure_ascii=False, indent=0)
+    dump_seguro(saida, SAIDA, ensure_ascii=False, indent=1, default=str)
     for at in saida["ativos"]:
         if "erro" in at:
             print(at["cod"], at["erro"]); continue

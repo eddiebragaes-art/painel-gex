@@ -27,6 +27,9 @@ import os
 import sys
 from datetime import datetime, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from json_seguro import dump_seguro  # noqa: E402
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(RAIZ, "docs")
 SAIDA = os.path.join(DOCS, "historico_resultados.json")
@@ -122,7 +125,7 @@ def main():
     }
     os.makedirs(DOCS, exist_ok=True)
     with open(SAIDA, "w", encoding="utf-8") as f:
-        json.dump(saida, f, ensure_ascii=False, separators=(",", ":"))
+        dump_seguro(saida, f, ensure_ascii=False, separators=(",", ":"))
     print(f"historico: {len(entradas)} entradas "
           f"({saida['desde']} → {saida['ate']}), "
           f"{novas} novas, {atualizadas} atualizadas")

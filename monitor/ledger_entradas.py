@@ -44,6 +44,9 @@ import sys
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from json_seguro import dump_seguro  # noqa: E402
+
 MODOS = ("media", "r2", "r3", "dol")
 OFICIAL = "r2"                     # régua oficial de medição (1:2 fixo)
 NY = ZoneInfo("America/New_York")
@@ -555,9 +558,9 @@ def main(argv=None) -> int:
         "entradas": ledger,
     }
     with open(os.path.join(docs, "historico_resultados.json"), "w", encoding="utf-8") as f:
-        json.dump(historico, f, ensure_ascii=False, separators=(",", ":"))
+        dump_seguro(historico, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(docs, "balanco.json"), "w", encoding="utf-8") as f:
-        json.dump(novo_balanco, f, ensure_ascii=False, separators=(",", ":"))
+        dump_seguro(novo_balanco, f, ensure_ascii=False, separators=(",", ":"))
 
     crt_path = os.path.join(docs, "crt_monitor.json")
     if os.path.exists(crt_path):
@@ -565,7 +568,7 @@ def main(argv=None) -> int:
             crt = json.load(f)
         crt["balanco"] = novo_balanco
         with open(crt_path, "w", encoding="utf-8") as f:
-            json.dump(crt, f, ensure_ascii=False, separators=(",", ":"))
+            dump_seguro(crt, f, ensure_ascii=False, separators=(",", ":"))
 
     print(f"ledger: {len(ledger)} entradas guardadas, "
           f"{novo_balanco['ledger']['invalidadas']} invalidadas, "
