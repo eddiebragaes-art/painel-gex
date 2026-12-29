@@ -7,6 +7,7 @@ Env opcional: R2_BUCKET (padrão painel-dados), DOCS_DIR (padrão docs)
 Uso: python tools/upload_r2.py [arquivo.json ...]   (sem args: todos docs/*.json)
 """
 import glob
+import json
 import os
 import sys
 
@@ -37,15 +38,24 @@ def main() -> int:
         region_name="auto",
         config=Config(retries={"max_attempts": 3}),
     )
-    enviados = 0
+    # Valida TODOS antes de subir qualquer um: JSON inválido (NaN/Infinity
+    # do Python não é JSON para o navegador) nunca substitui o dado bom no R2.
+    validos = []
     for caminho in alvos:
         nome = os.path.basename(caminho)
         if nome not in PERMITIDOS or not os.path.exists(caminho):
             print("ignorado:", caminho)
             continue
+        with open(caminho, encoding="utf-8") as f:
+            json.load(f, parse_constant=lambda c: (_ for _ in ()).throw(
+                ValueError(f"{nome}: constante inválida {c}")))
+        validos.append(caminho)
+    enviados = 0
+    for caminho in validos:
+        nome = os.path.basename(caminho)
         s3.upload_file(caminho, bucket, nome,
                        ExtraArgs={"ContentType": "application/json",
-                                  "CacheControl": "private, max-age=60"})
+                                  "CacheControl": "private, no-store"})
         print("subiu:", nome)
         enviados += 1
     print(f"{enviados} arquivo(s) no bucket {bucket}")
