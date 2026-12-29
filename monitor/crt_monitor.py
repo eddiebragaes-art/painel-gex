@@ -289,7 +289,7 @@ def _principal(a: list[Cdl]) -> tuple[int, int] | None:
     return pi, pd_
 
 
-def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H) -> dict:
+def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H, pr=None) -> dict:
     n = len(a)
     if n < 2 or a[1].part:
         return {"cod": 9}
