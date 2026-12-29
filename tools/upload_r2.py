@@ -20,6 +20,7 @@ import json
 import math
 import os
 import sys
+from datetime import datetime, timezone
 
 
 PERMITIDOS = {
@@ -28,6 +29,14 @@ PERMITIDOS = {
     "niveis_dia.json", "history.json", "validacao_zonas.json", "historico_resultados.json",
 }
 CONSTANTES = {"NaN": float("nan"), "Infinity": float("inf"), "-Infinity": float("-inf")}
+# Formato mínimo que a tela exige por arquivo (mesma régua do auth-gate):
+# subir objeto sem isso derruba a Visão/Resultados mesmo com HTTP 200.
+FORMATO = {"checklist.json": "ativos", "crt_monitor.json": "ativos",
+           "balanco.json": "entradas", "historico_resultados.json": "entradas"}
+# Upload genérico (sem args, ex. publicar.yml) varre docs/*.json do
+# checkout: checklist commitado velho NÃO pode sobrescrever o fresco
+# que o robô acabou de subir. Explícito do robô não passa por aqui.
+FRESCOR_MAX_MIN = 30
 # Listas vivas publicadas pelo workflow do journal (issues). O repo guarda
 # só o seed ([]); o conteúdo real mora no R2. Seed nunca sobrescreve.
 LISTAS_SEED = {"analises.json", "journal.json"}
@@ -43,10 +52,45 @@ def sanitizar(obj):
     return obj
 
 
-def corpo_seguro(caminho):
+def validar_formato(nome, dados):
+    """Levanta ValueError se o payload não serve para a tela.
+    Arquivo truncado/vazio já falha no json.load; aqui cai o JSON
+    válido mas sem os campos (ex.: {} ou lista no lugar do objeto)."""
+    campo = FORMATO.get(nome)
+    if campo:
+        if not isinstance(dados, dict) or not isinstance(dados.get(campo), list):
+            raise ValueError(f"{nome}: formato invalido, esperava objeto com '{campo}' lista")
+    elif nome in LISTAS_SEED and not isinstance(dados, list):
+        raise ValueError(f"{nome}: formato invalido, esperava lista")
+
+
+def _idade_min(dados):
+    gerado = dados.get("gerado") if isinstance(dados, dict) else None
+    if not gerado:
+        return None
+    try:
+        t = datetime.fromisoformat(str(gerado).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - t).total_seconds() / 60
+
+
+def corpo_seguro(caminho, exigir_fresco=False):
+    nome = os.path.basename(caminho)
     with open(caminho, encoding="utf-8-sig") as f:
-        dados = json.load(f, parse_constant=lambda c: CONSTANTES[c])
-    texto = json.dumps(sanitizar(dados), ensure_ascii=False,
+        bruto = f.read()
+    if not bruto.strip():
+        raise ValueError(f"{nome}: arquivo vazio, nao sobe por cima do bom")
+    dados = json.loads(bruto, parse_constant=lambda c: CONSTANTES[c])
+    dados = sanitizar(dados)
+    validar_formato(nome, dados)
+    if exigir_fresco and nome in FORMATO:
+        idade = _idade_min(dados)
+        if idade is None or idade > FRESCOR_MAX_MIN:
+            raise ValueError(f"{nome}: velho ({idade} min), upload generico nao sobrescreve o fresco")
+    texto = json.dumps(dados, ensure_ascii=False,
                        separators=(",", ":"), allow_nan=False)
     # prova final no padrão do navegador
     json.loads(texto, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
@@ -74,7 +118,7 @@ def _codigo_erro(e):
                (resp.get("ResponseMetadata") or {}).get("HTTPStatusCode") or "")
 
 
-def enviar(s3, bucket, caminho, seed=False):
+def enviar(s3, bucket, caminho, seed=False, exigir_fresco=False):
     """Retorna 'subiu', 'ja_existe' ou 'ignorado'. Levanta em falha real."""
     nome = os.path.basename(caminho)
     if nome not in PERMITIDOS:
@@ -109,7 +153,14 @@ def enviar(s3, bucket, caminho, seed=False):
     if not os.path.exists(caminho):
         print("ignorado:", caminho)
         return "ignorado"
-    s3.put_object(Bucket=bucket, Key=nome, Body=corpo_seguro(caminho),
+    try:
+        corpo = corpo_seguro(caminho, exigir_fresco=exigir_fresco)
+    except ValueError as e:
+        if exigir_fresco and "velho" in str(e):
+            print("ignorado (velho, generico nao sobrescreve):", nome)
+            return "ignorado"
+        raise  # inválido/truncado/formato: falha visível, R2 bom fica
+    s3.put_object(Bucket=bucket, Key=nome, Body=corpo,
                   ContentType="application/json",
                   CacheControl="private, no-store")
     print("subiu:", nome)
@@ -150,7 +201,8 @@ def main() -> int:
         # genérico ou --seed-list nunca apaga a lista viva.
         seed = seed_todos or (not explicitos and nome in LISTAS_SEED)
         try:
-            resultado = enviar(s3, bucket, caminho, seed=seed)
+            resultado = enviar(s3, bucket, caminho, seed=seed,
+                               exigir_fresco=not explicitos)
         except Exception as e:  # noqa: BLE001 - um arquivo não trava os outros
             falhas += 1
             print(f"FALHOU {nome}: {type(e).__name__}: {e}", file=sys.stderr)
