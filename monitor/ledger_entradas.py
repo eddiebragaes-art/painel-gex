@@ -633,18 +633,17 @@ def main(argv=None) -> int:
         "oficial": OFICIAL,
         "entradas": ledger,
     }
-    with open(os.path.join(docs, "historico_resultados.json"), "w", encoding="utf-8") as f:
-        dump_seguro(historico, f, ensure_ascii=False, separators=(",", ":"))
-    with open(os.path.join(docs, "balanco.json"), "w", encoding="utf-8") as f:
-        dump_seguro(novo_balanco, f, ensure_ascii=False, separators=(",", ":"))
+    dump_seguro(historico, os.path.join(docs, "historico_resultados.json"),
+                ensure_ascii=False, separators=(",", ":"))
+    dump_seguro(novo_balanco, os.path.join(docs, "balanco.json"),
+                ensure_ascii=False, separators=(",", ":"))
 
     crt_path = os.path.join(docs, "crt_monitor.json")
     if os.path.exists(crt_path):
         with open(crt_path, encoding="utf-8") as f:
             crt = json.load(f)
         crt["balanco"] = novo_balanco
-        with open(crt_path, "w", encoding="utf-8") as f:
-            dump_seguro(crt, f, ensure_ascii=False, separators=(",", ":"))
+        dump_seguro(crt, crt_path, ensure_ascii=False, separators=(",", ":"))
 
     print(f"ledger: {len(ledger)} entradas guardadas, "
           f"{novo_balanco['ledger']['invalidadas']} invalidadas, "

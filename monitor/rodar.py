@@ -253,7 +253,14 @@ def main():
                         enviados.append(chave)
     dump_seguro(gh, GEXH, ensure_ascii=False, indent=1)
     dump_seguro(enviados[-300:], ENVIADOS, ensure_ascii=False, indent=0)
-    dump_seguro(saida, SAIDA, ensure_ascii=False, indent=1, default=str)
+    if not isinstance(saida.get("ativos"), list) or not saida["ativos"]:
+        raise SystemExit("checklist sem ativos: nao grava nem sobe")
+    dump_seguro(saida, SAIDA, ensure_ascii=False, indent=1)
+    with open(SAIDA, encoding="utf-8") as f:  # prova estilo navegador
+        conferido = json.load(f, parse_constant=lambda c: (_ for _ in ()).throw(
+            ValueError(f"checklist invalido: {c}")))
+    if not isinstance(conferido.get("ativos"), list) or not conferido.get("gerado"):
+        raise SystemExit("checklist gravado sem ativos/gerado: nao sobe")
     for at in saida["ativos"]:
         if "erro" in at:
             print(at["cod"], at["erro"]); continue

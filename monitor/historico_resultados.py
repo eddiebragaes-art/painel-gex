@@ -124,8 +124,7 @@ def main():
         "entradas": entradas,
     }
     os.makedirs(DOCS, exist_ok=True)
-    with open(SAIDA, "w", encoding="utf-8") as f:
-        dump_seguro(saida, f, ensure_ascii=False, separators=(",", ":"))
+    dump_seguro(saida, SAIDA, ensure_ascii=False, separators=(",", ":"))
     print(f"historico: {len(entradas)} entradas "
           f"({saida['desde']} → {saida['ate']}), "
           f"{novas} novas, {atualizadas} atualizadas")
