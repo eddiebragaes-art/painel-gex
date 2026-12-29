@@ -52,8 +52,16 @@ jobs:
               git commit -q -m "Robô 5 min $(date -u +'%Y-%m-%d %H:%M') UTC"
               for i in 1 2 3; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
             fi
-            # espera até a próxima marca de 5 minutos (+40 s para o Yahoo fechar a vela)
-            AGORA=$(date +%s); PROX=$(( (AGORA/300 + 1)*300 + 40 ))
+            # Killzones NY (Londres 02-05, NY 06-11, Ásia 18-20): ciclo a cada 1 min.
+            # Fora delas: marca de 5 min. +40 s para o Yahoo fechar a vela.
+            # Ledger é permanente/idempotente: rodar mais vezes não duplica entrada.
+            HNY=$(TZ=America/New_York date +%H); HNY=$((10#$HNY))
+            AGORA=$(date +%s)
+            if { [ $HNY -ge 2 ] && [ $HNY -lt 5 ]; } || { [ $HNY -ge 6 ] && [ $HNY -lt 11 ]; } || { [ $HNY -ge 18 ] && [ $HNY -lt 20 ]; }; then
+              PROX=$(( (AGORA/60 + 1)*60 + 40 ))
+            else
+              PROX=$(( (AGORA/300 + 1)*300 + 40 ))
+            fi
             sleep $(( PROX - AGORA ))
           done
       - name: Religar o robô
