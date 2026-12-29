@@ -43,8 +43,10 @@ jobs:
           FIM=$((SECONDS + 345*60))
           while [ $SECONDS -lt $FIM ]; do
             git pull -q --rebase origin "${GITHUB_REF_NAME}" || { git rebase --abort 2>/dev/null; git reset -q --hard "origin/${GITHUB_REF_NAME}"; }
-            python monitor/rodar.py || echo "checklist falhou"
-            python monitor/crt_monitor.py && python monitor/ledger_entradas.py --docs docs && python tools/upload_r2.py docs/checklist.json docs/crt_monitor.json docs/balanco.json docs/historico_resultados.json || echo "ciclo CRT/ledger/upload falhou - nada publicado neste ciclo"
+            if python monitor/rodar.py; then python tools/upload_r2.py docs/checklist.json || echo "upload checklist falhou"; else echo "checklist falhou - checklist velho NAO sobe"; fi
+            python monitor/crt_monitor.py || echo "crt monitor falhou"
+            python monitor/historico_resultados.py || echo "historico resultados falhou"
+            python tools/upload_r2.py docs/crt_monitor.json docs/balanco.json docs/historico_resultados.json || echo "upload R2 falhou"
             rm -f docs/historico_resultados.json
           git checkout -- docs/*.json 2>/dev/null || true
             git add monitor/enviados.json monitor/gex_hist.json monitor/dados 2>/dev/null || true
@@ -52,16 +54,8 @@ jobs:
               git commit -q -m "Robô 5 min $(date -u +'%Y-%m-%d %H:%M') UTC"
               for i in 1 2 3; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
             fi
-            # Killzones NY (Londres 02-05, NY 06-11, Ásia 18-20): ciclo a cada 1 min.
-            # Fora delas: marca de 5 min. +40 s para o Yahoo fechar a vela.
-            # Ledger é permanente/idempotente: rodar mais vezes não duplica entrada.
-            HNY=$(TZ=America/New_York date +%H); HNY=$((10#$HNY))
-            AGORA=$(date +%s)
-            if { [ $HNY -ge 2 ] && [ $HNY -lt 5 ]; } || { [ $HNY -ge 6 ] && [ $HNY -lt 11 ]; } || { [ $HNY -ge 18 ] && [ $HNY -lt 20 ]; }; then
-              PROX=$(( (AGORA/60 + 1)*60 + 40 ))
-            else
-              PROX=$(( (AGORA/300 + 1)*300 + 40 ))
-            fi
+            # espera até a próxima marca de 5 minutos (+40 s para o Yahoo fechar a vela)
+            AGORA=$(date +%s); PROX=$(( (AGORA/300 + 1)*300 + 40 ))
             sleep $(( PROX - AGORA ))
           done
       - name: Religar o robô
