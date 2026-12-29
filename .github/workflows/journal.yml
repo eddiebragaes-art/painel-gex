@@ -28,7 +28,16 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: python tools/upload_r2.py docs/journal.json docs/analises.json
+          TITULO: ${{ github.event.issue.title }}
+        run: |
+          # Só a lista gerada por esta issue sobrescreve; a outra é seed
+          # condicional, senão o [] do repo apagava a lista viva no R2.
+          case "$TITULO" in
+            "[Operação]"*) python tools/upload_r2.py docs/journal.json
+                           python tools/upload_r2.py --seed-list docs/analises.json ;;
+            "[Análise]"*)  python tools/upload_r2.py docs/analises.json
+                           python tools/upload_r2.py --seed-list docs/journal.json ;;
+          esac
       - name: Responder e fechar
         if: github.event.action == 'opened' || github.event.action == 'reopened'
         env:

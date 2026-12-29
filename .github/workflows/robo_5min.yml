@@ -43,6 +43,7 @@ jobs:
           FIM=$((SECONDS + 345*60))
           while [ $SECONDS -lt $FIM ]; do
             git pull -q --rebase origin "${GITHUB_REF_NAME}" || { git rebase --abort 2>/dev/null; git reset -q --hard "origin/${GITHUB_REF_NAME}"; }
+            python tools/upload_r2.py --seed-list docs/analises.json docs/journal.json || echo "seed analises/journal falhou"
             if python monitor/rodar.py; then python tools/upload_r2.py docs/checklist.json || echo "upload checklist falhou"; else echo "checklist falhou - checklist velho NAO sobe"; fi
             python monitor/crt_monitor.py || echo "crt monitor falhou"
             python monitor/historico_resultados.py || echo "historico resultados falhou"

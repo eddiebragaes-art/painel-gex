@@ -31,21 +31,25 @@ jobs:
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
       - name: CRT Monitor (ativo × timeframe)
         run: python monitor/crt_monitor.py
+        continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
-      - name: Ledger de entradas (nunca apaga entrada exibida)
+      - name: Histórico de resultados (acumula no cofre)
+        continue-on-error: true
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: python monitor/ledger_entradas.py --docs docs
+        run: python monitor/historico_resultados.py
       - name: Subir dados privados (R2)
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: python tools/upload_r2.py docs/checklist.json docs/crt_monitor.json docs/balanco.json docs/historico_resultados.json
+        run: |
+          python tools/upload_r2.py --seed-list docs/analises.json docs/journal.json || echo "seed analises/journal falhou"
+          python tools/upload_r2.py docs/checklist.json docs/crt_monitor.json docs/balanco.json docs/historico_resultados.json
       - name: Salvar checklist
         run: |
           git config user.name "painel-gex-bot"
