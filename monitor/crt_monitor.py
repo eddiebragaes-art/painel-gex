@@ -142,7 +142,7 @@ def chaves(idx: pd.DatetimeIndex, ciclo_h: int = CICLO_H) -> dict[str, np.ndarra
     }
 
 
-def estado(a: list[Cdl]):
+def estado(a: list[Cdl], pr=None):
     """Versão leve do ler_mapa para o registro: (dir, C2.ot, C1.ot, ct, estágio) ou None.
     Usa a mesma captura principal da exibição (_principal): assim o placar
     continua contando a captura com CISD (alvo/DOL dela) mesmo quando a vela
@@ -150,7 +150,8 @@ def estado(a: list[Cdl]):
     n = len(a)
     if n < 2 or a[1].part:
         return None
-    pr = _principal(a)
+    if pr is None:
+        pr = _principal(a)
     if pr is None:
         return None
     i, d = pr
@@ -204,24 +205,28 @@ def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: di
         # registro de cada CISD (captura viva mais nova do mapa) e de quando tocou alvo / DOL
         if reg is not None and t >= reg_desde:
             for m in MAPAS:
-                e = estado(maps[m])
-                if e is None:
-                    continue
-                d, c2t, c1t, ct, st, i_c2, entrada, stop, dol = e
-                # uma linha por captura (mapa, lado, vela C2); se o C2 fez nova extremidade, vale o CISD novo
-                k = (m, d, c2t)
-                r = reg.get(k)
-                if r is None or r["cisd"] != ct:
-                    r = reg[k] = {"mapa": m, "dir": d, "c2": c2t, "c1": c1t, "cisd": ct, "alvo": None, "dol": None,
-                                  "fechada": False, "entrada": entrada, "stop": stop, "dol_nivel": dol}
-                r["entrada"], r["stop"], r["dol_nivel"] = entrada, stop, dol
-                if i_c2 > 0:
-                    r["fechada"] = True  # C2 fechou e a captura continuou valendo
-                r["ultima"] = t
-                if st >= 3 and r["alvo"] is None:
-                    r["alvo"] = t
-                if st >= 4 and r["dol"] is None:
-                    r["dol"] = t
+              # Registra TODA captura com CISD, não só a principal da
+              # exibição: venda confirmada após compra stopada (sem DOL)
+              # não pode sumir do Balanço por regra de exibição.
+              for pr in _candidatos(maps[m]):
+                  e = estado(maps[m], pr)
+                  if e is None:
+                      continue
+                  d, c2t, c1t, ct, st, i_c2, entrada, stop, dol = e
+                  # uma linha por captura (mapa, lado, vela C2); se o C2 fez nova extremidade, vale o CISD novo
+                  k = (m, d, c2t)
+                  r = reg.get(k)
+                  if r is None or r["cisd"] != ct:
+                      r = reg[k] = {"mapa": m, "dir": d, "c2": c2t, "c1": c1t, "cisd": ct, "alvo": None, "dol": None,
+                                    "fechada": False, "entrada": entrada, "stop": stop, "dol_nivel": dol}
+                  r["entrada"], r["stop"], r["dol_nivel"] = entrada, stop, dol
+                  if i_c2 > 0:
+                      r["fechada"] = True  # C2 fechou e a captura continuou valendo
+                  r["ultima"] = t
+                  if st >= 3 and r["alvo"] is None:
+                      r["alvo"] = t
+                  if st >= 4 and r["dol"] is None:
+                      r["dol"] = t
     return maps
 
 
@@ -288,7 +293,8 @@ def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H) -> dict
     n = len(a)
     if n < 2 or a[1].part:
         return {"cod": 9}
-    pr = _principal(a)
+    if pr is None:
+        pr = _principal(a)
     if pr is None:
         return {"cod": 0}
     ix, direcao = pr

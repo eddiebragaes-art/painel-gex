@@ -387,14 +387,30 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
             res_prev = (prev.get("resultados") or {}).get(modo)
             res_atual = resultados.get(modo)
             if _fechado(res_prev):
-                if res_atual != res_prev:
+                # Saída recomputada ANTERIOR à congelada (ex.: stop tocado
+                # antes do take exibido, revelado por vela revisada/atraso):
+                # a primeira saída real manda. Corrige com revisão e selo,
+                # sem apagar o resultado original do histórico de auditoria.
+                t_prev = _parse_iso(res_prev.get("saida_iso"))
+                t_atual = _parse_iso((res_atual or {}).get("saida_iso"))
+                if (_fechado(res_atual) and t_prev and t_atual and t_atual < t_prev
+                        and res_atual.get("status") != res_prev.get("status")):
                     revisoes_novas.append({
-                        "tipo": "resultado_corrigido", "modo": modo,
+                        "tipo": "resultado_corrigido_saida_anterior", "modo": modo,
                         "detectado_em": gerado,
-                        "resultado_mantido": copy.deepcopy(res_prev),
-                        "resultado_recomputado": copy.deepcopy(res_atual),
+                        "resultado_original": copy.deepcopy(res_prev),
+                        "resultado_corrigido": copy.deepcopy(res_atual),
                     })
-                resultados[modo] = copy.deepcopy(res_prev)
+                    resultados[modo] = copy.deepcopy(res_atual)
+                else:
+                    if res_atual != res_prev:
+                        revisoes_novas.append({
+                            "tipo": "resultado_corrigido", "modo": modo,
+                            "detectado_em": gerado,
+                            "resultado_mantido": copy.deepcopy(res_prev),
+                            "resultado_recomputado": copy.deepcopy(res_atual),
+                        })
+                    resultados[modo] = copy.deepcopy(res_prev)
 
         merged = copy.deepcopy(atual)
         merged["resultados"] = resultados
@@ -424,7 +440,9 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
     for i, atual in enumerate(atuais):
         if i not in usados:
             nova = _nova_entrada(atual, gerado)
-            nova["origem"] = "vista_ao_vivo"
+            # origem decidida em _enriquecer pela primeira_vez_visto:
+            # captura antiga revelada por correção de registro = restaurada
+            # (fora do oficial), não backfill disfarçado de vista ao vivo.
             _corrigir_dia_pregao(nova, gerado)
             _enriquecer(nova, gerado)
             saida.append(nova)
