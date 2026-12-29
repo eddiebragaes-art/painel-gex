@@ -99,9 +99,15 @@ def simular(df: pd.DataFrame, dir_: int, cisd_t: pd.Timestamp, entrada: float,
 def _mesma_perna(a: dict, b: dict) -> bool:
     if a["ativo"] != b["ativo"] or a["dir"] != b["dir"]:
         return False
-    return (a["cisd_iso"] == b["cisd_iso"]
-            or abs(a["entrada"] - b["entrada"]) <= 0.01
-            or abs(a["stop"] - b["stop"]) <= 0.01)
+    if a["cisd_iso"] == b["cisd_iso"]:
+        return True
+    # Nível/stop coincidentes só fundem dentro de 2h (mesma perna 7H+4H,
+    # mesma janela do ledger). Sem janela, uma entrada nova com stop igual
+    # ao de outra antiga era engolida pelo dedupe e sumia (YM 29/12 04:20 NY,
+    # stop 50.705 igual ao de 28/12) — auditoria Sidney 29/12/2026.
+    dt = abs((pd.Timestamp(a["cisd_iso"]) - pd.Timestamp(b["cisd_iso"])).total_seconds())
+    return dt <= 2 * 3600 and (abs(a["entrada"] - b["entrada"]) <= 0.01
+                               or abs(a["stop"] - b["stop"]) <= 0.01)
 
 
 def dedupe(entradas: list[dict]) -> list[dict]:
@@ -114,6 +120,8 @@ def dedupe(entradas: list[dict]) -> list[dict]:
         if dup is not None:
             if e["mapa"] not in dup["mapas"]:
                 dup["mapas"].append(e["mapa"])
+            for flag in ("captura_morta_antes_c2", "readotada_auditoria"):
+                dup[flag] = bool(dup.get(flag) or e.get(flag))
             continue
         e = dict(e)
         e["mapas"] = [e["mapa"]]
@@ -136,6 +144,8 @@ def montar(registros: list[dict], series: dict[str, pd.DataFrame], gerado_iso: s
             "cisd_ny": pd.Timestamp(r["cisd_iso"]).tz_convert(NY).strftime("%H:%M"),
             "entrada": round(float(r["entrada"]), 4), "stop": round(float(r["stop"]), 4),
             "dol": round(float(r["dol"]), 4), "smt": r.get("smt"),
+            "captura_morta_antes_c2": bool(r.get("captura_morta_antes_c2")),
+            "readotada_auditoria": bool(r.get("readotada_auditoria")),
         })
     entradas = []
     for e in dedupe(brutas):

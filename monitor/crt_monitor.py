@@ -40,6 +40,22 @@ HIST_DIAS = 200    # histórico usado para montar as velas
 CICLO_H = 18       # ciclo padrão NY (futuros); Forex/DXY usam 17 no config
 EVENTOS_MAX = 80
 REG_DIAS = 12     # dias de CISD registrados para o placar
+# Registro no nascimento (auditoria Sidney 29/12/2026): captura que morre
+# antes do C2 fechar NÃO pode sumir do registro. A fonte emite essas
+# entradas enquanto o CISD está no pregão atual (+ margem de 2h, que cobre
+# atraso do Yahoo + ciclo do robô + queda curta); uma vez adotada pelo
+# ledger, a entrada nunca some (selo corrigida/invalidada). Fora da janela
+# a fonte não reemite mortas antigas: nada de backfill disfarçado do
+# histórico — readotação antiga só pela lista auditada abaixo.
+MARGEM_REGISTRO_H = 2
+# Readotação auditada (relatório do Sidney, pregão 29/12/2026): as duas
+# entradas foram vistas ao vivo pela equipe (11 operações) e sumiram pelo
+# filtro antigo. Chave: (ativo, dir, cisd_iso UTC). O ledger carimba selo
+# de correção e origem vista_ao_vivo; primeira_vez_visto é a readotação.
+READOTADAS_AUDITORIA = {
+    ("GC", -1, "2026-12-29T01:45:00+00:00"),  # venda 28/12 20:45 NY, take
+    ("GC", 1, "2026-12-29T13:10:00+00:00"),   # compra 29/12 08:10 NY, loss
+}
 
 
 # ─────────────────────────── Dados ───────────────────────────
@@ -143,7 +159,7 @@ def chaves(idx: pd.DatetimeIndex, ciclo_h: int = CICLO_H) -> dict[str, np.ndarra
     }
 
 
-def estado(a: list[Cdl]):
+def estado(a: list[Cdl], pr=None):
     """Versão leve do ler_mapa para o registro: (dir, C2.ot, C1.ot, ct, estágio) ou None.
     Usa a mesma captura principal da exibição (_principal): assim o placar
     continua contando a captura com CISD (alvo/DOL dela) mesmo quando a vela
@@ -151,7 +167,8 @@ def estado(a: list[Cdl]):
     n = len(a)
     if n < 2 or a[1].part:
         return None
-    pr = _principal(a)
+    if pr is None:
+        pr = _principal(a)
     if pr is None:
         return None
     i, d = pr
@@ -205,24 +222,28 @@ def rodar_motor(df: pd.DataFrame, reg_desde: pd.Timestamp | None = None, reg: di
         # registro de cada CISD (captura viva mais nova do mapa) e de quando tocou alvo / DOL
         if reg is not None and t >= reg_desde:
             for m in MAPAS:
-                e = estado(maps[m])
-                if e is None:
-                    continue
-                d, c2t, c1t, ct, st, i_c2, entrada, stop, dol = e
-                # uma linha por captura (mapa, lado, vela C2); se o C2 fez nova extremidade, vale o CISD novo
-                k = (m, d, c2t)
-                r = reg.get(k)
-                if r is None or r["cisd"] != ct:
-                    r = reg[k] = {"mapa": m, "dir": d, "c2": c2t, "c1": c1t, "cisd": ct, "alvo": None, "dol": None,
-                                  "fechada": False, "entrada": entrada, "stop": stop, "dol_nivel": dol}
-                r["entrada"], r["stop"], r["dol_nivel"] = entrada, stop, dol
-                if i_c2 > 0:
-                    r["fechada"] = True  # C2 fechou e a captura continuou valendo
-                r["ultima"] = t
-                if st >= 3 and r["alvo"] is None:
-                    r["alvo"] = t
-                if st >= 4 and r["dol"] is None:
-                    r["dol"] = t
+                # Registra TODA captura com CISD, não só a principal da
+                # exibição: venda confirmada após compra stopada (sem DOL)
+                # não pode sumir do Balanço por regra de exibição.
+                for pr in _candidatos(maps[m]):
+                  e = estado(maps[m], pr)
+                  if e is None:
+                      continue
+                  d, c2t, c1t, ct, st, i_c2, entrada, stop, dol = e
+                  # uma linha por captura (mapa, lado, vela C2); se o C2 fez nova extremidade, vale o CISD novo
+                  k = (m, d, c2t)
+                  r = reg.get(k)
+                  if r is None or r["cisd"] != ct:
+                      r = reg[k] = {"mapa": m, "dir": d, "c2": c2t, "c1": c1t, "cisd": ct, "alvo": None, "dol": None,
+                                    "fechada": False, "entrada": entrada, "stop": stop, "dol_nivel": dol}
+                  r["entrada"], r["stop"], r["dol_nivel"] = entrada, stop, dol
+                  if i_c2 > 0:
+                      r["fechada"] = True  # C2 fechou e a captura continuou valendo
+                  r["ultima"] = t
+                  if st >= 3 and r["alvo"] is None:
+                      r["alvo"] = t
+                  if st >= 4 and r["dol"] is None:
+                      r["dol"] = t
     return maps
 
 
@@ -285,11 +306,12 @@ def _principal(a: list[Cdl]) -> tuple[int, int] | None:
     return pi, pd_
 
 
-def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H) -> dict:
+def ler_mapa(a: list[Cdl], m: str, preco: float, ciclo_h: int = CICLO_H, pr=None) -> dict:
     n = len(a)
     if n < 2 or a[1].part:
         return {"cod": 9}
-    pr = _principal(a)
+    if pr is None:
+        pr = _principal(a)
     if pr is None:
         return {"cod": 0}
     ix, direcao = pr
@@ -337,6 +359,29 @@ def arred(v, casas=4):
 
 def dia_pregao(t: pd.Timestamp, ciclo_h: int = CICLO_H) -> str:
     return (t.tz_convert(NY) - pd.Timedelta(hours=ciclo_h) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def incluir_registro(ativo: str, r: dict, ultima_vela: pd.Timestamp,
+                     ciclo_h: int = CICLO_H) -> tuple[bool, bool, bool]:
+    """Decide se um registro do motor entra na fonte (placar/Balanço/ledger).
+
+    Retorna (incluir, captura_morta_antes_c2, readotada_auditoria).
+    - Captura com C2 fechada ou ainda viva na última vela: entra (regra antiga).
+    - Captura morta antes do C2 fechar: entra se o CISD nasceu no pregão
+      atual (+ margem), para o ledger adotar no nascimento mesmo com atraso
+      de dados/queda curta — nunca some depois de adotada.
+    - Readotada da lista auditada: entra sempre (dentro da janela REG_DIAS).
+    - Morta antiga fora da janela: não entra (sem backfill do histórico).
+    Não muda ordem captura→CISD, flip pós-stop nem regra de preenchimento.
+    """
+    morta = not r["fechada"] and r["ultima"] != ultima_vela
+    readotada = (ativo, r["dir"], r["cisd"].isoformat()) in READOTADAS_AUDITORIA
+    if not morta or readotada:
+        return True, morta, readotada
+    ny_ult = ultima_vela.tz_convert(NY)
+    ini_pregao = (ny_ult - pd.Timedelta(hours=ciclo_h)).normalize() + pd.Timedelta(hours=ciclo_h)
+    janela_desde = ini_pregao - pd.Timedelta(hours=MARGEM_REGISTRO_H)
+    return r["cisd"] >= janela_desde.tz_convert("UTC"), morta, readotada
 
 
 def placar(registros: list[dict], dias: int = 10) -> dict:
@@ -411,8 +456,11 @@ def main(offline: bool = False):
             series_principais[cod] = df
         maps = rodar_motor(df, df.index[-1] - pd.Timedelta(days=REG_DIAS), reg, ciclo)
         for r in reg.values():
-            # conta só captura com C2 fechada, ou a que ainda está viva agora (C2 em formação)
-            if not r["fechada"] and r["ultima"] != df.index[-1]:
+            # Registro no nascimento: captura morta antes do C2 fechar entra
+            # na janela do pregão atual (+ margem) e na lista auditada; o
+            # ledger adota e nunca apaga (selo corrigida). Ver incluir_registro.
+            incluir, morta, readotada = incluir_registro(cod, r, df.index[-1], ciclo)
+            if not incluir:
                 continue
             registros.append({"ativo": cod, "mapa": r["mapa"], "dir": r["dir"], "dia": dia_pregao(r["cisd"], ciclo),
                               "c2_lbl": rotulo(r["c2"], r["mapa"], ciclo), "c1_lbl": rotulo(r["c1"], r["mapa"], ciclo),
@@ -420,7 +468,9 @@ def main(offline: bool = False):
                               "alvo_t": ny(r["alvo"], "%d/%m %H:%M") if r["alvo"] is not None else None,
                               "dol_t": ny(r["dol"], "%d/%m %H:%M") if r["dol"] is not None else None,
                               "entrada": r.get("entrada"), "stop": r.get("stop"),
-                              "dol": r.get("dol_nivel"), "smt": None})
+                              "dol": r.get("dol_nivel"), "smt": None,
+                              "captura_morta_antes_c2": morta,
+                              "readotada_auditoria": readotada})
         preco = float(df["Close"].iloc[-1])
         linha = {"cod": cod, "nome": a["nome"], "preco": round(preco, int(a.get("decimais", 4))), "ciclo_ny": ciclo, "decimais": int(a.get("decimais", 2)), "ultima_vela": ny(df.index[-1], "%d/%m %H:%M"),
                  "cisd_1h_ate": None, "mapas": {}}

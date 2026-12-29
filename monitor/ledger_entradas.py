@@ -32,6 +32,11 @@ Fase A da proposta revisao-sidney/PROPOSTA.md (aprovada 2026-12-29):
 - Leitura de gestão com break-even (`gestao_be`), separada da medição.
 - Camada executável (`executavel`): regra escrita atual = CISD confirmado
   com fonte ativa e vista ao vivo; filtros finos são decisão do mentor.
+- Registro no nascimento (auditoria Sidney 29/12/2026): captura que morre
+  antes do C2 fechar é adotada com selo "corrigida" e revisão própria, e
+  sair da janela de emissão da fonte não a rebaixa nem apaga. As duas
+  entradas readotadas da auditoria (GC venda 28/12 20:45 NY e GC compra
+  29/12 08:10 NY) entram como vista_ao_vivo com selo de correção.
 """
 from __future__ import annotations
 
@@ -57,6 +62,25 @@ ORIGEM_TOLERANCIA_DIAS = 2
 CAMPOS_NUCLEO = ("ativo", "mapa", "mapas", "dir", "dia", "c2_lbl", "cisd_iso",
                  "cisd_ny", "entrada", "stop", "dol", "risco_pts", "smt")
 STATUS_ABERTOS = {"aberta", "aberta_parcial", None}
+# Registro no nascimento (auditoria Sidney 29/12/2026): captura que morre
+# antes do C2 fechar entra no ledger com selo de correção e nunca some.
+# Readotada da lista auditada foi vista ao vivo pela equipe: conta no
+# oficial como vista_ao_vivo, com primeira_vez_visto = momento da
+# readotação (sem backfill disfarçado).
+TIPOS_MORTA = ("captura_morreu_antes_c2_fechada", "readotada_correcao_registro")
+SELO_MORTA = ("corrigida — captura morreu antes do C2 fechar; entrada "
+              "registrada no nascimento do CISD e mantida no Balanço")
+SELO_READOTADA = ("corrigida — entrada readotada após auditoria: foi vista "
+                  "ao vivo e tinha sumido do registro; resultado mantido")
+
+
+def _tem_revisao(e: dict, tipos) -> bool:
+    return any(r.get("tipo") in tipos
+               for r in (e.get("auditoria") or {}).get("revisoes") or [])
+
+
+def _selo_morta(e: dict) -> str:
+    return SELO_READOTADA if e.get("readotada_auditoria") else SELO_MORTA
 
 
 def _snapshot(e: dict) -> dict:
@@ -220,7 +244,7 @@ def _enriquecer(e: dict, gerado: str) -> dict:
     pregao = dia_pregao(e.get("cisd_iso"))
     if pregao:
         e["pregao"] = pregao
-    e["origem"] = _origem(e, gerado)
+    e["origem"] = "vista_ao_vivo" if e.get("readotada_auditoria") else _origem(e, gerado)
     e["estado_vida"] = _estado_vida(e, gerado)
     e["gestao_be"] = _gestao_be(e)
     e["executavel"] = bool(e.get("estado_fonte") != "invalidada"
@@ -264,6 +288,18 @@ def _nova_entrada(atual: dict, gerado: str) -> dict:
         "snapshot_inicial": _snapshot(atual),
         "revisoes": [],
     }
+    if atual.get("captura_morta_antes_c2") or atual.get("readotada_auditoria"):
+        # Nasceu (ou foi readotada) já com a captura morta antes do C2
+        # fechar: adota com selo de correção e revisão, nunca em silêncio.
+        e["estado_fonte"] = "corrigida"
+        e["selo_auditoria"] = _selo_morta(atual)
+        e["auditoria"]["revisoes"].append({
+            "tipo": "readotada_correcao_registro" if atual.get("readotada_auditoria")
+                    else "captura_morreu_antes_c2_fechada",
+            "detectado_em": gerado,
+            "adotada_ja_morta": True,
+            "snapshot_atual": _snapshot(atual),
+        })
     return e
 
 
@@ -350,6 +386,22 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
                     if i not in usados and _mesma_entrada(prev, a)), None)
         aud = prev["auditoria"]
         if idx is None:
+            # Corrigida por captura morta/readotação: a fonte só emite na
+            # janela do pregão (+ lista auditada na janela de registro);
+            # sair da janela não rebaixa para invalidada nem apaga.
+            if prev.get("estado_fonte") == "corrigida" and _tem_revisao(prev, TIPOS_MORTA):
+                if not aud.get("ausente_desde"):
+                    aud["ausente_desde"] = gerado
+                    aud["revisoes"].append({
+                        "tipo": "fonte_fora_da_janela_registro_mantido",
+                        "detectado_em": gerado,
+                    })
+                antes = dict(prev)
+                _corrigir_dia_pregao(prev, gerado)
+                _enriquecer(prev, gerado)
+                transicao(antes, prev)
+                saida.append(prev)
+                continue
             # Sumiu da fonte: mantém tudo como estava, com selo.
             if prev.get("estado_fonte") != "invalidada":
                 prev["estado_fonte"] = "invalidada"
@@ -382,6 +434,18 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
                 "tipo": "nucleo_corrigido", "detectado_em": gerado,
                 "antes": {k: prev.get(k) for k in CAMPOS_NUCLEO},
                 "depois": {k: atual.get(k) for k in CAMPOS_NUCLEO},
+            })
+        if (atual.get("captura_morta_antes_c2") or atual.get("readotada_auditoria")) \
+                and not _tem_revisao(prev, TIPOS_MORTA):
+            # Estava ativa e a captura morreu antes do C2 fechar (ou é
+            # readotação que casou com registro existente): selo de
+            # correção uma vez, entrada mantida.
+            revisoes_novas.append({
+                "tipo": "readotada_correcao_registro" if atual.get("readotada_auditoria")
+                        else "captura_morreu_antes_c2_fechada",
+                "detectado_em": gerado,
+                "adotada_ja_morta": False,
+                "snapshot_atual": _snapshot(atual),
             })
 
         # Resultado fechado é congelado; divergência vira revisão, não total novo.
@@ -422,7 +486,9 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
         if revisoes_novas:
             aud["revisoes"].extend(revisoes_novas)
             merged["estado_fonte"] = "corrigida"
-            merged["selo_auditoria"] = "corrigida pela fonte — ver revisão; resultado fechado original mantido"
+            merged["selo_auditoria"] = _selo_morta(atual) \
+                if any(r["tipo"] in TIPOS_MORTA for r in revisoes_novas) \
+                else "corrigida pela fonte — ver revisão; resultado fechado original mantido"
             evento("corrigida", merged)
         else:
             # Sem mudança material: mantém o selo histórico (corrigida continua
@@ -448,6 +514,8 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
             # (fora do oficial), não backfill disfarçado de vista ao vivo.
             _corrigir_dia_pregao(nova, gerado)
             _enriquecer(nova, gerado)
+            if nova.get("estado_fonte") == "corrigida" and _tem_revisao(nova, TIPOS_MORTA):
+                evento("corrigida", nova)  # readotação/morte avisada, não silenciosa
             saida.append(nova)
 
     saida.sort(key=lambda e: (str(e.get("cisd_iso") or ""), str(e.get("ledger_id") or "")))
