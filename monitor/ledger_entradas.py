@@ -17,6 +17,21 @@ Regra do ledger: entrada vista uma vez NUNCA é apagada.
 
 Este módulo não altera a lógica CRT/CISD: ele só funde a saída atual do
 balanco.montar() com o ledger anterior (historico_resultados.json no R2).
+
+Fase A da proposta revisao-sidney/PROPOSTA.md (aprovada 2026-12-29):
+- Régua oficial de medição: saída 1:2 (`oficial: "r2"`); os outros modos
+  continuam calculados como leituras não oficiais.
+- Dia = pregão de futuros NY 18h→18h, recalculado do cisd_iso (entrada
+  23:25 NY conta no pregão seguinte; correção de dia fica registrada).
+- Ciclo de vida visível (`estado_vida`): aberta → r2_ok_objetivo_pendente
+  → alvo_completo, com saídas stop/expirada. Transição gera evento em
+  auditoria_eventos (um por transição) para o app avisar.
+- Origem: `vista_ao_vivo` conta no oficial; `restaurada` (voltou do
+  histórico sem ter sido exibida na época) fica fora do oficial até o
+  mentor aprovar — aparece na visão Auditoria/Todos os sinais.
+- Leitura de gestão com break-even (`gestao_be`), separada da medição.
+- Camada executável (`executavel`): regra escrita atual = CISD confirmado
+  com fonte ativa e vista ao vivo; filtros finos são decisão do mentor.
 """
 from __future__ import annotations
 
@@ -27,8 +42,15 @@ import json
 import os
 import sys
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 MODOS = ("media", "r2", "r3", "dol")
+OFICIAL = "r2"                     # régua oficial de medição (1:2 fixo)
+NY = ZoneInfo("America/New_York")
+# Entrada adotada do histórico pré-ledger vista até N dias depois do pregão
+# conta como vista_ao_vivo (ex.: loss 15:25 de 28/12 adotado em 29/12);
+# mais antiga que isso é restaurada (ex.: leva de 14–16/12).
+ORIGEM_TOLERANCIA_DIAS = 2
 CAMPOS_NUCLEO = ("ativo", "mapa", "mapas", "dir", "dia", "c2_lbl", "cisd_iso",
                  "cisd_ny", "entrada", "stop", "dol", "risco_pts", "smt")
 STATUS_ABERTOS = {"aberta", "aberta_parcial", None}
@@ -79,6 +101,104 @@ def _mesma_entrada(prev: dict, atual: dict) -> bool:
 
 def _fechado(res: dict | None) -> bool:
     return bool(res) and res.get("r") is not None and res.get("status") not in STATUS_ABERTOS
+
+
+def dia_pregao(cisd_iso) -> str | None:
+    """Pregão de futuros NY 18h→18h, rotulado pela data NY do fechamento:
+    15:25 NY de 28/12 → pregão 28/12; 23:25 NY de 28/12 → pregão 29/12."""
+    t = _parse_iso(cisd_iso)
+    if t is None:
+        return None
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return (t.astimezone(NY) - timedelta(hours=18) + timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def _fim_pregao(dia: str, dias_extra: int = 0) -> datetime | None:
+    """Fim do pregão `dia` (18h NY), opcionalmente + dias_extra pregões."""
+    try:
+        d = datetime.fromisoformat(str(dia)).date() + timedelta(days=dias_extra)
+    except (TypeError, ValueError):
+        return None
+    return datetime(d.year, d.month, d.day, 18, 0, tzinfo=NY)
+
+
+def _origem(e: dict, gerado: str) -> str:
+    """vista_ao_vivo conta no oficial; restaurada fica fora até aprovação."""
+    if e.get("origem") in ("vista_ao_vivo", "restaurada"):
+        return e["origem"]
+    aud = e.get("auditoria") or {}
+    visto = _parse_iso(aud.get("primeira_vez_visto")) or _parse_iso(gerado)
+    fim = _fim_pregao(e.get("dia") or "")
+    if visto is None or fim is None:
+        return "vista_ao_vivo"
+    if visto.tzinfo is None:
+        visto = visto.replace(tzinfo=timezone.utc)
+    return "vista_ao_vivo" if visto <= fim + timedelta(days=ORIGEM_TOLERANCIA_DIAS) else "restaurada"
+
+
+def _estado_vida(e: dict, gerado: str) -> str:
+    """Ciclo de vida na régua oficial 1:2 + objetivo (DOL)."""
+    res = e.get("resultados") or {}
+    r2, dol = res.get("r2") or {}, res.get("dol") or {}
+    if r2.get("status") == "loss":
+        return "stop"
+    if r2.get("status") == "take":
+        return "alvo_completo" if dol.get("status") == "take" else "r2_ok_objetivo_pendente"
+    # aberta: expira no fim do pregão seguinte ("não acontece nada")
+    g, limite = _parse_iso(gerado), _fim_pregao(e.get("dia") or "", dias_extra=1)
+    if g is not None and limite is not None:
+        if g.tzinfo is None:
+            g = g.replace(tzinfo=timezone.utc)
+        if g > limite:
+            return "expirada"
+    return "aberta"
+
+
+def _gestao_be(e: dict) -> dict:
+    """Leitura de gestão separada: BE zero exato ao bater 1:2, correr ao DOL.
+    Não altera a medição oficial."""
+    res = e.get("resultados") or {}
+    r2, dol, media = res.get("r2") or {}, res.get("dol") or {}, res.get("media") or {}
+    if r2.get("status") == "loss":
+        return {"status": "stop", "r": -1.0}
+    if r2.get("status") != "take":
+        return {"status": "aberta", "r": None}
+    if dol.get("status") == "take":
+        return {"status": "alvo_completo", "r": dol.get("r")}
+    if media.get("status") == "take_parcial":
+        return {"status": "be_zero", "r": 0.0}
+    return {"status": "objetivo_pendente", "r": None}
+
+
+def _enriquecer(e: dict, gerado: str) -> dict:
+    """Campos derivados da Fase A, recalculados a cada rodada."""
+    pregao = dia_pregao(e.get("cisd_iso"))
+    if pregao:
+        e["pregao"] = pregao
+    e["origem"] = _origem(e, gerado)
+    e["estado_vida"] = _estado_vida(e, gerado)
+    e["gestao_be"] = _gestao_be(e)
+    e["executavel"] = bool(e.get("estado_fonte") != "invalidada"
+                           and e["origem"] == "vista_ao_vivo")
+    e["oficial_r"] = (e.get("resultados") or {}).get(OFICIAL, {}).get("r") \
+        if e["origem"] == "vista_ao_vivo" else None
+    return e
+
+
+def _corrigir_dia_pregao(e: dict, gerado: str) -> bool:
+    """Dia oficial é o pregão NY 18h→18h recalculado do CISD. Se o dia
+    gravado divergir, corrige com revisão registrada (nunca em silêncio)."""
+    pregao = dia_pregao(e.get("cisd_iso"))
+    if not pregao or e.get("dia") == pregao:
+        return False
+    aud = e.setdefault("auditoria", {})
+    aud.setdefault("revisoes", []).append({
+        "tipo": "dia_corrigido_pregao", "detectado_em": gerado,
+        "antes": e.get("dia"), "depois": pregao,
+    })
+    e["dia"] = pregao
+    return True
 
 
 def _nucleo_difere(a: dict, b: dict) -> bool:
@@ -136,8 +256,18 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
             "ledger_id": e.get("ledger_id"), "tipo": tipo,
             "ativo": e.get("ativo"), "dir": e.get("dir"),
             "cisd_iso": e.get("cisd_iso"), "cisd_ny": e.get("cisd_ny"),
-            "dia": e.get("dia"), "detectado_em": gerado,
+            "dia": e.get("dia"), "pregao": e.get("pregao") or e.get("dia"),
+            "estado_vida": e.get("estado_vida"),
+            "entrada": e.get("entrada"), "stop": e.get("stop"),
+            "detectado_em": gerado,
         })
+
+    def transicao(prev: dict, e: dict):
+        """Um evento por transição do ciclo de vida (1:2 ok/alvo/stop/expirada)."""
+        antes, depois = prev.get("estado_vida"), e.get("estado_vida")
+        # antes=None é adoção pré-Fase-A: não notifica histórico (anti-backfill)
+        if antes and depois and depois != "aberta" and antes != depois:
+            evento(depois, e)
 
     for prev in prevs:
         idx = next((i for i, a in enumerate(atuais)
@@ -154,6 +284,10 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
                     "ultimo_snapshot_fonte": _snapshot(prev),
                 })
                 evento("invalidada", prev)
+            antes = dict(prev)
+            _corrigir_dia_pregao(prev, gerado)
+            _enriquecer(prev, gerado)
+            transicao(antes, prev)
             saida.append(prev)
             continue
 
@@ -204,11 +338,23 @@ def fundir(anteriores: list[dict], atuais: list[dict], gerado: str) -> tuple[lis
             merged["estado_fonte"] = prev.get("estado_fonte") if prev.get("estado_fonte") == "corrigida" else "ativa"
             merged["selo_auditoria"] = prev.get("selo_auditoria") if merged["estado_fonte"] == "corrigida" else None
         merged["auditoria"] = aud
+        if "origem" in prev:
+            merged["origem"] = prev["origem"]
+        if _corrigir_dia_pregao(merged, gerado) and merged.get("estado_fonte") == "ativa":
+            merged["estado_fonte"] = "corrigida"
+            merged["selo_auditoria"] = "corrigida pela fonte — ver revisão; resultado fechado original mantido"
+            evento("corrigida", merged)
+        _enriquecer(merged, gerado)
+        transicao(prev, merged)
         saida.append(merged)
 
     for i, atual in enumerate(atuais):
         if i not in usados:
-            saida.append(_nova_entrada(atual, gerado))
+            nova = _nova_entrada(atual, gerado)
+            nova["origem"] = "vista_ao_vivo"
+            _corrigir_dia_pregao(nova, gerado)
+            _enriquecer(nova, gerado)
+            saida.append(nova)
 
     saida.sort(key=lambda e: (str(e.get("cisd_iso") or ""), str(e.get("ledger_id") or "")))
     return saida, eventos
@@ -233,12 +379,25 @@ def aplicar_no_balanco(balanco: dict, anteriores: list[dict], gerado: str,
     novo["entradas"] = visiveis
     dias = sorted({e["dia"] for e in visiveis if e.get("dia")})
     novo["desde"] = dias[0] if dias else balanco.get("desde")
+    novo["oficial"] = OFICIAL
+    hoje_pregao = dia_pregao(gerado) or hoje
+    if hoje_pregao:
+        novo["hoje"] = hoje_pregao
+        ini, fim = _fim_pregao(hoje_pregao, dias_extra=-1), _fim_pregao(hoje_pregao)
+        novo["pregao"] = {
+            "dia": hoje_pregao,
+            "inicio_iso": ini.isoformat() if ini else None,
+            "fim_iso": fim.isoformat() if fim else None,
+            "rotulo": f"Pregão · {hoje_pregao[8:]}/{hoje_pregao[5:7]} (18h NY → 18h NY)",
+        }
     novo["ledger"] = {
-        "versao": 1,
+        "versao": 2,
         "regra": "entrada vista nunca é apagada; sumiu=invalidada, mudou=corrigida, resultado fechado congelado",
+        "oficial": OFICIAL,
         "total_ledger": len(ledger),
         "invalidadas": sum(1 for e in ledger if e.get("estado_fonte") == "invalidada"),
         "corrigidas": sum(1 for e in ledger if e.get("estado_fonte") == "corrigida"),
+        "restauradas_fora_do_oficial": sum(1 for e in ledger if e.get("origem") == "restaurada"),
     }
     novo["auditoria_eventos"] = eventos
     return novo, ledger, eventos
@@ -300,7 +459,8 @@ def main(argv=None) -> int:
         "gerado": gerado,
         "desde": ledger[0]["dia"] if ledger else None,
         "ate": ledger[-1]["dia"] if ledger else None,
-        "ledger_versao": 1,
+        "ledger_versao": 2,
+        "oficial": OFICIAL,
         "entradas": ledger,
     }
     with open(os.path.join(docs, "historico_resultados.json"), "w", encoding="utf-8") as f:
