@@ -13,4 +13,5 @@ jobs:
       - uses: actions/setup-python@v6
         with: {python-version: "3.12", cache: pip}
       - run: pip install -q -r requirements.txt
-      - run: python tools/_teste_fontes.py
+      - run: python gex.py
+      - run: python -c "import json;d=json.load(open('docs/candles.json'));print({k:(len(v),v[-1]) for k,v in d.items()});print([(a['nome'],a.get('preco'),a.get('preco_etf'),a.get('sync')) for a in json.load(open('docs/data.json'))['ativos']])"
