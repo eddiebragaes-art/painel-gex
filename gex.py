@@ -43,8 +43,20 @@ def griegas_bs(S, K, T, r, sigma):
     return gamma, vanna, charm
 
 
+def historico(tk, interval):
+    """Últimos dias de velas do Yahoo. Em 30/12/2026 o Yahoo passou a devolver
+    vazio para os futuros (NQ=F, GC=F, SI=F, CL=F) quando se pede period="5d",
+    mas continuou respondendo com data de início. Se vier vazio, pede assim."""
+    h = tk.history(period="5d", interval=interval)
+    if h.empty or h["Close"].dropna().empty:
+        inicio = (datetime.now(NY) - timedelta(days=7)).date().isoformat()
+        h = tk.history(start=inicio, interval=interval)
+        print(f"{tk.ticker} {interval}: vazio com period=5d; com start={inicio} vieram {len(h)} velas")
+    return h
+
+
 def ultimo_preco(tk):
-    h = tk.history(period="5d", interval="1d")["Close"].dropna()
+    h = historico(tk, "1d")["Close"].dropna()
     return float(h.iloc[-1])
 
 
@@ -55,8 +67,8 @@ def ratio_alinhado(etf, ref, S, precio_ref):
     os níveis "andarem" junto com o preço de madrugada. Aqui usamos o preço
     da referência no horário da última vela do ETF."""
     try:
-        he = etf.history(period="5d", interval="15m")["Close"].dropna()
-        hr = ref.history(period="5d", interval="15m")["Close"].dropna()
+        he = historico(etf, "15m")["Close"].dropna()
+        hr = historico(ref, "15m")["Close"].dropna()
         t = he.index[-1]
         hr = hr[hr.index <= t]
         if len(hr) and (t - hr.index[-1]).total_seconds() <= 3600:
@@ -141,7 +153,7 @@ def procesar(nombre, etf_tk, ref_tk):
 
 def velas(ref_tk, n=96):
     """Velas de 15 min do ativo de referência (as mais recentes)."""
-    h = yf.Ticker(ref_tk).history(period="5d", interval="15m").dropna()
+    h = historico(yf.Ticker(ref_tk), "15m").dropna()
     h = h.tail(n)
     return [[int(ts.timestamp()), round(float(r.Open), 2), round(float(r.High), 2),
              round(float(r.Low), 2), round(float(r.Close), 2)] for ts, r in h.iterrows()]
